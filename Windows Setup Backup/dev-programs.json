@@ -1,0 +1,50 @@
+{
+  "SchemaVersion": 1,
+  "Groups": [
+    {
+      "Name": "Basis",
+      "Description": "Git, GitHub CLI, Node.js, VS Code, 7-Zip, PowerShell 7, Windows Terminal, Python 3.14, Notepad++",
+      "Winget": [
+        "Git.Git",
+        "GitHub.cli",
+        "OpenJS.NodeJS",
+        "Microsoft.VisualStudioCode",
+        "7zip.7zip",
+        "Microsoft.PowerShell",
+        "Microsoft.WindowsTerminal",
+        "Python.Python.3.14",
+        "Notepad++.Notepad++"
+      ],
+      "Npm": []
+    },
+    {
+      "Name": "KI",
+      "Description": "OpenCode (Desktop-App und CLI), Claude Code CLI",
+      "Winget": [
+        "SST.OpenCodeDesktop",
+        "Anthropic.ClaudeCode"
+      ],
+      "Npm": [
+        "opencode-ai"
+      ]
+    },
+    {
+      "Name": "Server",
+      "Description": "Tailscale, PuTTY",
+      "Winget": [
+        "Tailscale.Tailscale",
+        "PuTTY.PuTTY"
+      ],
+      "Npm": []
+    },
+    {
+      "Name": "Notizen",
+      "Description": "Nextcloud, Obsidian",
+      "Winget": [
+        "Nextcloud.NextcloudDesktop",
+        "Obsidian.Obsidian"
+      ],
+      "Npm": []
+    }
+  ]
+}

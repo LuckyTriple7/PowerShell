@@ -1,6 +1,6 @@
 # Windows-Setup sichern und wiederherstellen
 
-Aktuelle Version: **1.4.3.0**. Änderungen sind in [`CHANGELOG.md`](CHANGELOG.md) dokumentiert.
+Aktuelle Version: **1.5.0.0**. Änderungen sind in [`CHANGELOG.md`](CHANGELOG.md) dokumentiert.
 
 PowerShell-Skripte für eine spätere Neuinstallation. Bilder, Dokumente und andere persönliche Dateien sind ausgeschlossen; diese kommen über OneDrive. Programme werden als Installationsliste erfasst, nicht als installierte Programmdateien gesichert. Ansible ist für die Skripte nicht erforderlich und kann sie später aufrufen.
 
@@ -149,11 +149,30 @@ Absolute Pfade in Verknüpfungen, Git-Includes, PowerShell-Profilen und Terminal
 Auf einem frischen Windows genügt die GUI; kein Skript muss von Hand gestartet werden. `Start-GUI.cmd` startet auch bei der Standard-Ausführungsrichtlinie von Windows.
 
 1. Bei OneDrive anmelden und warten, bis dieser Ordner und das Backup-Archiv heruntergeladen sind.
-2. `Setup.cmd` doppelt anklicken, die GUI über das Startmenü (**Windows Setup Backup**) öffnen und im Reiter Wiederherstellung **Entwicklungsprogramme installieren** wählen. Das installiert Git, GitHub CLI, Node.js, VS Code, 7-Zip und die OpenCode-Desktop-App über WinGet sowie die OpenCode-CLI über npm; vorhandene Programme werden übersprungen.
+2. **`Install-DevSetup.cmd` doppelt anklicken** (läuft direkt aus OneDrive, ohne Sicherung) oder in der GUI im Reiter Wiederherstellung **Entwicklungsprogramme installieren** wählen und die Gruppen anhaken. Installiert werden die Programme aus `dev-programs.json`; vorhandene werden übersprungen. Danach `Setup.cmd` doppelt anklicken und die GUI über das Startmenü (**Windows Setup Backup**) öffnen.
 3. Über **Archiv ...** das Backup wählen, Archivpasswort eintragen, **Liste aktualisieren** und die Sicherung markieren.
 4. **Entwicklungsumgebung wiederherstellen** wählen. Ein Lauf spielt die Einstellungen (VS Code, Git, PowerShell-Profil, Terminal, Explorer) zurück und alles, was die Sicherung an VS-Code-Erweiterungen, globalen npm-Paketen, SSH-Schlüsseln und KI-Client-Daten enthält.
 
-Anmeldungen (`gh auth login`, Claude Code, VS-Code-Einstellungssynchronisierung) werden nicht gesichert und müssen neu erfolgen. Hinter Schritt 2 steht `Install-DevSetup.ps1`; es lässt sich mit `-WingetPackages` und `-NpmPackages` auch direkt aufrufen.
+Anmeldungen (`gh auth login`, Claude Code, Tailscale, Nextcloud, VS-Code-Einstellungssynchronisierung) werden nicht gesichert und müssen neu erfolgen.
+
+### Programme ohne Sicherung installieren
+
+`Install-DevSetup.cmd` bzw. `Install-DevSetup.ps1` braucht keine Sicherung. Die Programme stehen in Gruppen in **`dev-programs.json`** und lassen sich dort ergänzen (WinGet-IDs mit `winget search` nachschlagen):
+
+| Gruppe | Programme |
+|---|---|
+| `Basis` | Git, GitHub CLI, Node.js, VS Code, 7-Zip, PowerShell 7, Windows Terminal, Python 3.14, Notepad++ |
+| `KI` | OpenCode (Desktop-App per WinGet, CLI per npm), Claude Code CLI (`Anthropic.ClaudeCode`) |
+| `Server` | Tailscale, PuTTY |
+| `Notizen` | Nextcloud, Obsidian |
+
+```powershell
+.\Install-DevSetup.cmd -ListGroups              # Gruppen anzeigen
+.\Install-DevSetup.cmd -Groups Basis,KI -WhatIf # Vorschau für zwei Gruppen
+.\Install-DevSetup.cmd                          # alle Gruppen installieren
+```
+
+Ohne `-Groups` werden alle Gruppen installiert. npm-Pakete brauchen Node.js aus der Gruppe `Basis`. `-WingetPackages` und `-NpmPackages` ersetzen die Liste für einen einzelnen Aufruf.
 
 ## Python und pip
 

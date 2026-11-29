@@ -1,6 +1,6 @@
 ﻿#requires -Version 5.1
 # Shared helpers. Run Backup-WindowsSetup.ps1 or Restore-WindowsSetup.ps1.
-$script:SetupBackupVersion = '1.4.3.0'
+$script:SetupBackupVersion = '1.5.0.0'
 function Write-SetupJson {
     param($Value, [string]$Path)
     ConvertTo-Json -InputObject $Value -Depth 12 | Set-Content -LiteralPath $Path -Encoding UTF8
@@ -12,6 +12,25 @@ function Invoke-SetupNative {
     param([Parameter(Mandatory)][string]$FilePath, [string[]]$ArgumentList = @())
     & { $ErrorActionPreference = 'Continue'; & $FilePath @ArgumentList 2>&1 } |
         ForEach-Object { if ($_ -is [Management.Automation.ErrorRecord]) { $_.Exception.Message } else { $_ } }
+}
+
+function Get-SetupDevProgramGroups {
+    # Program list for Install-DevSetup.ps1; independent of any backup.
+    param([string]$Path = (Join-Path $PSScriptRoot 'dev-programs.json'))
+    $document = Get-Content -LiteralPath $Path -Raw -Encoding UTF8 | ConvertFrom-Json
+    if ($document.SchemaVersion -ne 1) { throw "Unbekannte Version von $(Split-Path $Path -Leaf)." }
+    $groups = @()
+    foreach ($group in @($document.Groups | Where-Object { $_ })) {
+        $name = [string]$group.Name
+        if ($name -notmatch '^[A-Za-z0-9_-]+$') { throw "Ungültiger Gruppenname in $(Split-Path $Path -Leaf): $name" }
+        $winget = [string[]]@($group.Winget | Where-Object { $_ } | ForEach-Object { [string]$_ })
+        $npm = [string[]]@($group.Npm | Where-Object { $_ } | ForEach-Object { [string]$_ })
+        foreach ($id in $winget) { if ($id -notmatch '^[A-Za-z0-9][A-Za-z0-9.+_-]*$') { throw "Ungültige WinGet-ID in Gruppe ${name}: $id" } }
+        foreach ($package in $npm) { if ($package -notmatch '^(@[a-z0-9][a-z0-9._~-]*/)?[a-z0-9][a-z0-9._~-]*$') { throw "Ungültiges npm-Paket in Gruppe ${name}: $package" } }
+        $groups += [pscustomobject]@{ Name = $name; Description = [string]$group.Description; Winget = $winget; Npm = $npm }
+    }
+    if ($groups.Count -eq 0) { throw "$(Split-Path $Path -Leaf) enthält keine Gruppen." }
+    return $groups
 }
 
 function Get-SetupSevenZipPath {

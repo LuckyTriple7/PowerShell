@@ -2,6 +2,13 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [1.5.0.0] - 2026-11-29
+### Programme ohne Sicherung installieren
+- Neu: `Install-DevSetup.cmd` zum Doppelklicken; installiert Programme direkt aus OneDrive, ohne Sicherung und ohne `Setup.cmd`.
+- Die Programmliste steht jetzt in `dev-programs.json`, aufgeteilt in die Gruppen `Basis`, `KI`, `Server` und `Notizen`. Neu dabei: PowerShell 7, Windows Terminal, Python 3.14, Notepad++, Claude Code CLI, Tailscale, PuTTY, Nextcloud und Obsidian.
+- `Install-DevSetup.ps1` bekommt `-Groups` und `-ListGroups`; die GUI fragt die Gruppen per Checkbox ab.
+- `Setup.cmd` kopiert auch `*.json`-Dateien.
+
 ## [1.4.3.0] - 2026-11-29
 ### Wiederherstellung bricht nicht mehr an Warnungen ab
 - npm, VS Code, WinGet und pip schreiben harmlose Warnungen (z. B. Node.js `DEP0169 url.parse()`) nach stderr. Windows PowerShell 5.1 hat das als Fehler gewertet und die Aktion mit „Aktion fehlgeschlagen“ beendet. Die Meldungen landen jetzt im Protokoll; über Erfolg entscheidet nur der Exitcode.

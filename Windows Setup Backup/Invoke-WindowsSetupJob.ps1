@@ -94,8 +94,11 @@ try {
         # Own process: winget and npm report on stderr, which must not end the job.
         $powershell = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
         $installer = Join-Path $PSScriptRoot 'Install-DevSetup.ps1'
+        $installArguments = @('-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass','-File',$installer)
+        $installGroups = @(if ($request.PSObject.Properties['Groups']) { $request.Groups | ForEach-Object { [string]$_ } | Where-Object { $_ } })
+        if ($installGroups.Count -gt 0) { $installArguments += '-Groups', ($installGroups -join ',') }
         & { $ErrorActionPreference = 'Continue'; [Console]::OutputEncoding = [Text.Encoding]::UTF8
-            & $powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File $installer 2>&1 } | ForEach-Object { Write-JobLine $_ }
+            & $powershell @installArguments 2>&1 } | ForEach-Object { Write-JobLine $_ }
         if ($LASTEXITCODE -ne 0) { throw 'Nicht alle Programme wurden installiert; siehe Protokoll.' }
     } elseif ($request.Operation -eq 'Verify') {
         Write-JobLine "Sicherung wird geprüft: $($request.BackupPath)"

@@ -265,7 +265,13 @@ function Test-SetupRequest {
     param($Request)
     if ($Request.SchemaVersion -ne 1) { throw 'Unbekannte Auftragsversion.' }
     if ($Request.Operation -notin @('Backup','Restore','Verify','Install')) { throw 'Unbekannte Aktion.' }
-    if ($Request.Operation -eq 'Install') { return }
+    if ($Request.Operation -eq 'Install') {
+        # Groups is optional (older requests install everything); names are checked again against dev-programs.json by the installer.
+        if ($Request.PSObject.Properties['Groups']) {
+            foreach ($group in @($Request.Groups)) { if ([string]$group -notmatch '^[A-Za-z0-9_-]+$') { throw "Ungültiger Gruppenname: $group" } }
+        }
+        return
+    }
     $booleanFields = if ($Request.Operation -eq 'Backup') {
         @('IncludeDeveloperSettings','SkipWinget','SkipPython','SkipChocolatey','AcceptSourceAgreements','CreateArchive','IncludeSensitiveData','IncludeClaude')
     } elseif ($Request.Operation -eq 'Restore') {

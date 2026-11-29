@@ -606,11 +606,40 @@ $browsePython.Add_Click({
 })
 $previewRestore.Add_Click({ try { Start-UiOperation (New-UiRestoreRequest $true) } catch { Show-UiError $_ } })
 $previewExtras.Add_Click({ try { Start-UiOperation (New-UiRestoreRequest $true $true) } catch { Show-UiError $_ } })
+function Select-UiDevProgramGroups {
+    # Returns the checked group names from dev-programs.json, or $null on cancel.
+    $groups = Get-SetupDevProgramGroups
+    $dialog = [Windows.Forms.Form]::new()
+    $dialog.Text = 'Entwicklungsprogramme installieren'; $dialog.StartPosition = 'CenterParent'
+    $dialog.FormBorderStyle = 'FixedDialog'; $dialog.MinimizeBox = $false; $dialog.MaximizeBox = $false
+    $dialog.AutoSize = $true; $dialog.AutoSizeMode = 'GrowAndShrink'; $dialog.Padding = [Windows.Forms.Padding]::new(12)
+    $layout = [Windows.Forms.FlowLayoutPanel]::new()
+    $layout.FlowDirection = 'TopDown'; $layout.AutoSize = $true; $layout.WrapContents = $false
+    $intro = [Windows.Forms.Label]::new()
+    $intro.Text = "Gruppen aus dev-programs.json wählen. Vorhandene Programme werden übersprungen;`r`nWindows fragt für einzelne Installationen nach Administratorrechten."
+    $intro.AutoSize = $true; $intro.Margin = [Windows.Forms.Padding]::new(4,4,4,10)
+    $layout.Controls.Add($intro)
+    $checks = @(foreach ($group in $groups) {
+        $check = New-UiCheck "$($group.Name): $($group.Description)" $true
+        $check.Tag = $group.Name; $check.Margin = [Windows.Forms.Padding]::new(4)
+        $layout.Controls.Add($check); $check
+    })
+    $buttons = New-UiFlow; $buttons.Dock = 'None'; $buttons.Margin = [Windows.Forms.Padding]::new(0,10,0,0)
+    $ok = New-UiButton 'Installieren'; $ok.DialogResult = 'OK'
+    $cancel = New-UiButton 'Abbrechen'; $cancel.DialogResult = 'Cancel'
+    $buttons.Controls.AddRange(@($ok,$cancel)); $layout.Controls.Add($buttons)
+    $dialog.Controls.Add($layout); $dialog.AcceptButton = $ok; $dialog.CancelButton = $cancel
+    try {
+        if ($dialog.ShowDialog($form) -ne 'OK') { return $null }
+        # The comma keeps an empty selection as an empty array instead of $null (which means cancel).
+        return ,[string[]]@($checks | Where-Object Checked | ForEach-Object { [string]$_.Tag })
+    } finally { $dialog.Dispose() }
+}
 $installDevPrograms.Add_Click({ try {
-    $description = "Git, GitHub CLI, Node.js, VS Code, 7-Zip und OpenCode (Desktop-App und CLI) installieren?`r`n`r`nBereits vorhandene Programme werden übersprungen. Windows fragt für einzelne Installationen nach Administratorrechten."
-    if ([Windows.Forms.MessageBox]::Show($form,$description,'Entwicklungsprogramme installieren','YesNo','Question','Button1') -eq 'Yes') {
-        Start-UiOperation ([pscustomobject]@{ SchemaVersion = 1; Operation = 'Install' })
-    }
+    $selectedGroups = Select-UiDevProgramGroups
+    if ($null -eq $selectedGroups) { return }
+    if ($selectedGroups.Count -eq 0) { throw 'Mindestens eine Gruppe auswählen.' }
+    Start-UiOperation ([pscustomobject]@{ SchemaVersion = 1; Operation = 'Install'; Groups = $selectedGroups })
 } catch { Show-UiError $_ } })
 $restoreDevSetup.Add_Click({ try {
     $request = New-UiDevRestoreRequest

@@ -37,6 +37,22 @@ try {
 
     Test-Case 'Install request needs no further fields' {
         Test-SetupRequest ([pscustomobject]@{ SchemaVersion = 1; Operation = 'Install' })
+        Test-SetupRequest ([pscustomobject]@{ SchemaVersion = 1; Operation = 'Install'; Groups = @('Basis','KI') })
+        try { Test-SetupRequest ([pscustomobject]@{ SchemaVersion = 1; Operation = 'Install'; Groups = @('Basis & calc') }); throw 'Ungültiger Gruppenname wurde akzeptiert.' }
+        catch { if ($_.Exception.Message -notlike 'Ungültiger Gruppenname:*') { throw } }
+    }
+
+    Test-Case 'Program list is valid and installer previews groups without a backup' {
+        $groups = @(Get-SetupDevProgramGroups)
+        Assert-True ($groups.Name -contains 'Basis' -and @($groups | Where-Object { $_.Winget.Count + $_.Npm.Count -eq 0 }).Count -eq 0) 'dev-programs.json: Gruppe Basis fehlt oder eine Gruppe ist leer.'
+        $output = @(& (Join-Path $PSScriptRoot 'Install-DevSetup.ps1') -Groups 'Server' -WhatIf 6>&1 3>$null | ForEach-Object { [string]$_ })
+        Assert-True (($output -join "`n") -match 'Gruppen: Server') 'Installer hat die Gruppe Server nicht gewählt.'
+        try { & (Join-Path $PSScriptRoot 'Install-DevSetup.ps1') -Groups 'Gibtsnicht' -WhatIf 6>$null | Out-Null; throw 'Unbekannte Gruppe wurde akzeptiert.' }
+        catch { if ($_.Exception.Message -notlike 'Unbekannte Gruppe:*') { throw } }
+        $badList = Join-Path $testRoot 'bad-programs.json'
+        Set-Content -LiteralPath $badList -Encoding UTF8 -Value '{"SchemaVersion":1,"Groups":[{"Name":"X","Winget":["Git.Git; calc"],"Npm":[]}]}'
+        try { Get-SetupDevProgramGroups $badList | Out-Null; throw 'Ungültige WinGet-ID wurde akzeptiert.' }
+        catch { if ($_.Exception.Message -notlike 'Ungültige WinGet-ID*') { throw } }
     }
 
     $restore = [pscustomobject]@{

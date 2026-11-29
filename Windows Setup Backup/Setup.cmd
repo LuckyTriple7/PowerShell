@@ -8,7 +8,7 @@ if /i "%SOURCE%"=="%TARGET%\" (
     pause
     exit /b 1
 )
-robocopy "%SOURCE%." "%TARGET%" *.ps1 *.cmd *.md VERSION /R:2 /W:2 /NJH /NJS /NDL /NP
+robocopy "%SOURCE%." "%TARGET%" *.ps1 *.cmd *.md *.json VERSION /R:2 /W:2 /NJH /NJS /NDL /NP
 if errorlevel 8 (
     echo.
     echo FEHLER: Nicht alle Dateien konnten kopiert werden.
