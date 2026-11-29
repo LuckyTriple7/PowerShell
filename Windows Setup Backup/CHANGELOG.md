@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [1.4.3.0] - 2026-11-29
+### Wiederherstellung bricht nicht mehr an Warnungen ab
+- npm, VS Code, WinGet und pip schreiben harmlose Warnungen (z. B. Node.js `DEP0169 url.parse()`) nach stderr. Windows PowerShell 5.1 hat das als Fehler gewertet und die Aktion mit „Aktion fehlgeschlagen“ beendet. Die Meldungen landen jetzt im Protokoll; über Erfolg entscheidet nur der Exitcode.
+
 ## [1.4.2.0] - 2026-10-10
 ### Ordnerauswahl
 - Die Ordnerauswahl der GUI zeigt versteckte Ordner wie `AppData` immer an und erlaubt die Eingabe eines Pfads in der Adressleiste.

@@ -1,9 +1,17 @@
 ﻿#requires -Version 5.1
 # Shared helpers. Run Backup-WindowsSetup.ps1 or Restore-WindowsSetup.ps1.
-$script:SetupBackupVersion = '1.4.2.0'
+$script:SetupBackupVersion = '1.4.3.0'
 function Write-SetupJson {
     param($Value, [string]$Path)
     ConvertTo-Json -InputObject $Value -Depth 12 | Set-Content -LiteralPath $Path -Encoding UTF8
+}
+
+function Invoke-SetupNative {
+    # Windows PowerShell 5.1 turns native stderr into errors that stop scripts running with ErrorActionPreference Stop;
+    # npm, Node.js, VS Code and pip print harmless warnings there. Success is judged by $LASTEXITCODE only.
+    param([Parameter(Mandatory)][string]$FilePath, [string[]]$ArgumentList = @())
+    & { $ErrorActionPreference = 'Continue'; & $FilePath @ArgumentList 2>&1 } |
+        ForEach-Object { if ($_ -is [Management.Automation.ErrorRecord]) { $_.Exception.Message } else { $_ } }
 }
 
 function Get-SetupSevenZipPath {

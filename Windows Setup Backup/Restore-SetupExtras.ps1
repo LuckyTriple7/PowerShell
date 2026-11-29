@@ -237,7 +237,7 @@ if (Test-Path -LiteralPath $developerPath) {
                 if ($extension.Id -notmatch '^([a-zA-Z0-9-]+\.)+[a-zA-Z0-9-]+$') { throw "Ungültige Erweiterungs-ID: $($extension.Id)" }
                 $argument = if ($UseSavedVersions) { "$($extension.Id)@$($extension.Version)" } else { [string]$extension.Id }
                 if ($PSCmdlet.ShouldProcess("$($product.Product): $argument", 'Erweiterung installieren')) {
-                    & $cli --install-extension $argument --force
+                    Invoke-SetupNative $cli @('--install-extension',$argument,'--force')
                     if ($LASTEXITCODE -ne 0) { Write-Warning "Erweiterung konnte nicht installiert werden: $argument" }
                 }
             }
@@ -266,7 +266,7 @@ if (Test-Path -LiteralPath $developerPath) {
             foreach ($package in $npmList) {
                 $argument = if ($UseSavedVersions) { "$($package.Name)@$($package.Version)" } else { [string]$package.Name }
                 if ($PSCmdlet.ShouldProcess($argument, 'npm-Paket global installieren')) {
-                    & $npm.Source install -g $argument
+                    Invoke-SetupNative $npm.Source @('install','-g',$argument)
                     if ($LASTEXITCODE -ne 0) { Write-Warning "npm-Paket konnte nicht installiert werden: $argument" }
                 }
             }

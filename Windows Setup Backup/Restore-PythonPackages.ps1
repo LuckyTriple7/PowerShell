@@ -33,7 +33,9 @@ Write-Host "Quelle: $EnvironmentId / $($environment.Version) / $($environment.Pa
 Write-Host "Ziel: $python"
 if ($PSCmdlet.ShouldProcess($python, "pip-Pakete aus $requirementsPath installieren")) {
     Write-Host 'Paketinstallation laeuft; Downloads koennen einige Minuten dauern.' -ForegroundColor Cyan
-    & $python -m pip --disable-pip-version-check --no-input install --requirement $requirementsPath
+    # pip warnings go to stderr, which ends the script in 5.1 under ErrorActionPreference Stop; the exit code decides.
+    & { $ErrorActionPreference = 'Continue'; & $python -m pip --disable-pip-version-check --no-input install --requirement $requirementsPath 2>&1 } |
+        ForEach-Object { if ($_ -is [Management.Automation.ErrorRecord]) { $_.Exception.Message } else { $_ } }
     if ($LASTEXITCODE -ne 0) { throw "pip meldet Exitcode $LASTEXITCODE. Einige Pakete koennen bereits installiert sein; kein automatisches Rollback." }
     Write-Host 'PYTHON-PAKETE WIEDERHERGESTELLT' -ForegroundColor Green
 } else {

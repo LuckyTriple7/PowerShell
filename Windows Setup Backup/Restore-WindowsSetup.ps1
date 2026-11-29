@@ -103,7 +103,7 @@ if ($Programs) {
             $arguments = @('import','--import-file',$importPath,'--no-upgrade','--disable-interactivity')
             if (-not $UseSavedVersions) { $arguments += '--ignore-versions' }
             if ($AcceptAgreements) { $arguments += '--accept-source-agreements','--accept-package-agreements' }
-            & $winget @arguments
+            Invoke-SetupNative $winget $arguments
             if ($LASTEXITCODE -ne 0) { throw "WinGet meldet Exitcode $LASTEXITCODE. Einige Programme können bereits installiert sein. Einstellungen wurden noch nicht zurückgespielt." }
         }
     } finally {
