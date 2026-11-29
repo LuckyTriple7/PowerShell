@@ -44,13 +44,17 @@ try {
 
     Test-Case 'Program list is valid and installer previews groups without a backup' {
         $groups = @(Get-SetupDevProgramGroups)
-        Assert-True ($groups.Name -contains 'Basis' -and @($groups | Where-Object { $_.Winget.Count + $_.Npm.Count -eq 0 }).Count -eq 0) 'dev-programs.json: Gruppe Basis fehlt oder eine Gruppe ist leer.'
+        Assert-True ($groups.Name -contains 'Basis' -and @($groups | Where-Object { $_.Programs.Count -eq 0 }).Count -eq 0) 'dev-programs.json: Gruppe Basis fehlt oder eine Gruppe ist leer.'
+        # Programs found by command must be skipped without asking WinGet (manual installs, other IDs).
+        $preview = @(& (Join-Path $PSScriptRoot 'Install-DevSetup.ps1') -Groups 'Basis' -WhatIf 6>&1 3>$null | ForEach-Object { [string]$_ }) -join "`n"
+        Assert-True ($preview -match 'Bereits vorhanden: Git \(') 'Git wurde trotz vorhandenem Befehl nicht als vorhanden erkannt.'
+        Assert-True ((Find-SetupDevCommand 'python') -notmatch '\\WindowsApps\\python\.exe$') 'Der Store-Platzhalter python.exe zählt als installiertes Python.'
         $output = @(& (Join-Path $PSScriptRoot 'Install-DevSetup.ps1') -Groups 'Server' -WhatIf 6>&1 3>$null | ForEach-Object { [string]$_ })
         Assert-True (($output -join "`n") -match 'Gruppen: Server') 'Installer hat die Gruppe Server nicht gewählt.'
         try { & (Join-Path $PSScriptRoot 'Install-DevSetup.ps1') -Groups 'Gibtsnicht' -WhatIf 6>$null | Out-Null; throw 'Unbekannte Gruppe wurde akzeptiert.' }
         catch { if ($_.Exception.Message -notlike 'Unbekannte Gruppe:*') { throw } }
         $badList = Join-Path $testRoot 'bad-programs.json'
-        Set-Content -LiteralPath $badList -Encoding UTF8 -Value '{"SchemaVersion":1,"Groups":[{"Name":"X","Winget":["Git.Git; calc"],"Npm":[]}]}'
+        Set-Content -LiteralPath $badList -Encoding UTF8 -Value '{"SchemaVersion":1,"Groups":[{"Name":"X","Programs":[{"Name":"Git","Winget":"Git.Git; calc"}]}]}'
         try { Get-SetupDevProgramGroups $badList | Out-Null; throw 'Ungültige WinGet-ID wurde akzeptiert.' }
         catch { if ($_.Exception.Message -notlike 'Ungültige WinGet-ID*') { throw } }
     }

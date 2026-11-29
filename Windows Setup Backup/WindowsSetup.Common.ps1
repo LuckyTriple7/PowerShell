@@ -1,6 +1,6 @@
 ﻿#requires -Version 5.1
 # Shared helpers. Run Backup-WindowsSetup.ps1 or Restore-WindowsSetup.ps1.
-$script:SetupBackupVersion = '1.5.0.0'
+$script:SetupBackupVersion = '1.5.1.0'
 function Write-SetupJson {
     param($Value, [string]$Path)
     ConvertTo-Json -InputObject $Value -Depth 12 | Set-Content -LiteralPath $Path -Encoding UTF8
@@ -23,14 +23,30 @@ function Get-SetupDevProgramGroups {
     foreach ($group in @($document.Groups | Where-Object { $_ })) {
         $name = [string]$group.Name
         if ($name -notmatch '^[A-Za-z0-9_-]+$') { throw "Ungültiger Gruppenname in $(Split-Path $Path -Leaf): $name" }
-        $winget = [string[]]@($group.Winget | Where-Object { $_ } | ForEach-Object { [string]$_ })
-        $npm = [string[]]@($group.Npm | Where-Object { $_ } | ForEach-Object { [string]$_ })
-        foreach ($id in $winget) { if ($id -notmatch '^[A-Za-z0-9][A-Za-z0-9.+_-]*$') { throw "Ungültige WinGet-ID in Gruppe ${name}: $id" } }
-        foreach ($package in $npm) { if ($package -notmatch '^(@[a-z0-9][a-z0-9._~-]*/)?[a-z0-9][a-z0-9._~-]*$') { throw "Ungültiges npm-Paket in Gruppe ${name}: $package" } }
-        $groups += [pscustomobject]@{ Name = $name; Description = [string]$group.Description; Winget = $winget; Npm = $npm }
+        $programs = @()
+        foreach ($entry in @($group.Programs | Where-Object { $_ })) {
+            $program = [pscustomobject]@{ Name = [string]$entry.Name; Winget = [string]$entry.Winget; Npm = [string]$entry.Npm; Command = [string]$entry.Command }
+            if (-not $program.Name -or [bool]$program.Winget -eq [bool]$program.Npm) { throw "Programm in Gruppe $name braucht einen Namen und genau eines von Winget oder Npm: $($program.Name)" }
+            if ($program.Winget -and $program.Winget -notmatch '^[A-Za-z0-9][A-Za-z0-9.+_-]*$') { throw "Ungültige WinGet-ID in Gruppe ${name}: $($program.Winget)" }
+            if ($program.Npm -and $program.Npm -notmatch '^(@[a-z0-9][a-z0-9._~-]*/)?[a-z0-9][a-z0-9._~-]*$') { throw "Ungültiges npm-Paket in Gruppe ${name}: $($program.Npm)" }
+            if ($program.Command -and $program.Command -notmatch '^[A-Za-z0-9][A-Za-z0-9.+_-]*$') { throw "Ungültiger Befehl in Gruppe ${name}: $($program.Command)" }
+            $programs += $program
+        }
+        if ($programs.Count -eq 0) { throw "Gruppe $name in $(Split-Path $Path -Leaf) enthält keine Programme." }
+        $groups += [pscustomobject]@{ Name = $name; Description = [string]$group.Description; Programs = $programs }
     }
     if ($groups.Count -eq 0) { throw "$(Split-Path $Path -Leaf) enthält keine Gruppen." }
     return $groups
+}
+
+function Find-SetupDevCommand {
+    # Finds a program however it was installed (manually, other WinGet ID, npm, Store).
+    # The python/python3 placeholders in WindowsApps only open the Store and do not count.
+    param([string]$Name)
+    if (-not $Name) { return $null }
+    $stub = '\\Microsoft\\WindowsApps\\python3?\.exe$'
+    return Get-Command $Name -All -CommandType Application,ExternalScript -ErrorAction SilentlyContinue |
+        Where-Object { $_.Source -notmatch $stub } | Select-Object -First 1 -ExpandProperty Source
 }
 
 function Get-SetupSevenZipPath {

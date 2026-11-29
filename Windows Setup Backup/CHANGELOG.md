@@ -2,6 +2,13 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [1.5.1.0] - 2026-11-29
+### Programminstallation erkennt vorhandene Programme zuverlässig
+- Ein Programm gilt als vorhanden, wenn sein Befehl gefunden wird (z. B. `node`, `opencode`, `claude`); erst danach fragt das Skript WinGet. Bisher wurden von Hand oder mit anderer Paket-ID installierte Programme erneut installiert (Node.js als `OpenJS.NodeJS.LTS`, OpenCode-CLI per npm).
+- WinGet installiert mit `--no-upgrade` und meldet eine vorhandene Version als „bereits installiert“ statt als Fehler; vorhandene Programme werden nie herabgestuft.
+- Korrigierte Paket-IDs: Node.js `OpenJS.NodeJS.LTS`, OpenCode-Desktop `Anomaly.OpenCode.Desktop` (vorher `SST.OpenCodeDesktop`, nicht mehr vorhanden), OpenCode-CLI `@opencode/cli` (vorher `opencode-ai`).
+- `dev-programs.json` führt Programme jetzt einzeln mit Name, WinGet-ID bzw. npm-Paket und optionalem Befehl.
+
 ## [1.5.0.0] - 2026-11-29
 ### Programme ohne Sicherung installieren
 - Neu: `Install-DevSetup.cmd` zum Doppelklicken; installiert Programme direkt aus OneDrive, ohne Sicherung und ohne `Setup.cmd`.

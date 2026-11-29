@@ -1,6 +1,6 @@
 # Windows-Setup sichern und wiederherstellen
 
-Aktuelle Version: **1.5.0.0**. Änderungen sind in [`CHANGELOG.md`](CHANGELOG.md) dokumentiert.
+Aktuelle Version: **1.5.1.0**. Änderungen sind in [`CHANGELOG.md`](CHANGELOG.md) dokumentiert.
 
 PowerShell-Skripte für eine spätere Neuinstallation. Bilder, Dokumente und andere persönliche Dateien sind ausgeschlossen; diese kommen über OneDrive. Programme werden als Installationsliste erfasst, nicht als installierte Programmdateien gesichert. Ansible ist für die Skripte nicht erforderlich und kann sie später aufrufen.
 
@@ -162,7 +162,7 @@ Anmeldungen (`gh auth login`, Claude Code, Tailscale, Nextcloud, VS-Code-Einstel
 | Gruppe | Programme |
 |---|---|
 | `Basis` | Git, GitHub CLI, Node.js, VS Code, 7-Zip, PowerShell 7, Windows Terminal, Python 3.14, Notepad++ |
-| `KI` | OpenCode (Desktop-App per WinGet, CLI per npm), Claude Code CLI (`Anthropic.ClaudeCode`) |
+| `KI` | OpenCode (Desktop-App `Anomaly.OpenCode.Desktop`, CLI per npm `@opencode/cli`), Claude Code CLI (`Anthropic.ClaudeCode`) |
 | `Server` | Tailscale, PuTTY |
 | `Notizen` | Nextcloud, Obsidian |
 
@@ -172,7 +172,7 @@ Anmeldungen (`gh auth login`, Claude Code, Tailscale, Nextcloud, VS-Code-Einstel
 .\Install-DevSetup.cmd                          # alle Gruppen installieren
 ```
 
-Ohne `-Groups` werden alle Gruppen installiert. npm-Pakete brauchen Node.js aus der Gruppe `Basis`. `-WingetPackages` und `-NpmPackages` ersetzen die Liste für einen einzelnen Aufruf.
+Ein Programm gilt als vorhanden, wenn sein Befehl (`Command`, z. B. `node`, `opencode`, `claude`) gefunden wird oder WinGet es unter der ID kennt; es wird dann nicht angefasst. So bleiben von Hand oder mit anderer Paket-ID installierte Programme unberührt. Ohne `-Groups` werden alle Gruppen installiert. npm-Pakete brauchen Node.js aus der Gruppe `Basis`. `-WingetPackages` und `-NpmPackages` ersetzen die Liste für einen einzelnen Aufruf.
 
 ## Python und pip
 

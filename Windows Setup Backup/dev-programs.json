@@ -4,47 +4,42 @@
     {
       "Name": "Basis",
       "Description": "Git, GitHub CLI, Node.js, VS Code, 7-Zip, PowerShell 7, Windows Terminal, Python 3.14, Notepad++",
-      "Winget": [
-        "Git.Git",
-        "GitHub.cli",
-        "OpenJS.NodeJS",
-        "Microsoft.VisualStudioCode",
-        "7zip.7zip",
-        "Microsoft.PowerShell",
-        "Microsoft.WindowsTerminal",
-        "Python.Python.3.14",
-        "Notepad++.Notepad++"
-      ],
-      "Npm": []
+      "Programs": [
+        { "Name": "Git", "Winget": "Git.Git", "Command": "git" },
+        { "Name": "GitHub CLI", "Winget": "GitHub.cli", "Command": "gh" },
+        { "Name": "Node.js LTS", "Winget": "OpenJS.NodeJS.LTS", "Command": "node" },
+        { "Name": "VS Code", "Winget": "Microsoft.VisualStudioCode", "Command": "code" },
+        { "Name": "7-Zip", "Winget": "7zip.7zip", "Command": "7z" },
+        { "Name": "PowerShell 7", "Winget": "Microsoft.PowerShell", "Command": "pwsh" },
+        { "Name": "Windows Terminal", "Winget": "Microsoft.WindowsTerminal", "Command": "wt" },
+        { "Name": "Python 3.14", "Winget": "Python.Python.3.14", "Command": "python" },
+        { "Name": "Notepad++", "Winget": "Notepad++.Notepad++" }
+      ]
     },
     {
       "Name": "KI",
       "Description": "OpenCode (Desktop-App und CLI), Claude Code CLI",
-      "Winget": [
-        "SST.OpenCodeDesktop",
-        "Anthropic.ClaudeCode"
-      ],
-      "Npm": [
-        "opencode-ai"
+      "Programs": [
+        { "Name": "OpenCode Desktop", "Winget": "Anomaly.OpenCode.Desktop" },
+        { "Name": "OpenCode CLI", "Npm": "@opencode/cli", "Command": "opencode" },
+        { "Name": "Claude Code CLI", "Winget": "Anthropic.ClaudeCode", "Command": "claude" }
       ]
     },
     {
       "Name": "Server",
       "Description": "Tailscale, PuTTY",
-      "Winget": [
-        "Tailscale.Tailscale",
-        "PuTTY.PuTTY"
-      ],
-      "Npm": []
+      "Programs": [
+        { "Name": "Tailscale", "Winget": "Tailscale.Tailscale", "Command": "tailscale" },
+        { "Name": "PuTTY", "Winget": "PuTTY.PuTTY", "Command": "putty" }
+      ]
     },
     {
       "Name": "Notizen",
       "Description": "Nextcloud, Obsidian",
-      "Winget": [
-        "Nextcloud.NextcloudDesktop",
-        "Obsidian.Obsidian"
-      ],
-      "Npm": []
+      "Programs": [
+        { "Name": "Nextcloud", "Winget": "Nextcloud.NextcloudDesktop" },
+        { "Name": "Obsidian", "Winget": "Obsidian.Obsidian" }
+      ]
     }
   ]
 }
