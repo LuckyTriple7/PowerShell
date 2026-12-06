@@ -20,13 +20,34 @@ $script:selectedBackup = $null
 $script:lastRun = $null
 $script:lastLogLength = -1
 
+# One accent (Windows blue) and one neutral graphite ramp; the accent marks only the main action per tab.
+$script:uiAccent = [Drawing.Color]::FromArgb(0,95,184)
+$script:uiAccentHover = [Drawing.Color]::FromArgb(0,84,163)
+$script:uiRunning = $script:uiAccent
+$script:uiWarning = [Drawing.Color]::FromArgb(157,93,0)
+$script:uiError = [Drawing.Color]::FromArgb(196,43,28)
+$script:uiSuccess = [Drawing.Color]::FromArgb(15,123,15)
 function New-UiButton {
-    param([string]$Text, [int]$Width = 145)
+    param([string]$Text, [int]$Width = 120)
     $control = [Windows.Forms.Button]::new()
-    $control.Text = $Text; $control.Width = $Width; $control.Height = 32
+    # Width is the minimum; long German labels grow the button instead of being cut off.
+    $control.Text = $Text; $control.AutoSize = $true; $control.MinimumSize = [Drawing.Size]::new($Width,32); $control.Height = 32
+    $control.Padding = [Windows.Forms.Padding]::new(8,0,8,0)
     $control.FlatStyle = 'System'; $control.Margin = [Windows.Forms.Padding]::new(4)
     return $control
 }
+function New-UiPrimaryButton {
+    param([string]$Text)
+    $control = New-UiButton $Text 160
+    $control.FlatStyle = 'Flat'; $control.FlatAppearance.BorderSize = 0
+    $control.BackColor = $script:uiAccent; $control.ForeColor = [Drawing.Color]::White
+    $control.FlatAppearance.MouseOverBackColor = $script:uiAccentHover; $control.FlatAppearance.MouseDownBackColor = $script:uiAccentHover
+    $control.Font = [Drawing.Font]::new('Segoe UI Semibold',9.5)
+    return $control
+}
+function Format-UiFlag { param([bool]$Value) if ($Value) { 'Ja' } else { 'Nein' } }
+# Task Scheduler reports 30.11.1999 as "never run"; show one date format everywhere.
+function Format-UiDate { param($Value) if ($Value -is [datetime] -and $Value.Year -gt 2000) { $Value.ToString('dd.MM.yyyy HH:mm') } else { '-' } }
 function New-UiCheck {
     param([string]$Text, [bool]$Checked = $false)
     $control = [Windows.Forms.CheckBox]::new()
@@ -51,9 +72,9 @@ function New-UiTable {
     $panel = [Windows.Forms.TableLayoutPanel]::new()
     $panel.Dock = 'Top'; $panel.AutoSize = $true; $panel.ColumnCount = 3
     $panel.Padding = [Windows.Forms.Padding]::new(12)
-    [void]$panel.ColumnStyles.Add([Windows.Forms.ColumnStyle]::new([Windows.Forms.SizeType]::Absolute,155))
+    [void]$panel.ColumnStyles.Add([Windows.Forms.ColumnStyle]::new([Windows.Forms.SizeType]::Absolute,184))
     [void]$panel.ColumnStyles.Add([Windows.Forms.ColumnStyle]::new([Windows.Forms.SizeType]::Percent,100))
-    [void]$panel.ColumnStyles.Add([Windows.Forms.ColumnStyle]::new([Windows.Forms.SizeType]::Absolute,115))
+    [void]$panel.ColumnStyles.Add([Windows.Forms.ColumnStyle]::new([Windows.Forms.SizeType]::Absolute,120))
     foreach ($height in $Heights) {
         $sizeType = if ($height -eq 0) { [Windows.Forms.SizeType]::AutoSize } else { [Windows.Forms.SizeType]::Absolute }
         [void]$panel.RowStyles.Add([Windows.Forms.RowStyle]::new($sizeType,$height))
@@ -126,16 +147,16 @@ $form.Text = "Windows Setup Backup $script:SetupBackupVersion"
 $form.ClientSize = [Drawing.Size]::new(1060,875)
 $form.MinimumSize = [Drawing.Size]::new(960,800)
 $form.StartPosition = 'CenterScreen'; $form.Font = [Drawing.Font]::new('Segoe UI',9.5)
-$form.AutoScaleMode = 'Dpi'; $form.BackColor = [Drawing.Color]::FromArgb(246,248,251)
+$form.AutoScaleMode = 'Dpi'; $form.BackColor = [Drawing.Color]::FromArgb(243,243,243)
 $root = [Windows.Forms.TableLayoutPanel]::new()
 $root.Dock = 'Fill'; $root.ColumnCount = 1; $root.RowCount = 5; $root.Padding = [Windows.Forms.Padding]::new(12)
-foreach ($height in @(45,-1,215,24,30)) {
+foreach ($height in @(48,-1,160,16,28)) {
     $style = if ($height -eq -1) { [Windows.Forms.RowStyle]::new([Windows.Forms.SizeType]::Percent,100) } else { [Windows.Forms.RowStyle]::new([Windows.Forms.SizeType]::Absolute,$height) }
     [void]$root.RowStyles.Add($style)
 }
 $form.Controls.Add($root)
-$title = New-UiLabel "Windows Setup Backup $script:SetupBackupVersion  |  Programme und Einstellungen"
-$title.Font = [Drawing.Font]::new('Segoe UI',15,[Drawing.FontStyle]::Bold)
+$title = New-UiLabel 'Programme und Einstellungen sichern'
+$title.Font = [Drawing.Font]::new('Segoe UI Semibold',14)
 $root.Controls.Add($title,0,0)
 $tabs = [Windows.Forms.TabControl]::new(); $tabs.Dock = 'Fill'
 $root.Controls.Add($tabs,0,1)
@@ -146,13 +167,13 @@ $scheduleTab = [Windows.Forms.TabPage]::new('Zeitplan')
 foreach ($tab in @($backupTab,$restoreTab,$extrasTab,$scheduleTab)) { $tab.AutoScroll = $true; $tab.BackColor = [Drawing.Color]::White; [void]$tabs.TabPages.Add($tab) }
 
 # Backup tab
-$backupTable = New-UiTable @(48,38,0,28,64,28,64,38,0,38,38,38,0,64)
+$backupTable = New-UiTable @(40,36,0,28,56,28,56,36,0,36,36,36,0,64)
 $backupTab.Controls.Add($backupTable)
 Add-UiWide $backupTable (New-UiLabel 'Sichert Programmlisten, Startmenü und Windows-Einstellungen. Persönliche Dateien kommen weiterhin über OneDrive.') 0
 $destination = [Windows.Forms.TextBox]::new(); $destination.Dock = 'Fill'
 $destination.Text = 'C:\Users\andre\OneDrive\Backup\Windows\GigabyteA16'
 $backupTable.Controls.Add((New-UiLabel 'Sicherungsziel'),0,1); $backupTable.Controls.Add($destination,1,1)
-$browseDestination = New-UiButton 'Ordner ...' 105; $backupTable.Controls.Add($browseDestination,2,1)
+$browseDestination = New-UiButton 'Ordner ...' 112; $backupTable.Controls.Add($browseDestination,2,1)
 $backupFlags = New-UiFlow
 $backupWinget = New-UiCheck 'WinGet-Programme' $true
 $backupPython = New-UiCheck 'Python / pip' $true
@@ -170,7 +191,7 @@ $customFoldersLabel = New-UiLabel 'Benutzerdefinierte Ordner (optional, ein voll
 Add-UiWide $backupTable $customFoldersLabel 5
 $customFolders = [Windows.Forms.TextBox]::new(); $customFolders.Multiline = $true; $customFolders.ScrollBars = 'Vertical'; $customFolders.Dock = 'Fill'
 $backupTable.Controls.Add($customFolders,0,6); $backupTable.SetColumnSpan($customFolders,2)
-$browseCustomFolder = New-UiButton 'Hinzufügen ...' 105; $backupTable.Controls.Add($browseCustomFolder,2,6)
+$browseCustomFolder = New-UiButton 'Hinzufügen ...' 112; $backupTable.Controls.Add($browseCustomFolder,2,6)
 $excludedExtensions = [Windows.Forms.TextBox]::new(); $excludedExtensions.Dock = 'Fill'; $excludedExtensions.Text = 'tmp'
 $backupTable.Controls.Add((New-UiLabel 'Dateiendungen ausschließen'),0,7); $backupTable.Controls.Add($excludedExtensions,1,7); $backupTable.SetColumnSpan($excludedExtensions,2)
 $archiveOptions = New-UiFlow
@@ -196,9 +217,9 @@ $keepLastHint = New-UiLabel 'neueste Sicherungen dieses Rechners im Ziel behalte
 $keepLastPanel.Controls.Add($keepLast); $keepLastPanel.Controls.Add($keepLastHint)
 $backupTable.Controls.Add((New-UiLabel 'Aufbewahrung'),0,11); $backupTable.Controls.Add($keepLastPanel,1,11); $backupTable.SetColumnSpan($keepLastPanel,2)
 $backupButtons = New-UiFlow
-$startBackup = New-UiButton 'Sicherung starten' 170
-$savePreferences = New-UiButton 'Einstellungen speichern' 195
-$openDestination = New-UiButton 'Zielordner öffnen' 165
+$startBackup = New-UiPrimaryButton 'Sicherung starten'
+$savePreferences = New-UiButton 'Einstellungen speichern'
+$openDestination = New-UiButton 'Zielordner öffnen'
 foreach ($control in @($startBackup,$savePreferences,$openDestination)) { $backupButtons.Controls.Add($control) }
 Add-UiWide $backupTable $backupButtons 12
 $archiveHint = if ($sevenZipPath) { "7-Zip erkannt: $sevenZipPath. Mit Passwort wird ein AES-256-geschütztes 7z-Archiv erzeugt; ohne Passwort ein ZIP. Das Passwort zusätzlich außerhalb dieses Rechners aufbewahren (z. B. Passwortmanager): Nach einer Neuinstallation ist es sonst verloren." } else { '7-Zip wurde nicht gefunden. Daher steht nur ein ZIP ohne Passwortschutz zur Verfügung.' }
@@ -206,11 +227,11 @@ $archiveHint += ' Windows-Features, Energieplan und Standard-Apps werden nur bei
 Add-UiWide $backupTable (New-UiLabel $archiveHint) 13
 
 # Restore tab
-$restoreTable = New-UiTable @(38,38,110,45,0,0,28,110,0,35,35,38)
+$restoreTable = New-UiTable @(36,36,112,48,0,0,28,112,0,36,36,40)
 $restoreTab.Controls.Add($restoreTable)
 $restoreRoot = [Windows.Forms.TextBox]::new(); $restoreRoot.Dock = 'Fill'; $restoreRoot.Text = $destination.Text
 $restoreTable.Controls.Add((New-UiLabel 'Backup-Ordner / Quelle'),0,0); $restoreTable.Controls.Add($restoreRoot,1,0)
-$browseRestore = New-UiButton 'Auswählen ...' 105; $restoreTable.Controls.Add($browseRestore,2,0)
+$browseRestore = New-UiButton 'Auswählen ...' 112; $restoreTable.Controls.Add($browseRestore,2,0)
 $restoreArchivePassword = [Windows.Forms.TextBox]::new(); $restoreArchivePassword.Dock = 'Fill'; $restoreArchivePassword.UseSystemPasswordChar = $true
 $restoreTable.Controls.Add((New-UiLabel 'Archivpasswort'),0,1); $restoreTable.Controls.Add($restoreArchivePassword,1,1); $restoreTable.SetColumnSpan($restoreArchivePassword,2)
 $grid = [Windows.Forms.DataGridView]::new()
@@ -222,7 +243,7 @@ $grid.Columns['Date'].FillWeight = 150
 Add-UiWide $restoreTable $grid 2
 $backupDetails = New-UiLabel 'Quelle wählen oder Liste aktualisieren. Es werden der Ordner selbst und seine direkten Unterordner geprüft.'
 $restoreTable.Controls.Add($backupDetails,0,3); $restoreTable.SetColumnSpan($backupDetails,2)
-$browseRestoreZip = New-UiButton 'Archiv ...' 105; $restoreTable.Controls.Add($browseRestoreZip,2,3)
+$browseRestoreZip = New-UiButton 'Archiv ...' 112; $restoreTable.Controls.Add($browseRestoreZip,2,3)
 $restoreFlags = New-UiFlow
 $restorePrograms = New-UiCheck 'WinGet-Programme'
 $restoreSettings = New-UiCheck 'Einstellungen'
@@ -239,11 +260,11 @@ $packageList = [Windows.Forms.CheckedListBox]::new(); $packageList.Dock = 'Fill'
 $packageList.HorizontalScrollbar = $true; $packageList.DisplayMember = 'Label'
 Add-UiWide $restoreTable $packageList 7
 $packageButtons = New-UiFlow
-$selectAllPackages = New-UiButton 'Alle auswählen' 145
-$selectNoPackages = New-UiButton 'Keine auswählen' 145
+$selectAllPackages = New-UiButton 'Alle auswählen'
+$selectNoPackages = New-UiButton 'Keine auswählen'
 foreach ($control in @($selectAllPackages,$selectNoPackages)) { $packageButtons.Controls.Add($control) }
 Add-UiWide $restoreTable $packageButtons 8
-$extrasTable = New-UiTable @(45,0,28,85,28,100,28,100,0,38)
+$extrasTable = New-UiTable @(48,0,28,88,28,100,28,100,0,40)
 $extrasTab.Controls.Add($extrasTable)
 $extrasSelection = New-UiLabel 'Zuerst im Reiter Wiederherstellung eine Sicherung auswählen.'
 Add-UiWide $extrasTable $extrasSelection 0
@@ -277,31 +298,32 @@ $extraRestoreChecks = @($restoreChocolatey,$restoreVSCode,$restoreModules,$resto
 foreach ($control in $extraRestoreChecks) { $extraRestoreFlags.Controls.Add($control) }
 Add-UiWide $extrasTable $extraRestoreFlags 8
 $extrasButtons = New-UiFlow
-$previewExtras = New-UiButton 'Vorschau (WhatIf)' 155
-$startExtras = New-UiButton 'Zusatzbereiche wiederherstellen' 230
-foreach ($control in @($previewExtras,$startExtras)) { $extrasButtons.Controls.Add($control) }
+$previewExtras = New-UiButton 'Vorschau (WhatIf)'
+$startExtras = New-UiPrimaryButton 'Zusatzbereiche wiederherstellen'
+foreach ($control in @($startExtras,$previewExtras)) { $extrasButtons.Controls.Add($control) }
 Add-UiWide $extrasTable $extrasButtons 1
 Add-UiWide $extrasTable (New-UiLabel 'Systemvariablen und Windows-Komponenten benötigen beim tatsächlichen Wiederherstellen Administratorrechte. hosts-Datei, Energieplan und Standard-Apps liegen als Referenz unter Personal\Reference im Backup.') 9
 $pipEnvironment = [Windows.Forms.ComboBox]::new(); $pipEnvironment.DropDownStyle = 'DropDownList'; $pipEnvironment.Dock = 'Fill'; $pipEnvironment.DisplayMember = 'Label'
 $restoreTable.Controls.Add((New-UiLabel 'pip-Umgebung'),0,9); $restoreTable.Controls.Add($pipEnvironment,1,9); $restoreTable.SetColumnSpan($pipEnvironment,2)
 $targetPython = [Windows.Forms.TextBox]::new(); $targetPython.Dock = 'Fill'
 $restoreTable.Controls.Add((New-UiLabel 'Ziel: python.exe'),0,10); $restoreTable.Controls.Add($targetPython,1,10)
-$browsePython = New-UiButton 'Datei ...' 105; $restoreTable.Controls.Add($browsePython,2,10)
+$browsePython = New-UiButton 'Datei ...' 112; $restoreTable.Controls.Add($browsePython,2,10)
 $restoreButtons = New-UiFlow
-$refreshBackups = New-UiButton 'Liste aktualisieren' 155
-$previewRestore = New-UiButton 'Vorschau (WhatIf)' 155
-$startRestore = New-UiButton 'Wiederherstellen' 160
-$verifyBackup = New-UiButton 'Sicherung prüfen' 155
-$deleteBackup = New-UiButton 'Sicherung löschen' 165
-$installDevPrograms = New-UiButton 'Entwicklungsprogramme installieren' 265
-$restoreDevSetup = New-UiButton 'Entwicklungsumgebung wiederherstellen' 290
+$refreshBackups = New-UiButton 'Liste aktualisieren'
+$previewRestore = New-UiButton 'Vorschau (WhatIf)'
+$startRestore = New-UiPrimaryButton 'Wiederherstellen'
+$verifyBackup = New-UiButton 'Sicherung prüfen'
+$deleteBackup = New-UiButton 'Sicherung löschen'
+$installDevPrograms = New-UiButton 'Entwicklungsprogramme installieren'
+$restoreDevSetup = New-UiButton 'Entwicklungsumgebung wiederherstellen'
 $deleteBackup.Enabled = $false; $verifyBackup.Enabled = $false
-foreach ($control in @($refreshBackups,$previewRestore,$startRestore,$verifyBackup,$deleteBackup,$installDevPrograms,$restoreDevSetup)) { $restoreButtons.Controls.Add($control) }
+# Delete sits last so it is never next to the main action.
+foreach ($control in @($startRestore,$previewRestore,$refreshBackups,$verifyBackup,$installDevPrograms,$restoreDevSetup,$deleteBackup)) { $restoreButtons.Controls.Add($control) }
 Add-UiWide $restoreTable $restoreButtons 5
 Add-UiWide $restoreTable (New-UiLabel 'Reihenfolge: WinGet zuerst, danach Dateien und Einstellungen. Weitere Optionen befinden sich im Reiter Zusatzbereiche.') 11
 
 # Scheduled task tab
-$scheduleTable = New-UiTable @(55,36,36,36,38,64,0,98)
+$scheduleTable = New-UiTable @(56,36,36,36,36,64,0,100)
 $scheduleTab.Controls.Add($scheduleTable)
 Add-UiWide $scheduleTable (New-UiLabel 'Die Aufgabe übernimmt Ziel und Optionen aus dem Reiter Sicherung. Sie läuft im Hintergrund unter deinem Benutzer, wenn du angemeldet bist (auch bei gesperrtem Bildschirm).') 0
 $frequency = [Windows.Forms.ComboBox]::new(); $frequency.DropDownStyle = 'DropDownList'; $frequency.Dock = 'Fill'; [void]$frequency.Items.AddRange(@('Täglich','Wöchentlich')); $frequency.SelectedIndex = 0
@@ -315,10 +337,10 @@ Add-UiWide $scheduleTable $allowBattery 4
 $schedulePreview = New-UiLabel 'Noch keine Aufgabe angelegt. Die aktuellen Sicherungsoptionen werden beim Speichern übernommen.'
 Add-UiWide $scheduleTable $schedulePreview 5
 $scheduleButtons = New-UiFlow
-$saveTask = New-UiButton 'Zeitplan speichern' 165
-$refreshTask = New-UiButton 'Status aktualisieren' 165
-$toggleTask = New-UiButton 'Deaktivieren' 135
-$removeTask = New-UiButton 'Aufgabe entfernen' 165
+$saveTask = New-UiPrimaryButton 'Zeitplan speichern'
+$refreshTask = New-UiButton 'Status aktualisieren'
+$toggleTask = New-UiButton 'Deaktivieren'
+$removeTask = New-UiButton 'Aufgabe entfernen'
 foreach ($control in @($saveTask,$refreshTask,$toggleTask,$removeTask)) { $scheduleButtons.Controls.Add($control) }
 Add-UiWide $scheduleTable $scheduleButtons 6
 $taskStatus = New-UiLabel 'Status noch nicht geladen. Es wird keine Aufgabe automatisch angelegt.'
@@ -327,13 +349,13 @@ Add-UiWide $scheduleTable $taskStatus 7
 # Common output area
 $outputPanel = [Windows.Forms.TableLayoutPanel]::new(); $outputPanel.Dock = 'Fill'; $outputPanel.ColumnCount = 2; $outputPanel.RowCount = 2
 [void]$outputPanel.ColumnStyles.Add([Windows.Forms.ColumnStyle]::new([Windows.Forms.SizeType]::Percent,100))
-[void]$outputPanel.ColumnStyles.Add([Windows.Forms.ColumnStyle]::new([Windows.Forms.SizeType]::Absolute,175))
-[void]$outputPanel.RowStyles.Add([Windows.Forms.RowStyle]::new([Windows.Forms.SizeType]::Absolute,38))
+[void]$outputPanel.ColumnStyles.Add([Windows.Forms.ColumnStyle]::new([Windows.Forms.SizeType]::Absolute,184))
+[void]$outputPanel.RowStyles.Add([Windows.Forms.RowStyle]::new([Windows.Forms.SizeType]::Absolute,40))
 [void]$outputPanel.RowStyles.Add([Windows.Forms.RowStyle]::new([Windows.Forms.SizeType]::Percent,100))
-$outputPanel.Controls.Add((New-UiLabel 'Ausgabe der laufenden Aktion'),0,0)
-$openLogs = New-UiButton 'Protokolle öffnen' 165; $outputPanel.Controls.Add($openLogs,1,0)
+$outputPanel.Controls.Add((New-UiLabel 'Ausgabe'),0,0)
+$openLogs = New-UiButton 'Protokolle öffnen' 176; $outputPanel.Controls.Add($openLogs,1,0)
 $output = [Windows.Forms.RichTextBox]::new(); $output.Dock = 'Fill'; $output.ReadOnly = $true; $output.WordWrap = $false
-$output.Font = [Drawing.Font]::new('Consolas',9); $output.BackColor = [Drawing.Color]::FromArgb(25,32,44); $output.ForeColor = [Drawing.Color]::FromArgb(224,234,243)
+$output.Font = [Drawing.Font]::new('Consolas',9); $output.BackColor = [Drawing.Color]::FromArgb(32,32,32); $output.ForeColor = [Drawing.Color]::FromArgb(214,214,214); $output.BorderStyle = 'None'
 $output.Text = 'Bereit. Sicherung, Wiederherstellung oder Zeitplan auswählen.'
 $outputPanel.Controls.Add($output,0,1); $outputPanel.SetColumnSpan($output,2); $root.Controls.Add($outputPanel,0,2)
 $progress = [Windows.Forms.ProgressBar]::new(); $progress.Dock = 'Fill'; $root.Controls.Add($progress,0,3)
@@ -426,7 +448,9 @@ function New-UiVerifyRequest {
     return $request
 }
 function Update-UiBackupList {
-    $entries = @(Get-SetupBackupEntries $restoreRoot.Text $restoreArchivePassword.Text | Sort-Object Created, IsArchive -Descending)
+    param([object[]]$Entries)
+    if (-not $PSBoundParameters.ContainsKey('Entries')) { $Entries = Get-SetupBackupEntries $restoreRoot.Text $restoreArchivePassword.Text }
+    $entries = @($Entries | Sort-Object Created, IsArchive -Descending)
     $grid.Rows.Clear(); $script:selectedBackup = $null; $pipEnvironment.Items.Clear(); $packageList.Items.Clear(); $customRestoreList.Items.Clear(); $chocolateyRestoreList.Items.Clear(); $storeRestoreList.Items.Clear(); $targetPython.Clear(); $deleteBackup.Enabled = $false; $verifyBackup.Enabled = $false
     $restoreChocolatey.Checked = $false; $restoreChocolatey.Enabled = $false; $chocolateyRestoreList.Enabled = $false
     $extrasSelection.Text = 'Zuerst im Reiter Wiederherstellung eine Sicherung auswählen.'
@@ -440,6 +464,27 @@ function Update-UiBackupList {
     if ($grid.Rows.Count -gt 0) { $grid.ClearSelection(); $grid.Rows[0].Selected = $true; Update-UiSelection }
     else { $backupDetails.Text = 'Keine abgeschlossenen Sicherungen (manifest.json) gefunden. Einen Backup-Ordner oder dessen übergeordneten Ordner wählen.' }
 }
+$supportPath = Join-Path $PSScriptRoot 'WindowsSetup.GuiSupport.ps1'
+$script:backupLoad = $null
+function Start-UiBackupLoad {
+    # Reading every archive with 7-Zip takes seconds; a background runspace keeps the window responsive meanwhile.
+    # A newer request replaces a running one; the stopped runspace is left to the garbage collector.
+    if ($script:backupLoad) { [void]$script:backupLoad.BeginStop($null,$null) }
+    else { $script:statusBeforeLoad = @($status.Text, $status.ForeColor) }
+    Update-UiBackupList @()
+    $backupDetails.Text = 'Sicherungen werden gelesen ...'
+    if (-not $script:operation) { $progress.Style = 'Marquee'; $progress.MarqueeAnimationSpeed = 30; $status.ForeColor = $script:uiRunning; $status.Text = 'Sicherungen werden gelesen ...' }
+    $script:backupLoad = [powershell]::Create().AddScript({ param($Support, $Root, $Password) . $Support; Get-SetupBackupEntries $Root $Password })
+    [void]$script:backupLoad.AddArgument($supportPath).AddArgument($restoreRoot.Text).AddArgument($restoreArchivePassword.Text)
+    $script:backupLoadResult = $script:backupLoad.BeginInvoke(); $loadTimer.Start()
+}
+$loadTimer = [Windows.Forms.Timer]::new(); $loadTimer.Interval = 200
+$loadTimer.Add_Tick({
+    if (-not $script:backupLoadResult.IsCompleted) { return }
+    $loadTimer.Stop(); $load = $script:backupLoad; $script:backupLoad = $null
+    if (-not $script:operation) { $progress.Style = 'Continuous'; $progress.Value = 0; $status.Text = $script:statusBeforeLoad[0]; $status.ForeColor = $script:statusBeforeLoad[1] }
+    try { Update-UiBackupList @($load.EndInvoke($script:backupLoadResult)) } catch { $backupDetails.Text = $_.Exception.Message } finally { $load.Dispose() }
+})
 function Update-UiSelection {
     $deleteBackup.Enabled = $false; $verifyBackup.Enabled = $false
     if ($grid.SelectedRows.Count -eq 0) { return }
@@ -529,7 +574,7 @@ function Start-UiOperation {
     $script:lastRun = $run; $script:lastLogLength = -1
     $tabs.Enabled = $false; $output.Text = "Aktion gestartet ...`r`nProtokoll: $run"
     $progress.Style = 'Marquee'; $progress.MarqueeAnimationSpeed = 30
-    $status.ForeColor = [Drawing.Color]::FromArgb(35,85,150); $status.Text = 'Aktion läuft ...'
+    $status.ForeColor = $script:uiRunning; $status.Text = 'Aktion läuft ...'
 }
 function Update-UiTaskStatus {
     $latest = Get-SetupLatestBackupTime $destination.Text
@@ -538,19 +583,19 @@ function Update-UiTaskStatus {
     $task = Get-ManagedSetupTask
     if (-not $task) { $taskStatus.Text = "Keine geplante Sicherung eingerichtet.`r`n$latestText"; $toggleTask.Enabled = $false; $removeTask.Enabled = $false; return }
     $info = Get-ScheduledTaskInfo -TaskName $task.TaskName -TaskPath '\' -ErrorAction Stop
-    $taskStatus.Text = "Aufgabe: $($task.TaskName)`r`nStatus: $($task.State) | Nächster Lauf: $($info.NextRunTime)`r`nLetzter Lauf: $($info.LastRunTime) | Ergebnis: $($info.LastTaskResult) (0 = erfolgreich, 2 = Warnungen, 1 = Fehler)`r`n$latestText`r`nProtokolle: $stateRoot\Runs"
+    $taskStatus.Text = "Aufgabe: $($task.TaskName)`r`nStatus: $($task.State) | Nächster Lauf: $(Format-UiDate $info.NextRunTime)`r`nLetzter Lauf: $(Format-UiDate $info.LastRunTime) | Ergebnis: $($info.LastTaskResult) (0 = erfolgreich, 2 = Warnungen, 1 = Fehler)`r`n$latestText`r`nProtokolle: $stateRoot\Runs"
     $toggleTask.Enabled = $true; $removeTask.Enabled = $true
     $toggleTask.Text = if ($task.State -eq 'Disabled') { 'Aktivieren' } else { 'Deaktivieren' }
     # A weekly task tolerates one missed run before warning; a daily task two.
     $allowedAge = if ($task.Triggers.Count -gt 0 -and $task.Triggers[0].CimClass.CimClassName -eq 'MSFT_TaskWeeklyTrigger') { 14 } else { 2 }
     if ($task.State -ne 'Disabled' -and ($null -eq $latest -or $age -gt $allowedAge)) {
-        $status.ForeColor = [Drawing.Color]::DarkOrange
+        $status.ForeColor = $script:uiWarning
         $status.Text = "Achtung: Die geplante Sicherung ist überfällig. $latestText Protokolle unter Zeitplan prüfen."
     }
 }
 function Update-UiSchedulePreview {
     $customCount = @($customFolders.Lines | Where-Object { $_.Trim() }).Count
-    $schedulePreview.Text = "Ziel: $($destination.Text)`r`nWinGet: $($backupWinget.Checked) | Chocolatey: $($backupChocolatey.Checked) | pip: $($backupPython.Checked) | Eigene Ordner: $customCount | KI-Clients: $($backupClaude.Checked) | Archiv: $($createArchive.Checked) | Behalten: $(if ($keepLast.Value -gt 0) { $keepLast.Value } else { 'alle' })`r`nGeänderte Optionen werden erst mit 'Zeitplan speichern' in die Aufgabe übernommen."
+    $schedulePreview.Text = "Ziel: $($destination.Text)`r`nWinGet: $(Format-UiFlag $backupWinget.Checked) | Chocolatey: $(Format-UiFlag $backupChocolatey.Checked) | pip: $(Format-UiFlag $backupPython.Checked) | Eigene Ordner: $customCount | KI-Clients: $(Format-UiFlag $backupClaude.Checked) | Archiv: $(Format-UiFlag $createArchive.Checked) | Behalten: $(if ($keepLast.Value -gt 0) { $keepLast.Value } else { 'alle' })`r`nGeänderte Optionen werden erst mit 'Zeitplan speichern' in die Aufgabe übernommen."
 }
 
 # User actions: external changes happen only through these buttons.
@@ -575,12 +620,12 @@ $openDestination.Add_Click({ try {
     if (-not (Test-Path -LiteralPath $destination.Text -PathType Container)) { throw 'Der Zielordner existiert noch nicht. Er wird beim Backup angelegt.' }
     Start-Process -FilePath explorer.exe -ArgumentList ('"' + (Get-SetupAbsoluteDirectory $destination.Text) + '"')
 } catch { Show-UiError $_ } })
-$browseRestore.Add_Click({ try { Select-UiFolder $restoreRoot; Update-UiBackupList } catch { Show-UiError $_ } })
+$browseRestore.Add_Click({ try { Select-UiFolder $restoreRoot; Start-UiBackupLoad } catch { Show-UiError $_ } })
 $browseRestoreZip.Add_Click({
     $dialog = [Windows.Forms.OpenFileDialog]::new(); $dialog.Filter = 'Backup-Archive (*.zip;*.7z)|*.zip;*.7z|ZIP-Backups (*.zip)|*.zip|7z-Backups (*.7z)|*.7z'; $dialog.CheckFileExists = $true
-    try { if ($dialog.ShowDialog($form) -eq 'OK') { $restoreRoot.Text = $dialog.FileName; Update-UiBackupList } } catch { Show-UiError $_ } finally { $dialog.Dispose() }
+    try { if ($dialog.ShowDialog($form) -eq 'OK') { $restoreRoot.Text = $dialog.FileName; Start-UiBackupLoad } } catch { Show-UiError $_ } finally { $dialog.Dispose() }
 })
-$refreshBackups.Add_Click({ try { Update-UiBackupList } catch { Show-UiError $_ } })
+$refreshBackups.Add_Click({ try { Start-UiBackupLoad } catch { Show-UiError $_ } })
 $deleteBackup.Add_Click({
     try {
         if ($script:operation) { throw 'Während einer laufenden Aktion kann keine Sicherung gelöscht werden.' }
@@ -645,12 +690,12 @@ $installDevPrograms.Add_Click({ try {
 } catch { Show-UiError $_ } })
 $restoreDevSetup.Add_Click({ try {
     $request = New-UiDevRestoreRequest
-    $description = "Entwicklungsumgebung aus dieser Sicherung wiederherstellen?`r`n`r`n$($request.BackupPath)`r`n`r`nEinstellungen (VS Code, Git, PowerShell-Profil, Terminal, Explorer): True`r`nVS-Code-Erweiterungen: $($request.VSCodeExtensions) | npm-Pakete: $($request.NpmPackages)`r`nSSH-Schlüssel: $($request.SshKeys) | KI-Clients: $($request.ClaudeSettings)`r`n`r`nFalse bedeutet: nicht in dieser Sicherung enthalten. VS Code und Claude Code vorher schließen. Vorhandene Einstellungen können ersetzt werden."
+    $description = "Entwicklungsumgebung aus dieser Sicherung wiederherstellen?`r`n`r`n$($request.BackupPath)`r`n`r`nEinstellungen (VS Code, Git, PowerShell-Profil, Terminal, Explorer): Ja`r`nVS-Code-Erweiterungen: $(Format-UiFlag $request.VSCodeExtensions) | npm-Pakete: $(Format-UiFlag $request.NpmPackages)`r`nSSH-Schlüssel: $(Format-UiFlag $request.SshKeys) | KI-Clients: $(Format-UiFlag $request.ClaudeSettings)`r`n`r`nNein bedeutet: nicht in dieser Sicherung enthalten. VS Code und Claude Code vorher schließen. Vorhandene Einstellungen können ersetzt werden."
     if ([Windows.Forms.MessageBox]::Show($form,$description,'Entwicklungsumgebung wiederherstellen','YesNo','Warning','Button2') -eq 'Yes') { Start-UiOperation $request }
 } catch { Show-UiError $_ } })
 $startExtras.Add_Click({ try {
     $request = New-UiRestoreRequest $false $true
-    $description = "Ausgewählte Zusatzbereiche wiederherstellen?`r`n`r`n$($request.BackupPath)`r`n`r`nEigene Ordner: $($request.CustomFolderKeys.Count) | Chocolatey: $($request.ChocolateyPackages.Count) | Store-Apps: $($request.StorePackageFamilies.Count)`r`nVS Code: $($request.VSCodeExtensions) | Module: $($request.PowerShellModules) | npm: $($request.NpmPackages) | Umgebung: $($request.UserEnvironment)/$($request.MachineEnvironment) | Windows: $($request.WindowsComponents) | Verbindungen: $($request.Connections)`r`nSchriftarten: $($request.Fonts) | WLAN: $($request.WlanProfiles) | SSH: $($request.SshKeys) | KI-Clients: $($request.ClaudeSettings)"
+    $description = "Ausgewählte Zusatzbereiche wiederherstellen?`r`n`r`n$($request.BackupPath)`r`n`r`nEigene Ordner: $($request.CustomFolderKeys.Count) | Chocolatey: $($request.ChocolateyPackages.Count) | Store-Apps: $($request.StorePackageFamilies.Count)`r`nVS Code: $(Format-UiFlag $request.VSCodeExtensions) | Module: $(Format-UiFlag $request.PowerShellModules) | npm: $(Format-UiFlag $request.NpmPackages) | Umgebung: $(Format-UiFlag $request.UserEnvironment)/$(Format-UiFlag $request.MachineEnvironment) | Windows: $(Format-UiFlag $request.WindowsComponents) | Verbindungen: $(Format-UiFlag $request.Connections)`r`nSchriftarten: $(Format-UiFlag $request.Fonts) | WLAN: $(Format-UiFlag $request.WlanProfiles) | SSH: $(Format-UiFlag $request.SshKeys) | KI-Clients: $(Format-UiFlag $request.ClaudeSettings)"
     if ([Windows.Forms.MessageBox]::Show($form,$description,'Zusatzbereiche wiederherstellen','YesNo','Warning','Button2') -eq 'Yes') { Start-UiOperation $request }
 } catch { Show-UiError $_ } })
 $startRestore.Add_Click({ try {
@@ -741,7 +786,7 @@ $timer.Add_Tick({
                 try { Update-UiBackupList } catch { $backupDetails.Text = $_.Exception.Message }
             }
             $status.Text = $message.Replace("`r`n",' ')
-            $status.ForeColor = if ($result.Status -eq 'Failed') { [Drawing.Color]::Firebrick } elseif ($result.Status -in @('CompletedWithWarnings','PreviewCompletedWithWarnings')) { [Drawing.Color]::DarkOrange } else { [Drawing.Color]::ForestGreen }
+            $status.ForeColor = if ($result.Status -eq 'Failed') { $script:uiError } elseif ($result.Status -in @('CompletedWithWarnings','PreviewCompletedWithWarnings')) { $script:uiWarning } else { $script:uiSuccess }
             $progress.Value = if ($result.Status -eq 'Failed') { 0 } else { 100 }
             [void][Windows.Forms.MessageBox]::Show($form,$message,'Aktion beendet','OK',$(if ($result.Status -eq 'Failed') { 'Error' } elseif ($result.Status -in @('CompletedWithWarnings','PreviewCompletedWithWarnings')) { 'Warning' } else { 'Information' }))
         }
@@ -779,8 +824,8 @@ if (Test-Path -LiteralPath $settingsPath) {
 Update-UiSchedulePreview
 $form.Add_Shown({
     $timer.Start()
-    try { if (Test-Path -LiteralPath $restoreRoot.Text -PathType Container) { Update-UiBackupList } } catch { $backupDetails.Text = $_.Exception.Message }
     try { Update-UiTaskStatus } catch { $taskStatus.Text = $_.Exception.Message }
+    try { if (Test-Path -LiteralPath $restoreRoot.Text -PathType Container) { Start-UiBackupLoad } } catch { $backupDetails.Text = $_.Exception.Message }
 })
 $form.Add_FormClosing({ param($sender,$eventArgs)
     if ($script:operation) { $eventArgs.Cancel = $true; $status.Text = 'Eine Aktion läuft noch. Bitte bis zum Abschluss warten.' }

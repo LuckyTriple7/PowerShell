@@ -2,6 +2,13 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [1.6.3.0] - 2026-12-06
+### Ruhigere Oberfläche
+- Die Hauptaktion jedes Reiters (**Sicherung starten**, **Wiederherstellen**, **Zusatzbereiche wiederherstellen**, **Zeitplan speichern**) ist blau hervorgehoben und steht vorn; **Sicherung löschen** steht am Ende statt neben **Wiederherstellen**.
+- **Sicherung starten** ist ohne Scrollen sichtbar: Ausgabefenster etwas niedriger, Abstände einheitlich, Beschriftungen brechen nicht mehr um.
+- Knöpfe passen ihre Breite an den Text an; Kopfzeile ohne doppelte Versionsnummer (steht im Fenstertitel).
+- Zeitplan und Bestätigungsdialoge zeigen Ja/Nein statt True/False und Datumsangaben als TT.MM.JJJJ.
+- Beim Start, bei **Liste aktualisieren**, **Auswählen …** und **Archiv …** liest die GUI die Sicherungen im Hintergrund ein; Fortschrittsbalken und Statuszeile zeigen „Sicherungen werden gelesen …“. Das Fenster reagiert sofort, statt einige Sekunden zu hängen, während 7-Zip jedes Archiv öffnet.
 ## [1.6.2.0] - 2026-12-06
 ### Kein Konsolenfenster mehr
 - `Start-GUI.cmd` und die geplante Sicherung starten PowerShell über `conhost.exe --headless`. Unter Windows 11 mit Windows Terminal als Standardkonsole blieb bisher ein schwarzes Fenster offen, weil das Terminal `-WindowStyle Hidden` ignoriert.
