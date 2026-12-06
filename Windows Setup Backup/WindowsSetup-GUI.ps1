@@ -175,7 +175,7 @@ $archiveOptions = New-UiFlow
 $archiveText = if ($sevenZipPath) { 'Zusätzlich als Archiv packen (ZIP / 7z mit Passwort)' } else { 'Zusätzlich als ZIP packen' }
 $createArchive = New-UiCheck $archiveText $true
 $archiveOptions.Controls.Add($createArchive)
-$backupSensitive = New-UiCheck 'WLAN, SSH-Schlüssel, KI-API-Schlüssel (nur mit Passwort)'
+$backupSensitive = New-UiCheck 'WLAN, SSH-Schlüssel, KI-API-Schlüssel, Thunderbird (nur mit Passwort)'
 $backupSensitive.Visible = [bool]$sevenZipPath
 $archiveOptions.Controls.Add($backupSensitive)
 Add-UiWide $backupTable $archiveOptions 8
@@ -364,7 +364,7 @@ function New-UiBackupRequest {
         CreateArchive = $createArchive.Checked; ProtectedArchivePassword = $(if ($usesPassword) { Protect-SetupSecret $archivePassword.Text } else { '' })
         IncludeSensitiveData = [bool]($usesPassword -and $backupSensitive.Checked); KeepLast = [int]$keepLast.Value; IncludeClaude = $backupClaude.Checked
     }
-    if ($backupSensitive.Checked -and -not ($usesPassword -and $archivePassword.Text)) { throw 'WLAN-Profile, SSH- und API-Schlüssel werden nur in ein verschlüsseltes Archiv gesichert. Archivpasswort angeben oder die Option abwählen.' }
+    if ($backupSensitive.Checked -and -not ($usesPassword -and $archivePassword.Text)) { throw 'WLAN-Profile, SSH- und API-Schlüssel sowie Thunderbird werden nur in ein verschlüsseltes Archiv gesichert. Archivpasswort angeben oder die Option abwählen.' }
     if ($request.SkipPython) { $request.PythonExecutables = @() }
     Test-SetupRequest $request
     return $request

@@ -67,6 +67,7 @@ foreach ($key in @($CustomFolderKeys | Select-Object -Unique)) {
     if ($folder.Count -ne 1) { throw "Unbekannter benutzerdefinierter Ordner: $key" }
     $targetRoot = [IO.Path]::GetFullPath([string]$folder[0].Source)
     Assert-SetupNoReparsePoint $targetRoot
+    if ((Split-Path $targetRoot -Leaf) -eq 'Thunderbird' -and (Get-Process thunderbird -ErrorAction SilentlyContinue) -and -not $WhatIfPreference) { throw 'Thunderbird vor der Wiederherstellung schließen.' }
     Write-Host "Benutzerdefinierter Ordner: $targetRoot"
     foreach ($file in @($manifest.Files | Where-Object Key -eq $key)) {
         $stored = if ($file.Stored) { [string]$file.Stored } else { "$($folder[0].StoredRoot)\$($file.Relative)" }

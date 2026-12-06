@@ -80,6 +80,12 @@ $excluded = @($ExcludedExtensions | ForEach-Object {
 if ($ArchivePassword -and -not $CreateArchive) { throw 'Ein Archivpasswort erfordert -CreateArchive.' }
 Assert-SetupArchivePassword $ArchivePassword
 if ($IncludeSensitiveData -and -not ($CreateArchive -and $ArchivePassword)) { throw '-IncludeSensitiveData erfordert ein verschlüsseltes Archiv (-CreateArchive -ArchivePassword).' }
+# Thunderbird keeps accounts, mail and saved passwords in one folder, so it only goes into the encrypted archive.
+$thunderbirdRoot = Join-Path $env:APPDATA 'Thunderbird'
+if ($IncludeSensitiveData -and (Test-Path -LiteralPath $thunderbirdRoot -PathType Container)) {
+    if (Get-Process thunderbird -ErrorAction SilentlyContinue) { Write-Warning 'Thunderbird läuft: Bitte vor der Sicherung schließen, sonst können Postfächer unvollständig gesichert werden.' }
+    $CustomFolders = @($CustomFolders) + $thunderbirdRoot
+}
 
 # Read uninstall keys directly: Win32_Product can trigger MSI repair operations.
 Write-BackupStep 1 'Installierte Programme erfassen ...'
