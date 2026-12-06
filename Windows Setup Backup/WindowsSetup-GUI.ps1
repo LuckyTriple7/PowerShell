@@ -8,6 +8,8 @@ param([switch]$ValidateOnly, [string]$ValidationBackupRoot, [string]$StateDirect
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Windows.Forms
 Add-Type -AssemblyName System.Drawing
+# Start-GUI.cmd starts without a console window, so startup errors must show up as a dialog.
+trap { if (-not $ValidateOnly) { [void][Windows.Forms.MessageBox]::Show("Die GUI konnte nicht starten:`r`n`r`n$_", 'Windows Setup Backup', 'OK', 'Error') }; break }
 [Windows.Forms.Application]::EnableVisualStyles()
 . (Join-Path $PSScriptRoot 'WindowsSetup.GuiSupport.ps1')
 $stateRoot = if ($StateDirectory) { $StateDirectory } else { Join-Path $PSScriptRoot 'GuiState' }

@@ -414,7 +414,9 @@ function Register-SetupBackupTask {
     Test-SetupRequest $request
     if ($request.Operation -ne 'Backup') { throw 'Geplant werden ausschließlich Sicherungen.' }
     $user = [Security.Principal.WindowsIdentity]::GetCurrent().Name
-    $action = New-ScheduledTaskAction -Execute (Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe') -Argument (Get-SetupTaskArguments $WorkerPath $RequestPath -Notify) -WorkingDirectory (Split-Path $WorkerPath -Parent)
+    # Windows Terminal as default console ignores -WindowStyle Hidden; a headless conhost opens no window at all.
+    $powerShell = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
+    $action = New-ScheduledTaskAction -Execute (Join-Path $env:SystemRoot 'System32\conhost.exe') -Argument ('--headless "' + $powerShell + '" ' + (Get-SetupTaskArguments $WorkerPath $RequestPath -Notify)) -WorkingDirectory (Split-Path $WorkerPath -Parent)
     $trigger = if ($Frequency -eq 'Daily') { New-ScheduledTaskTrigger -Daily -At $Time } else { New-ScheduledTaskTrigger -Weekly -DaysOfWeek $Day -At $Time }
     $principal = New-ScheduledTaskPrincipal -UserId $user -LogonType Interactive -RunLevel Limited
     $options = @{ StartWhenAvailable = $true; MultipleInstances = 'IgnoreNew'; ExecutionTimeLimit = [timespan]::FromHours(4) }

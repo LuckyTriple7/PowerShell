@@ -2,6 +2,12 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [1.6.2.0] - 2026-12-06
+### Kein Konsolenfenster mehr
+- `Start-GUI.cmd` und die geplante Sicherung starten PowerShell über `conhost.exe --headless`. Unter Windows 11 mit Windows Terminal als Standardkonsole blieb bisher ein schwarzes Fenster offen, weil das Terminal `-WindowStyle Hidden` ignoriert.
+- Startfehler der GUI erscheinen als Meldungsfenster statt in der Konsole.
+- Eine bestehende geplante Sicherung übernimmt die Änderung erst nach **Zeitplan speichern**.
+
 ## [1.6.1.0] - 2026-12-06
 ### Lange Pfade in benutzerdefinierten Ordnern
 - Dateien aus benutzerdefinierten Ordnern liegen im Backup unter kurzen, nummerierten Namen; der echte Pfad steht im Manifest. Bisher scheiterten tief verschachtelte Dateien (z. B. Add-on-Daten im Thunderbird-Profil) an der Grenze von 260 Zeichen mit „Ein Teil des Pfades … konnte nicht gefunden werden“. Ältere Backups lassen sich weiterhin wiederherstellen.
