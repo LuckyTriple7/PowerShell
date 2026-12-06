@@ -208,7 +208,8 @@ foreach ($source in @($CustomFolders | Select-Object -Unique)) {
             $relative = $file.FullName.Substring($relativeStart)
             if ($excluded -contains $file.Extension.ToLowerInvariant()) { continue }
             try {
-                $stored = "$storedRoot\$relative"
+                # Short numbered names: deep folders such as a Thunderbird profile exceed 260 characters in the staging path; Relative keeps the real path.
+                $stored = '{0}\{1:D6}' -f $storedRoot, ($files.Count - $countBefore + 1)
                 $target = Join-SetupSafePath $backup $stored
                 New-Item -ItemType Directory -Path (Split-Path $target -Parent) -Force | Out-Null
                 Copy-Item -LiteralPath $file.FullName -Destination $target -Force

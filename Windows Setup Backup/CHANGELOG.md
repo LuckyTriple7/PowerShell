@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [1.6.1.0] - 2026-12-06
+### Lange Pfade in benutzerdefinierten Ordnern
+- Dateien aus benutzerdefinierten Ordnern liegen im Backup unter kurzen, nummerierten Namen; der echte Pfad steht im Manifest. Bisher scheiterten tief verschachtelte Dateien (z. B. Add-on-Daten im Thunderbird-Profil) an der Grenze von 260 Zeichen mit „Ein Teil des Pfades … konnte nicht gefunden werden“. Ältere Backups lassen sich weiterhin wiederherstellen.
+
 ## [1.6.0.0] - 2026-12-06
 ### Thunderbird sichern
 - Mit **WLAN, SSH-Schlüssel, KI-API-Schlüssel, Thunderbird** (`-IncludeSensitiveData`) sichert das Backup den ganzen Ordner `%APPDATA%\Thunderbird` mit Konten, Einstellungen, Mails und gespeicherten Passwörtern, nur in ein passwortgeschütztes 7z.
