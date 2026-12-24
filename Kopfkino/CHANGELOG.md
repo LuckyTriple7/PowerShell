@@ -2,6 +2,12 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.3.1.0] - 2026-12-24
+### LoRA-Liste zuklappbar und durchsuchbar, Namen verknüpfen
+- Die LoRA-Liste lässt sich zuklappen und zeigt dann, wie viele LoRAs angekreuzt sind. Der Zustand bleibt gespeichert.
+- Suchfeld über der LoRA-Liste: findet Name, Dateiname und Tags.
+- Heißt ein Modell oder eine LoRA im eingefügten Prompt anders als die Datei, lässt sich der Name einmalig mit ihr verknüpfen.
+
 ## [0.3.0.0] - 2026-12-24
 ### Helle und dunkle Ansicht, INI mit eingetragenen Pfaden
 - Umschalter für helle und dunkle Ansicht oben rechts. Die Auswahl bleibt gespeichert.

@@ -49,6 +49,10 @@ input[type=file] { padding: 4px; color: var(--second); }
 input[type=checkbox] { width: 16px; height: 16px; min-height: 0; flex: none; margin: 0; accent-color: var(--accent); }
 .check { display: flex; gap: 12px; align-items: center; font-weight: 400; }
 fieldset { min-width: 0; margin: 24px 0 0; padding: 0; border: 0; }
+#loras { margin-top: 8px; }
+#loraSearch { position: relative; margin: 12px 0; }
+#loraSearch svg { position: absolute; top: 12px; left: 12px; color: var(--second); pointer-events: none; }
+#loraSearch input { padding-left: 36px; }
 legend { padding: 0; font-weight: 500; }
 summary { width: fit-content; margin-top: 20px; font-weight: 500; cursor: pointer; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
@@ -94,6 +98,9 @@ img { display: block; max-width: 100%; border-radius: 4px; }
 #preview { max-height: 240px; margin-top: 12px; }
 #refineInfo, #listInfo, #freeInfo, #notifyInfo, #compareInfo, #painterInfo, #scenesInfo, #origin, #modelInfo, #loraInfo, #loraOther, #filterInfo, #galleryInfo, #tagInfo, #fileInfo, #modelFilterInfo { font-size: 13px; color: var(--second); overflow-wrap: anywhere; }
 #notes { margin: 12px 0 0; padding: 12px 12px 12px 32px; background: var(--raised); border-radius: 8px; overflow-wrap: anywhere; }
+.alias { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+.alias select { flex: 1 1 200px; width: auto; }
+.alias button { background: var(--field); border: 1px solid var(--edge); }
 #weights, #dims { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0 12px; }
 #dims { grid-template-columns: 1fr 1fr; }
 #dims label { grid-row: 1; margin-top: 12px; } #dims input { grid-row: 2; }
@@ -238,10 +245,12 @@ dialog::backdrop { background: #0009; }
       <label for="multiplier">Gesamtregler (multiplier)</label>
       <input type="number" id="multiplier" value="1" min="0" max="100" step="any" required>
     </fieldset>
-    <fieldset id="loras">
-      <legend>LoRAs (mehrere möglich)</legend>
+    <details id="loraFold" open>
+    <summary>LoRAs (mehrere möglich)<span id="loraCount"></span></summary>
+    <fieldset id="loras" aria-label="LoRAs">
       <p id="loraInfo">Wird geladen …</p>
       <p id="loraOther" hidden></p>
+      <div id="loraSearch" hidden><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM15.3 15.3L20 20"/></svg><input type="search" id="loraText" autocomplete="off" aria-label="LoRAs suchen" placeholder="LoRA suchen (Name oder Tag)"></div>
       <div id="tagFilter" class="choices" role="group" aria-label="LoRAs nach Tags filtern" hidden></div>
       <p id="filterInfo" role="status" hidden></p>
     </fieldset>
@@ -254,6 +263,7 @@ dialog::backdrop { background: #0009; }
         <p id="compareInfo" role="status"></p>
       </div>
     </div>
+    </details>
   </div>
   <div id="formatbox">
     <label for="format">Bildformat</label>
@@ -674,6 +684,7 @@ function showCompare() {
   $("compare").replaceChildren(new Option("Nicht vergleichen", ""), ...chosen.map(x => new Option(shownName(x.name), x.name)));
   $("compare").value = chosen.some(x => x.name === value) ? value : "";
   $("compareBox").hidden = !chosen.length;
+  $("loraCount").textContent = chosen.length ? ` · ${chosen.length} angekreuzt` : ""; // also seen while folded
   const on = !!$("compare").value, list = [...new Set(($("strengths").value.match(/-?\d+(?:[.,]\d+)?/g) ?? []).map(x => Number(x.replace(",", "."))))];
   const wrong = !on ? "" : list.length < 2 || list.length > 8 ? "Schreib 2 bis 8 verschiedene Stärken hinein, zum Beispiel: 0,6 0,8 1" : list.some(x => Math.abs(x) > 5) ? "Die Stärke geht nur von -5 bis 5." : "";
   $("strengthBox").hidden = !on;
@@ -726,7 +737,7 @@ async function listLoras() {
       $("loras").append(row);
     }
     showFamily();
-    await Promise.allSettled([loraTags.load(), modelTags.load(), loraLinks.load(), loraNames.load(), modelNames.load(), modelLinks.load()]); // the editor reports it, the LoRAs work without tags
+    await Promise.allSettled([loraTags.load(), modelTags.load(), loraLinks.load(), loraNames.load(), modelNames.load(), modelLinks.load(), loraAliases.load(), modelAliases.load()]); // the editor reports it, the LoRAs work without tags
     showNames();
   } catch (err) {
     $("loraInfo").textContent = "LoRAs konnten nicht geladen werden. " + err.message;
@@ -754,6 +765,8 @@ function loraStore(file) {
   return store;
 }
 const loraTags = loraStore("lora-tags.json"), modelTags = loraStore("model-tags.json"), loraLinks = loraStore("lora-links.json"), loraNames = loraStore("lora-names.json"), modelNames = loraStore("model-names.json"), modelLinks = loraStore("model-links.json");
+// Names used in prompts of others, by their plain form, for files that are called differently here
+const loraAliases = loraStore("lora-aliases.json"), modelAliases = loraStore("model-aliases.json");
 const shownName = lora => loraNames.all[lora] || plainName(lora), shownModel = model => modelNames.all[model] || plainName(model);
 // The complete address, or "" if it is not a web address; anything else, like javascript:, must not become a link
 function webAddress(text) {
@@ -862,21 +875,29 @@ function showModelTags() {
   });
 }
 
-// Shows only LoRAs that have every chosen tag
+// Shows only LoRAs that have every chosen tag and contain every searched word in name, file name or tags
 const filterTags = new Set();
 function showFilter() {
   const rows = loraRows().filter(fits), tags = allTags().filter(tag => rows.some(row => tagsOf(row.dataset.name).includes(tag)));
   for (const tag of filterTags) if (!tags.includes(tag)) filterTags.delete(tag);
-  const matches = row => [...filterTags].every(tag => tagsOf(row.dataset.name).includes(tag));
+  const words = $("loraText").value.toLowerCase().split(/\s+/).filter(Boolean);
+  const matches = row => {
+    const own = tagsOf(row.dataset.name), text = [row.dataset.name, shownName(row.dataset.name), ...own].join("\n").toLowerCase();
+    return [...filterTags].every(tag => own.includes(tag)) && words.every(word => text.includes(word));
+  };
   for (const row of loraRows()) row.classList.toggle("filtered", !matches(row));
   $("tagFilter").hidden = !tags.length;
-  $("filterInfo").hidden = !filterTags.size;
+  $("loraSearch").hidden = !rows.length;
+  $("filterInfo").hidden = !filterTags.size && !words.length;
   $("filterInfo").textContent = `${rows.filter(matches).length} von ${rows.length} LoRAs passen. Angekreuzte bleiben immer sichtbar.`;
   tagButtons($("tagFilter"), tags, tag => filterTags.has(tag), tag => {
     if (!filterTags.delete(tag)) filterTags.add(tag);
     showFilter();
   });
 }
+
+$("loraText").oninput = showFilter;
+$("loraText").onkeydown = e => { if (e.key === "Enter") e.preventDefault(); }; // would start a picture
 
 function tagButtons(box, tags, pressed, onclick) {
   const active = box.contains(document.activeElement) ? document.activeElement.dataset.tag : null;
@@ -987,15 +1008,59 @@ function setLora(row, on, strength) {
   if (on) row.querySelector("[type=number]").value = strength;
 }
 function showNotes(...notes) {
-  $("notes").replaceChildren(...notes.map(x => Object.assign(document.createElement("li"), { textContent: x })));
+  $("notes").replaceChildren(...notes.map(x => {
+    const item = document.createElement("li");
+    item.append(...[x].flat());
+    return item;
+  }));
   $("notes").hidden = false;
+}
+
+// How alike two file names are, from 0 to 1, by their pairs of letters
+function likeness(a, b) {
+  const pairs = x => new Set([...plain(x)].slice(1).map((c, i) => plain(x)[i] + c)), one = pairs(a), two = pairs(b);
+  return 2 * [...one].filter(x => two.has(x)).length / (one.size + two.size || 1);
+}
+// Note parts to connect an unknown name with a file, or to undo that; both read the pasted prompt again
+let importedText = "";
+function aliasButton(store, name, text, file) {
+  const button = Object.assign(document.createElement("button"), { type: "button", textContent: text });
+  button.onclick = async () => {
+    button.disabled = true;
+    try { await store.save(plain(name), file()); } catch {
+      button.disabled = false;
+      button.textContent = "Nicht gespeichert. Noch einmal versuchen";
+      return;
+    }
+    $("scene").value = importedText;
+    await importPrompt();
+  };
+  return button;
+}
+function linkChoice(store, name, files) {
+  if (!files.length) return [];
+  const box = document.createElement("div"), select = document.createElement("select");
+  box.className = "alias";
+  select.ariaLabel = `Datei für „${name}“`;
+  select.append(...files.map(([file, label]) => new Option(label, file)));
+  const score = ([file, label]) => Math.max(likeness(name, file), likeness(name, label));
+  select.value = files.reduce((best, x) => score(x) > score(best) ? x : best)[0]; // only a suggestion
+  box.append(select, aliasButton(store, name, "Verknüpfen", () => select.value));
+  return ["Ist die Datei da, heißt aber anders? Dann wähle sie hier aus:", box];
+}
+function linkedNote(store, kind, name, label) {
+  const box = document.createElement("div");
+  box.className = "alias";
+  box.append(aliasButton(store, name, "Verknüpfung lösen", () => null));
+  return [`${kind} „${name}“ ist verknüpft mit „${label}“.`, box];
 }
 
 // Moves LoRA tags and "Steps: 8, Seed: 1, ..." out of the text into the form. Returns false if there was nothing to move.
 async function importPrompt() {
   let text = $("scene").value;
-  const tags = [...text.matchAll(LORA_TAG)], at = text.search(SETTINGS);
+  const whole = text, tags = [...text.matchAll(LORA_TAG)], at = text.search(SETTINGS);
   if (!tags.length && at < 0) return false;
+  importedText = whole;
   await Promise.all([lorasReady, samplersReady]);
   const notes = [], settings = at < 0 ? "" : text.slice(at);
   const get = key => settings.match(new RegExp("(?:^|[\\s,])" + key + ":\\s*([^,\\n]+)", "i"))?.[1].trim();
@@ -1005,11 +1070,15 @@ async function importPrompt() {
   $("scene").value = text.replace(LORA_TAG, "").replace(/[ \t]{2,}/g, " ").replace(/(?:\s*,){2,}/g, ",").replace(/^[\s,]+|[\s,]+$/g, "");
 
   // The model decides which LoRAs fit, so it comes first
-  const model = get("Model"), known = model && [...$("model").options].find(o => !o.disabled && plain(o.value) === plain(model));
+  const model = get("Model"), options = [...$("model").options];
+  const exact = model && options.find(o => plain(o.value) === plain(model)), found = model && (exact ?? options.find(o => o.value === modelAliases.all[plain(model)])), known = found && !found.disabled && found;
   if (known) {
     $("model").value = known.value;
     modelChanged();
-  } else if (model) notes.push(`Modell „${model}“ ist nicht installiert oder hier gesperrt, es bleibt bei der Auswahl unten. Das Bild kann abweichen.`);
+  } else if (found) notes.push(`Modell „${model}“ ist bei diesem Foto gesperrt, es bleibt bei der Auswahl unten. Das Bild kann abweichen.`);
+  else if (model) notes.push([`Modell „${model}“ wurde nicht gefunden, es bleibt bei der Auswahl unten. Das Bild kann abweichen. `,
+    ...linkChoice(modelAliases, model, options.filter(o => !o.disabled).map(o => [o.value, o.text]))]);
+  if (known && !exact) notes.push(linkedNote(modelAliases, "Modell", model, known.text));
 
   const usesCfg = FAMILIES[familyOf($("model").value)].cfg;
   if (usesCfg) $("negative").value = unwanted;
@@ -1018,10 +1087,11 @@ async function importPrompt() {
   const rows = loraRows();
   rows.forEach(row => setLora(row, false));
   for (const [, name, strength] of tags) {
-    const row = rows.find(x => plain(x.dataset.name) === plain(name));
+    const same = rows.find(x => plain(x.dataset.name) === plain(name)), row = same ?? rows.find(x => x.dataset.name === loraAliases.all[plain(name)]);
+    if (row && !same) notes.push(linkedNote(loraAliases, "LoRA", name, shownName(row.dataset.name)));
     if (row && !fits(row)) notes.push(`LoRA „${name}“ ist für ${readable(row.dataset.family)}, passt also nicht zum gewählten Modell und wurde weggelassen.`);
     else if (row) setLora(row, true, strength ?? 1);
-    else notes.push(`LoRA fehlt: „${name}“ (Stärke ${strength ?? 1}). Lege die Datei im Programmordner in ComfyUI\\models\\loras, klick unten auf „Zurücksetzen“ und füge den Prompt noch einmal ein. Ohne sie wird das Bild anders.`);
+    else notes.push([`LoRA fehlt: „${name}“ (Stärke ${strength ?? 1}). Lege die Datei im Programmordner in ComfyUI\\models\\loras, klick unten auf „Zurücksetzen“ und füge den Prompt noch einmal ein. Ohne sie wird das Bild anders. `, ...linkChoice(loraAliases, name, rows.filter(fits).map(x => [x.dataset.name, shownName(x.dataset.name)]))]);
   }
   if (!tags.length && /Lora hashes|"type":\s*"lora"/i.test(settings)) notes.push("Der Prompt nennt LoRAs nur in den Zusatzdaten, ohne Stärke. Kreuze sie bitte von Hand an.");
   if (tags.length && locked) notes.push("LoRAs sind bei diesem Foto gesperrt.");
@@ -1225,7 +1295,9 @@ $("scene").oninput = () => { $("notes").hidden = true; };
 $("seed").oninput = () => { $("keep").checked = $("seed").value !== ""; };
 $("size").onchange = $("format").onchange = () => { $("width").value = $("height").value = ""; };
 // A closed <details> would hide the browser's message about an invalid field
-$("exact").addEventListener("invalid", () => { $("exact").open = true; }, true);
+for (const id of ["exact", "loraFold"]) $(id).addEventListener("invalid", () => { $(id).open = true; }, true);
+$("loraFold").open = !localStorage.lorasFolded;
+$("loraFold").ontoggle = () => { localStorage.lorasFolded = $("loraFold").open ? "" : "1"; };
 
 // Disabled while hidden, so an empty field cannot silently block the form
 const rebalanced = () => $("mode").value === "rebalance" && !locked && familyOf($("model").value) === "krea2";
