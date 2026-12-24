@@ -919,20 +919,24 @@ function showTags() {
   showFilter();
 }
 
-// Tags of the chosen model, and only models that have every chosen tag; the chosen model always stays in the list
+// Tags of the chosen model, and only models that have every chosen tag
 const modelFilterTags = new Set();
 function showModelTags() {
   const options = [...$("model").options], tags = allTags(modelTags).filter(tag => options.some(o => tagsOf(o.value, modelTags).includes(tag)));
   for (const tag of modelFilterTags) if (!tags.includes(tag)) modelFilterTags.delete(tag);
   const matches = o => [...modelFilterTags].every(tag => tagsOf(o.value, modelTags).includes(tag));
-  for (const o of options) o.hidden = !o.selected && !matches(o);
+  for (const o of options) o.hidden = !matches(o);
   $("modelTags").replaceChildren(...tagsOf($("model").value, modelTags).map(x => Object.assign(document.createElement("span"), { textContent: x })));
   $("modelFilter").hidden = !tags.length;
   $("modelFilterInfo").hidden = !modelFilterTags.size;
-  $("modelFilterInfo").textContent = `${options.filter(matches).length} von ${options.length} Modellen passen. Das gewählte bleibt immer sichtbar.`;
+  $("modelFilterInfo").textContent = `${options.filter(matches).length} von ${options.length} Modellen passen.` + (matches($("model").selectedOptions[0]) ? "" : " Das gewählte gehört nicht dazu.");
   tagButtons($("modelFilter"), tags, tag => modelFilterTags.has(tag), tag => {
     if (!modelFilterTags.delete(tag)) modelFilterTags.add(tag);
-    showModelTags();
+    const first = matches($("model").selectedOptions[0]) ? null : options.find(o => matches(o) && !o.disabled);
+    if (first) {
+      $("model").value = first.value;
+      $("model").onchange();
+    } else showModelTags();
   });
 }
 

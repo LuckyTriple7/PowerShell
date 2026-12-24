@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.6.4.0] - 2026-12-24
+### Modelle nach Tags filtern
+- Die Liste zeigt nur noch Modelle mit den gewählten Tags. Passt das gewählte Modell nicht, wird das erste passende ausgewählt.
+
 ## [0.6.3.0] - 2026-12-24
 ### Modelle und LoRAs alphabetisch
 - Beide Listen sind nach dem angezeigten Namen sortiert, auch nach dem Vergeben eigener Namen.
