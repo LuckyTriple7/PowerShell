@@ -1,0 +1,185 @@
+﻿<#
+.SYNOPSIS
+  Installiert Kopfkino: ComfyUI, die Bildmodelle, die Seite und ein Desktop-Symbol.
+.DESCRIPTION
+  Kann jederzeit erneut gestartet werden: Vorhandenes bleibt, abgebrochene Downloads gehen weiter, die Seite wird aktualisiert.
+.PARAMETER Target
+  Installationsordner, z. B. D:\Kopfkino. Eine vorhandene portable ComfyUI-Installation darin wird weiterbenutzt.
+.PARAMETER ZImage
+  Installiert zusätzlich Z-Image-Turbo (10 GB).
+.PARAMETER SDXL
+  Installiert zusätzlich SDXL 1.0 (6,5 GB).
+.PARAMETER Yes
+  Fragt nicht nach.
+.PARAMETER NoShortcut
+  Legt kein Desktop-Symbol an.
+#>
+[CmdletBinding()]
+param([string]$Target, [switch]$ZImage, [switch]$SDXL, [switch]$Yes, [switch]$NoShortcut)
+$ErrorActionPreference = 'Stop'
+$ProgressPreference = 'SilentlyContinue' # the progress bar of Expand-Archive slows it down
+$version = '0.1.0.0'
+
+# Fixed revisions with checksums, so everyone gets the tested files
+$comfy = @{ Name = 'ComfyUI 0.49.0'; Size = 2061674932; Hash = 'e9b0c0ca2cb171082f814489e106e377aaa20034aa3a9acb3ffd32667e95405d'
+  Url = 'https://github.com/Comfy-Org/ComfyUI/releases/download/v0.49.0/ComfyUI_windows_portable_nvidia.7z' }
+$hf = 'https://huggingface.co'
+$krea = "$hf/Comfy-Org/Krea-2/resolve/588feaf955b08b9ac4723eeb751752ab045dba71"
+$zimg = "$hf/Comfy-Org/z_image_turbo/resolve/6fc90a3b1b653e935a0d175e260736de25b84df5/split_files"
+$models = @(
+  @{ Set = 'Krea'; Path = 'diffusion_models\krea2_turbo_nvfp4.safetensors'; Size = 7673668448; Url = "$krea/diffusion_models/krea2_turbo_nvfp4.safetensors"; Hash = '61527003b2d537055494d01bc8efe51d6e86e64192ba23e3721a5647231fe394' }
+  @{ Set = 'Krea'; Path = 'text_encoders\qwen3vl_4b_fp8_scaled.safetensors'; Size = 5242467968; Url = "$krea/text_encoders/qwen3vl_4b_fp8_scaled.safetensors"; Hash = '54bd5144df0bbc25dd6ccadfcb826b521445a1b06ae5a42570bdd2974ca87094' }
+  @{ Set = 'Krea'; Path = 'vae\qwen_image_vae.safetensors'; Size = 253806246; Url = "$krea/vae/qwen_image_vae.safetensors"; Hash = 'a70580f0213e67967ee9c95f05bb400e8fb08307e017a924bf3441223e023d1f' }
+  @{ Set = 'Krea'; Path = 'loras\krea2_identity_edit_v2_r128.safetensors'; Size = 914188768; Url = "$hf/conradlocke/krea2-identity-edit/resolve/f33b26291c640e8ec50b0da420bfee3c9a660daa/krea2_identity_edit_v2_r128.safetensors"; Hash = '2082515f1eb66532f5efb5343eb15048a29e3abe9f356e35e784cc60d00b45f7' }
+  @{ Set = 'Krea'; Path = 'upscale_models\RealESRGAN_x4plus.safetensors'; Size = 66857836; Url = "$hf/Comfy-Org/Real-ESRGAN_repackaged/resolve/5fd49b7b278836f48af63ecd314d0f98ab336105/RealESRGAN_x4plus.safetensors"; Hash = '37f9a931c215f040aa6d50f711f2cb115f713c46df1d0d6469a8bd7bfe9a60bb' }
+  @{ Set = 'ZImage'; Path = 'diffusion_models\z_image_turbo_nvfp4.safetensors'; Size = 4509509600; Url = "$zimg/diffusion_models/z_image_turbo_nvfp4.safetensors"; Hash = 'a553c889dbcb910de4c98293237573219a37007c1074a3f04576646a088bd5c8' }
+  @{ Set = 'ZImage'; Path = 'text_encoders\qwen_3_4b_fp8_mixed.safetensors'; Size = 5631994051; Url = "$zimg/text_encoders/qwen_3_4b_fp8_mixed.safetensors"; Hash = '72450b19758172c5a7273cf7de729d1c17e7f434a104a00167624cba94f68f15' }
+  @{ Set = 'ZImage'; Path = 'vae\z_image_ae.safetensors'; Size = 335304388; Url = "$zimg/vae/ae.safetensors"; Hash = 'afc8e28272cd15db3919bacdb6918ce9c1ed22e96cb12c4d5ed0fba823529e38' }
+  @{ Set = 'SDXL'; Path = 'checkpoints\sd_xl_base_1.0.safetensors'; Size = 6938078334; Url = "$hf/stabilityai/stable-diffusion-xl-base-1.0/resolve/462165984030d82259a11f4367a4eed129e94a7b/sd_xl_base_1.0.safetensors"; Hash = '31e35c80fc4829d14f90153f4c74cd59c90b779f6afe05a74cd6120b893f7e5b' }
+)
+$preview = @{ Size = 22642902; Hash = '04766eac0221b5390b985ae3fdcca652cbb4b1e8b82b28ea7ff89dfad1b1a93f'
+  Url = 'https://raw.githubusercontent.com/madebyollin/taehv/9055eee0391548d1787938d040a161cbe396bf98/safetensors/taew2_1.safetensors' }
+
+function Write-Step([string]$text) { Write-Host "`n$text" -ForegroundColor Cyan }
+function Get-Gb([double]$bytes) { '{0:N1} GB' -f ($bytes / 1GB) }
+function Test-Answer([string]$question) { (Read-Host "$question (j/n)") -match '^\s*(j|y)' }
+
+# Downloads to <file>.part, continues an interrupted download and only accepts the expected content
+function Get-File([hashtable]$file, [string]$path) {
+  $part = "$path.part"
+  [void](New-Item -ItemType Directory -Force (Split-Path $path))
+  foreach ($try in 1, 2) {
+    $have = if (Test-Path -LiteralPath $part) { (Get-Item -LiteralPath $part).Length } else { 0 }
+    if ($have -lt $file.Size) {
+      & "$env:SystemRoot\System32\curl.exe" --location --fail --retry 5 --retry-delay 3 --continue-at - --progress-bar --output $part $file.Url
+      if ($LASTEXITCODE) { throw "Download abgebrochen (curl-Fehler $LASTEXITCODE): $($file.Url)`nInstaller einfach noch einmal starten, er macht an dieser Stelle weiter." }
+    }
+    Write-Host '  Prüfsumme wird geprüft ...'
+    if ((Get-FileHash -LiteralPath $part -Algorithm SHA256).Hash -eq $file.Hash) { Move-Item -LiteralPath $part $path; return }
+    Remove-Item -LiteralPath $part
+    Write-Host '  Die Datei war beschädigt und wird noch einmal geladen.' -ForegroundColor Yellow
+  }
+  throw "Die Prüfsumme stimmt nicht: $($file.Url)"
+}
+
+function Expand-7z([string]$archive, [string]$folder) {
+  $zip = @("$env:ProgramFiles\7-Zip\7z.exe", "${env:ProgramFiles(x86)}\7-Zip\7z.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1
+  if ($zip) { & $zip x $archive "-o$folder" -y -bso0 } else { & "$env:SystemRoot\System32\tar.exe" -xf $archive -C $folder }
+  if ($LASTEXITCODE) { throw "ComfyUI konnte nicht entpackt werden. Installiere 7-Zip (winget install 7zip.7zip) und starte den Installer noch einmal." }
+}
+
+function Install-Kopfkino {
+  Write-Host "Kopfkino $version - Installation" -ForegroundColor Green
+  if (-not [Environment]::Is64BitOperatingSystem) { throw 'Kopfkino braucht ein 64-Bit-Windows.' }
+  if (-not $Target) {
+    $default = 'C:\Kopfkino'
+    if (-not $Yes) { $Target = (Read-Host "Installationsordner (Eingabetaste = $default)").Trim().Trim('"') }
+    if (-not $Target) { $Target = $default }
+  }
+  if (-not [IO.Path]::IsPathRooted($Target) -or $Target -notmatch '^[A-Za-z]:\\.') { throw "Bitte einen vollständigen Ordner angeben, zum Beispiel C:\Kopfkino (nicht `"$Target`")." }
+  $Target = [IO.Path]::GetFullPath($Target).TrimEnd('\')
+  if ($Target -match 'OneDrive|Nextcloud|Dropbox') { throw 'Bitte keinen Cloud-Ordner nehmen, sonst werden die großen Modelle hochgeladen.' }
+  $hasComfy = (Test-Path -LiteralPath "$Target\ComfyUI\main.py") -and (Test-Path -LiteralPath "$Target\python_embeded\python.exe")
+  if (-not $hasComfy -and (Test-Path -LiteralPath "$Target\ComfyUI")) { throw "In $Target liegt schon ein Ordner `"ComfyUI`", aber keine vollständige portable Installation. Nimm bitte einen anderen Ordner." }
+  # Unpacking replaces folders, so only an empty folder or the own interrupted attempt is allowed
+  $inside = if (Test-Path -LiteralPath $Target) { @((Get-ChildItem -LiteralPath $Target -Force).Name) } else { @() }
+  if (-not $hasComfy -and $inside -and -not ($inside | Where-Object { $_ -in 'ComfyUI.7z', 'ComfyUI.7z.part', 'entpackt' })) { throw "Der Ordner $Target ist nicht leer. Nimm bitte einen neuen oder leeren Ordner." }
+
+  Write-Step '1. Rechner prüfen'
+  $gpu = try { & nvidia-smi --query-gpu=name,memory.total,driver_version --format=csv,noheader,nounits 2>$null | Select-Object -First 1 } catch { $null }
+  if (-not $gpu) { throw 'Keine NVIDIA-Grafikkarte gefunden. Kopfkino braucht eine mit mindestens 8 GB Speicher und aktuellem Treiber.' }
+  $name, $memory, $driver = $gpu -split ',\s*'
+  Write-Host "  $name, $([math]::Round([int]$memory / 1024)) GB, Treiber $driver"
+  $warnings = @()
+  if ([int]$memory -lt 7500) { $warnings += 'Die Grafikkarte hat weniger als 8 GB Speicher. Bilder dauern sehr lange oder schlagen fehl.' }
+  if ([int]($driver -split '\.')[0] -lt 580) { $warnings += 'Der NVIDIA-Treiber ist zu alt (nötig ist 580 oder neuer). Bitte vorher aktualisieren.' }
+  if ((Get-CimInstance Win32_ComputerSystem).TotalPhysicalMemory -lt 30GB) { $warnings += 'Weniger als 32 GB Arbeitsspeicher: Das Laden der Modelle kann lange dauern oder fehlschlagen.' }
+  $warnings | ForEach-Object { Write-Host "  Achtung: $_" -ForegroundColor Yellow }
+
+  if (-not $Yes) {
+    Write-Host "`nKrea 2 wird immer installiert (Bilder aus Text und aus Fotos). Zusätzlich möglich:"
+    if (-not $ZImage) { $ZImage = Test-Answer '  Z-Image-Turbo, nur aus Text, 10 GB?' }
+    if (-not $SDXL) { $SDXL = Test-Answer '  SDXL 1.0, älter, viele LoRAs, 6,5 GB?' }
+  }
+  $sets = @('Krea') + @(if ($ZImage) { 'ZImage' }) + @(if ($SDXL) { 'SDXL' })
+  $root = "$Target\ComfyUI\models"
+  $todo = @($models | Where-Object { $_.Set -in $sets -and -not (Test-Path -LiteralPath "$root\$($_.Path)") })
+  $download = [double]($todo | ForEach-Object { $_.Size } | Measure-Object -Sum).Sum
+  $need = $download + 1GB
+  # The archive and the unpacked program lie side by side for a moment
+  if (-not $hasComfy) { $download += $comfy.Size; $need += $comfy.Size + 8GB }
+  $free = (New-Object IO.DriveInfo $Target.Substring(0, 1)).AvailableFreeSpace
+  Write-Host "`n  Ordner:    $Target`n  Download:  $(Get-Gb $download)`n  Platz:     $(Get-Gb $need) nötig, $(Get-Gb $free) frei"
+  if ($free -lt $need) { throw 'Auf dem Laufwerk ist zu wenig Platz.' }
+  Write-Host "`n  Die Modelle haben eigene Lizenzen, Krea 2 und Identity Edit mit Einschränkungen. Links stehen in der README."
+  if (-not $Yes -and -not (Test-Answer 'Lizenzen beachten und Installation starten?')) { Write-Host 'Abgebrochen, nichts wurde geändert.'; return }
+  [void](New-Item -ItemType Directory -Force $Target)
+
+  Write-Step '2. ComfyUI'
+  if ($hasComfy) { Write-Host '  Schon vorhanden, bleibt unverändert.' } else {
+    $archive = "$Target\ComfyUI.7z"; $unpacked = "$Target\entpackt"
+    if (-not (Test-Path -LiteralPath $archive)) { Get-File $comfy $archive }
+    if (Test-Path -LiteralPath $unpacked) { Remove-Item -LiteralPath $unpacked -Recurse -Force } # left by an interrupted run
+    [void](New-Item -ItemType Directory $unpacked)
+    Write-Host '  Wird entpackt, das dauert ein paar Minuten ...'
+    Expand-7z $archive $unpacked
+    # ComfyUI last: only then the installation counts as complete
+    Get-ChildItem -LiteralPath "$unpacked\ComfyUI_windows_portable" | Sort-Object { $_.Name -eq 'ComfyUI' } | ForEach-Object {
+      if (Test-Path -LiteralPath "$Target\$($_.Name)") { Remove-Item -LiteralPath "$Target\$($_.Name)" -Recurse -Force } # half moved before
+      Move-Item -LiteralPath $_.FullName $Target
+    }
+    Remove-Item -LiteralPath $unpacked, $archive -Recurse -Force
+  }
+
+  Write-Step '3. Erweiterung für Fotos (krea2edit)'
+  $nodes = "$Target\ComfyUI\custom_nodes"; $edit = "$nodes\comfyui-krea2edit-2.0.0"
+  if (Test-Path -LiteralPath $edit) { Write-Host '  Schon vorhanden.' } else {
+    $temp = Join-Path ([IO.Path]::GetTempPath()) "kopfkino-$([guid]::NewGuid())"
+    try {
+      [void](New-Item -ItemType Directory $temp)
+      Invoke-WebRequest 'https://github.com/lbouaraba/comfyui-krea2edit/archive/refs/tags/v2.0.0.zip' -OutFile "$temp\edit.zip" -UseBasicParsing
+      Expand-Archive "$temp\edit.zip" $temp
+      # GitHub may pack the archive anew, so the program file itself is checked
+      if ((Get-FileHash "$temp\comfyui-krea2edit-2.0.0\__init__.py").Hash -ne '20c89b7ac7a8c911c05a983b0c1b2b519b7feb7387d2f9d2cb6134ef1731bf77') { throw 'Die Erweiterung krea2edit hat einen unerwarteten Inhalt.' }
+      Copy-Item "$temp\comfyui-krea2edit-2.0.0" $edit -Recurse
+    } finally { Remove-Item -LiteralPath $temp -Recurse -Force -ErrorAction SilentlyContinue }
+  }
+
+  Write-Step '4. Bildmodelle'
+  if (-not $todo) { Write-Host '  Alle schon vorhanden.' }
+  $i = 0
+  foreach ($file in $todo) {
+    $i++
+    Write-Host "  $i von $($todo.Count): $(Split-Path $file.Path -Leaf) ($(Get-Gb $file.Size))"
+    Get-File $file "$root\$($file.Path)"
+  }
+  $small = "$root\vae_approx\lighttaew2_1.safetensors"
+  if (-not (Test-Path -LiteralPath $small)) {
+    Write-Host '  Vorschaumodell'
+    $raw = "$Target\vorschau.safetensors"
+    Get-File $preview $raw
+    & "$Target\python_embeded\python.exe" -I "$PSScriptRoot\app\preview-model.py" $raw $small
+    if ($LASTEXITCODE) { throw 'Das Vorschaumodell konnte nicht umgewandelt werden.' }
+    Remove-Item -LiteralPath $raw
+  }
+
+  Write-Step '5. Kopfkino'
+  $page = "$nodes\einfache-seite"
+  [void](New-Item -ItemType Directory -Force "$page\web", "$Target\Bilder")
+  Copy-Item "$PSScriptRoot\app\einfache-seite\*.py" $page -Force
+  Copy-Item "$PSScriptRoot\app\einfache-seite\web\index.html" "$page\web" -Force
+  Copy-Item "$PSScriptRoot\app\start.ps1", "$PSScriptRoot\app\kopfkino.ico" $Target -Force
+  if (-not $NoShortcut) {
+    $link = (New-Object -ComObject WScript.Shell).CreateShortcut((Join-Path ([Environment]::GetFolderPath('Desktop')) 'Kopfkino.lnk'))
+    $link.TargetPath = "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe"
+    $link.Arguments = "-NoProfile -ExecutionPolicy Bypass -File `"$Target\start.ps1`""
+    $link.WorkingDirectory = $Target
+    $link.IconLocation = "$Target\kopfkino.ico,0"
+    $link.Save()
+  }
+  Write-Host "`nFertig." -ForegroundColor Green
+  Write-Host "$(if ($NoShortcut) { "Start: $Target\start.ps1" } else { 'Start über das Symbol "Kopfkino" auf dem Desktop.' }) Das erste Bild dauert länger, weil die Modelle geladen werden."
+  if ($hasComfy) { Write-Host 'Lief Kopfkino gerade, dann schließe das Textfenster und starte es neu.' }
+}
+
+try { Install-Kopfkino } catch { Write-Host "`nFehler: $($_.Exception.Message)" -ForegroundColor Red; exit 1 }

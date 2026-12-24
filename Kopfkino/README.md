@@ -1,0 +1,90 @@
+# Kopfkino
+
+Aktuelle Version: **0.1.0.0**. Änderungen stehen in [`CHANGELOG.md`](CHANGELOG.md).
+
+Bilder mit KI auf dem eigenen Windows-Rechner erstellen, ohne Konto und ohne Cloud. Kopfkino ist eine einfache deutsche Oberfläche für [ComfyUI](https://github.com/Comfy-Org/ComfyUI). Der Installer richtet alles ein: ComfyUI, die Bildmodelle, die Seite und ein Desktop-Symbol.
+
+## Voraussetzungen
+
+| | |
+|---|---|
+| Windows | 10 oder 11, 64 Bit |
+| Grafikkarte | NVIDIA mit mindestens 8 GB Speicher, Treiber 580 oder neuer |
+| Arbeitsspeicher | 32 GB empfohlen |
+| Freier Platz | etwa 25 GB, mit allen Modellen etwa 42 GB |
+| Internet | nur für die Installation (etwa 15 GB Download) |
+
+## Installation
+
+1. Auf der [Startseite des Repos](https://github.com/LuckyTriple7/PowerShell) **Code → Download ZIP** wählen und die Datei entpacken.
+2. Im Ordner `Kopfkino` die Datei **`Install.cmd`** doppelt anklicken. Warnt Windows vor einer unbekannten Datei: **Weitere Informationen → Trotzdem ausführen**.
+3. Installationsordner bestätigen und zusätzliche Modelle auswählen. Danach läuft alles von selbst.
+4. Kopfkino über das Symbol auf dem Desktop starten.
+
+Administratorrechte sind nicht nötig. Bricht ein Download ab, `Install.cmd` noch einmal starten: Der Installer macht an derselben Stelle weiter. Jede geladene Modelldatei wird mit einer Prüfsumme kontrolliert.
+
+Ohne Rückfragen, zum Beispiel auf Laufwerk D und mit allen Modellen:
+
+```powershell
+.\Install.cmd -Target D:\Kopfkino -ZImage -SDXL -Yes
+```
+
+### Modelle
+
+| Modell | Wofür | Download |
+|---|---|---|
+| Krea 2 Turbo mit Identity Edit | immer dabei: Bilder aus Text und aus Fotos | 13 GB |
+| Z-Image-Turbo | Bilder aus Text | 10 GB |
+| SDXL 1.0 | älter, dafür gibt es sehr viele LoRAs | 6,5 GB |
+
+**FLUX 3 Klein** verlangt eine Anmeldung bei Hugging Face, deshalb lädt der Installer es nicht.
+
+## Benutzen
+
+Das dunkle Textfenster gehört zum Programm. Es muss offen bleiben; wer es schließt, beendet Kopfkino. Das erste Bild dauert länger, weil die Modelle geladen werden.
+
+- **Bild erstellen:** Text eingeben, auf **Bild erstellen** klicken. Während ein Bild entsteht, lassen sich weitere Aufträge einreihen.
+- **Szenen:** Eine Beschreibung oben, darunter pro Zeile eine Szene. Jede Zeile ergibt ein eigenes Bild. Szenenlisten lassen sich speichern.
+- **Prompt verfeinern und übersetzen:** Ein Sprachmodell auf dem eigenen Rechner schreibt den Text aus oder übersetzt ihn ins Englische.
+- **Foto bearbeiten:** Foto auswählen und beschreiben, was sich ändern soll.
+- **LoRAs:** Dateien nach `ComfyUI\models\loras` kopieren und auf **Zurücksetzen** klicken. Name, Tags und Link zur Quelle sind frei wählbar, verschiedene Stärken lassen sich direkt vergleichen.
+- **Bild größer machen:** Doppelte oder vierfache Größe.
+- **Meine Bilder:** Filtern nach Modell, LoRA, Datum, Text und Favoriten, senden, löschen (Papierkorb), Einstellungen übernehmen und einzelne Bereiche ändern.
+
+Die fertigen Bilder liegen im Installationsordner unter `Bilder`. In jeder PNG-Datei stehen Prompt, Modell und LoRAs. Das ist beim Weitergeben zu bedenken.
+
+### Fotos echter Personen
+
+Bei hochgeladenen Fotos sind LoRAs, Rebalance und umgebaute Modelle gesperrt, weil die Person echt sein könnte. **Bereich ändern** geht nur bei Bildern, die nachweislich ganz aus Text entstanden sind. Bearbeite Fotos anderer Menschen nur mit deren Einverständnis.
+
+## Aktualisieren und entfernen
+
+- **Aktualisieren:** Neue Version herunterladen, Kopfkino schließen, `Install.cmd` starten und denselben Ordner angeben. Bilder, Modelle, Listen und Favoriten bleiben erhalten.
+- **Vorhandenes ComfyUI:** Wird der Ordner einer portablen ComfyUI-Installation angegeben (mit `ComfyUI` und `python_embeded` darin), benutzt der Installer sie weiter. Getestet ist ComfyUI 0.49.0.
+- **Entfernen:** Eigene Bilder aus `Bilder` sichern, dann den Installationsordner und das Desktop-Symbol löschen. Mehr legt der Installer nicht an.
+
+## Hilfe
+
+| Problem | Lösung |
+|---|---|
+| „ComfyUI konnte nicht entpackt werden“ | `winget install 7zip.7zip`, dann `Install.cmd` noch einmal starten |
+| Fehlermeldung zu CUDA oder zum Treiber | NVIDIA-Treiber aktualisieren |
+| „Speicher voll“ oder sehr langsam | Bildgröße „Normal“ wählen, andere Programme schließen, **Speicher freigeben** anklicken |
+| Seite sieht nach einer Aktualisierung alt aus | Strg+Umschalt+R drücken |
+
+Kopfkino ist nur auf dem eigenen Rechner erreichbar (`127.0.0.1`, Port 8188), nicht im Netzwerk.
+
+## Bausteine und Lizenzen
+
+Das Repo enthält nur die Seite und die Skripte. Alles andere lädt der Installer direkt von den Anbietern, und es gelten deren Lizenzen:
+
+| Baustein | Lizenz |
+|---|---|
+| [ComfyUI](https://github.com/Comfy-Org/ComfyUI) | GPL-3.0 |
+| [Krea 2 Turbo](https://huggingface.co/Comfy-Org/Krea-2) | Krea 2 Community License |
+| [Krea 2 Identity Edit](https://huggingface.co/conradlocke/krea2-identity-edit) | eigene Lizenz, siehe Seite |
+| [comfyui-krea2edit](https://github.com/lbouaraba/comfyui-krea2edit) | Apache-2.0 |
+| [Z-Image-Turbo](https://huggingface.co/Comfy-Org/z_image_turbo) | Apache-2.0 |
+| [SDXL 1.0](https://huggingface.co/stabilityai/stable-diffusion-xl-base-1.0) | OpenRAIL++ |
+| [Real-ESRGAN](https://huggingface.co/Comfy-Org/Real-ESRGAN_repackaged) | BSD-3-Clause |
+| [taehv](https://github.com/madebyollin/taehv) (Live-Vorschau) | MIT |

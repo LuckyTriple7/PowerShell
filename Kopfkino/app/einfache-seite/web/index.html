@@ -1,0 +1,1962 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kopfkino</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b5c55'/%3E%3Cpath d='M5 15h22v10a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2z' fill='%23fff'/%3E%3Cg transform='rotate(-14 5 14)'%3E%3Cpath d='M5 8.5h22V14H5z' fill='%23fff'/%3E%3Cpath d='M9 8.5h4L10.5 14h-4zM17 8.5h4L18.5 14h-4z' fill='%230b5c55'/%3E%3C/g%3E%3Cpath d='M13.5 17.5v7l6-3.5z' fill='%230b5c55'/%3E%3C/svg%3E">
+<style>
+/* Light table: neutral greys so picture colours stay true, petrol only for actions and selection */
+:root {
+  color-scheme: light dark;
+  --page: light-dark(#f5f5f5, #141415); --stage: light-dark(#e6e6e7, #0c0c0d); --field: light-dark(#fff, #232325); --raised: light-dark(#e9e9ea, #2b2b2e);
+  --text: light-dark(#171717, #ededed); --second: light-dark(#525252, #a9a9ae); --hair: light-dark(#1717171f, #ededed1f); --edge: light-dark(#88888d, #74747a);
+  --accent: light-dark(#0b5c55, #7fd1c7); --on: light-dark(#fff, #10201e); --ease: cubic-bezier(.22, 1, .36, 1);
+}
+* { box-sizing: border-box; }
+html { scroll-padding: 24px 0 88px; }
+body { margin: 0 auto; max-width: 1720px; padding: 24px 32px 64px; font: 14px/20px "Segoe UI Variable Text", "Segoe UI", sans-serif; background: var(--page); color: var(--text); }
+h1 { font-size: 20px; line-height: 28px; font-weight: 600; margin: 0 0 24px; }
+h2 { font-size: 18px; line-height: 24px; font-weight: 600; margin: 0; }
+p { margin: 8px 0; }
+body > section { margin-top: 48px; padding-top: 24px; border-top: 1px solid var(--hair); }
+
+label { display: block; font-weight: 500; margin: 20px 0 8px; }
+form > label:first-child { margin-top: 0; }
+input, textarea, select { width: 100%; min-height: 40px; font: inherit; color: inherit; background: var(--field); border: 1px solid var(--edge); border-radius: 8px; padding: 8px 12px; }
+textarea { display: block; min-height: 128px; resize: vertical; }
+#scenes { min-height: 88px; }
+#refining, #listing, #freeing { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 8px; }
+#refineInfo, #listInfo, #freeInfo { margin: 0; }
+#freeing { margin-top: 16px; }
+#waiting { margin: 0 0 16px; padding: 0; list-style: none; font-size: 13px; }
+#waiting li { display: flex; gap: 12px; align-items: center; justify-content: space-between; padding: 4px 0; border-bottom: 1px solid var(--hair); }
+#waiting span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+#waiting button { min-height: 32px; padding: 4px 12px; font-size: 13px; }
+#sceneLists { flex: 1 1 200px; width: auto; }
+#listing .check { margin: 0; }
+::placeholder { color: var(--second); opacity: 1; }
+input[type=file] { padding: 4px; color: var(--second); }
+::file-selector-button { height: 30px; margin-right: 12px; padding: 0 12px; font: inherit; color: var(--text); background: var(--raised); border: 0; border-radius: 4px; cursor: pointer; }
+input[type=checkbox] { width: 16px; height: 16px; min-height: 0; flex: none; margin: 0; accent-color: var(--accent); }
+.check { display: flex; gap: 12px; align-items: center; font-weight: 400; }
+fieldset { min-width: 0; margin: 24px 0 0; padding: 0; border: 0; }
+legend { padding: 0; font-weight: 500; }
+summary { width: fit-content; margin-top: 20px; font-weight: 500; cursor: pointer; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+button { min-height: 40px; padding: 8px 16px; font: inherit; font-weight: 500; color: inherit; background: var(--raised); border: 0; border-radius: 8px; cursor: pointer; transition: background-color .15s var(--ease), opacity .15s var(--ease), transform .15s var(--ease); }
+button:hover { background: color-mix(in srgb, var(--raised), var(--text) 8%); }
+button:active { transform: scale(.98); }
+button:disabled { opacity: .5; cursor: default; }
+.primary { background: var(--accent); color: var(--on); }
+.primary:hover { background: color-mix(in srgb, var(--accent), var(--text) 16%); }
+
+/* Settings on the left, the picture always in view on the right */
+#bench { display: grid; grid-template-columns: 420px minmax(0, 1fr); gap: 40px; align-items: start; }
+#actions { position: sticky; bottom: 0; z-index: 1; display: flex; gap: 8px; margin-top: 12px; padding: 12px 0; background: var(--page); }
+#go { flex: 1; }
+#view { position: sticky; top: 24px; display: flex; flex-direction: column; height: calc(100vh - 100px); min-height: 480px; }
+figure { flex: 1; min-height: 0; display: flex; flex-direction: column; margin: 0; padding: 16px; background: var(--stage); border-radius: 12px; }
+#link { flex: 1; min-height: 0; }
+#result { width: 100%; height: 100%; object-fit: scale-down; }
+#live { flex: 1; min-height: 0; width: 100%; object-fit: contain; }
+#empty { margin: auto; color: var(--second); }
+#link:not([hidden]) ~ #empty, #live:not([hidden]) ~ #empty, #link[hidden] ~ figcaption { display: none; }
+figcaption { padding-top: 12px; text-align: center; font: 12px/16px "Cascadia Mono", Consolas, monospace; color: var(--second); overflow-wrap: anywhere; }
+#variants { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+#variants:empty { display: none; }
+#variants button { width: 64px; height: 64px; padding: 0; background: var(--stage); }
+#variants button[aria-pressed=true] { outline: 2px solid var(--accent); outline-offset: 2px; }
+#variants img { width: 100%; height: 100%; object-fit: cover; border-radius: 8px; }
+#progress { margin: -8px 0 16px; font-size: 13px; color: var(--second); font-variant-numeric: tabular-nums; }
+#progress progress { display: block; width: 100%; height: 8px; margin-bottom: 8px; accent-color: var(--accent); }
+#running { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+/* Scrolls, so a long prompt does not shrink the picture */
+#translated { max-height: 60px; margin: 12px 0 0; overflow-y: auto; font-size: 13px; color: var(--second); overflow-wrap: anywhere; }
+#status { min-height: 20px; margin: 16px 0; font-variant-numeric: tabular-nums; }
+#load { display: grid; grid-template-columns: repeat(auto-fit, minmax(144px, 1fr)); gap: 8px 24px; font-size: 13px; color: var(--second); font-variant-numeric: tabular-nums; }
+meter { display: block; width: 100%; height: 4px; margin-top: 4px; background: none; border: 0; appearance: none; }
+meter::-webkit-meter-inner-element { display: block; height: 4px; }
+meter::-webkit-meter-bar { display: block; height: 4px; background: var(--raised); border: 0; border-radius: 2px; }
+meter::-webkit-meter-optimum-value { background: var(--accent); border-radius: 2px; }
+meter::-moz-meter-bar { background: var(--accent); border-radius: 2px; }
+
+img { display: block; max-width: 100%; border-radius: 4px; }
+#preview { max-height: 240px; margin-top: 12px; }
+#refineInfo, #listInfo, #freeInfo, #notifyInfo, #compareInfo, #painterInfo, #scenesInfo, #origin, #modelInfo, #loraInfo, #loraOther, #filterInfo, #galleryInfo, #tagInfo, #fileInfo, #modelFilterInfo { font-size: 13px; color: var(--second); overflow-wrap: anywhere; }
+#notes { margin: 12px 0 0; padding: 12px 12px 12px 32px; background: var(--raised); border-radius: 8px; overflow-wrap: anywhere; }
+#weights, #dims { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0 12px; }
+#dims { grid-template-columns: 1fr 1fr; }
+#dims label { grid-row: 1; margin-top: 12px; } #dims input { grid-row: 2; }
+#weights label, #dims label { font-weight: 400; }
+#weights label { margin: 12px 0 4px; }
+
+.lora { display: grid; grid-template-columns: minmax(0, 1fr) 72px; gap: 0 16px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--hair); }
+.lora .check { margin: 0; min-height: 24px; overflow-wrap: anywhere; }
+.lora .check > input { align-self: start; margin-top: 4px; }
+.lora > input { grid-column: 2; grid-row: 1 / 3; min-height: 36px; font-variant-numeric: tabular-nums; }
+/* A ticked LoRA stays visible, otherwise it would work unseen */
+.lora.filtered:not(:has(:checked)) { display: none; }
+.tags { grid-column: 1; display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin-left: 28px; font-size: 12px; line-height: 16px; color: var(--second); }
+.tags span { padding: 2px 8px; background: var(--raised); border-radius: 4px; overflow-wrap: anywhere; }
+.tags a { padding: 4px; line-height: 0; color: var(--second); }
+/* Beside the label, so the field below keeps the full width; as high as a plain label */
+#modelHead { display: flex; gap: 4px; align-items: center; height: 20px; margin: 20px 0 8px; }
+#modelHead label { margin: 0 4px 0 0; }
+#modelLink { display: flex; }
+#modelTags { margin: 8px 0 0; }
+#modelTags:empty { display: none; }
+#modelHead button, #modelHead a { min-height: 24px; padding: 4px; line-height: 0; background: none; color: var(--second); }
+#modelHead button:hover, #modelHead a:hover { color: var(--text); }
+.tags button { min-height: 24px; padding: 4px; line-height: 0; background: none; color: var(--second); }
+.tags a:hover, .tags button:hover { color: var(--text); }
+.choices { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+.choices button { min-height: 32px; padding: 4px 12px; font-size: 13px; font-weight: 400; overflow-wrap: anywhere; }
+.choices button[aria-pressed=true] { background: var(--accent); color: var(--on); }
+
+#bigForm { display: grid; grid-template-columns: minmax(0, 420px) 200px auto; gap: 8px 16px; justify-content: start; margin-top: 16px; }
+#bigForm label { grid-row: 1; margin: 0; align-self: end; } #bigForm > :not(label) { grid-row: 2; }
+#bigResult { max-height: 70vh; }
+#pictureFilter { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0 12px; }
+#thumbs { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; margin-top: 16px; }
+/* Stays in view while scrolled down to the picture */
+#deleteInfo { position: sticky; top: 8px; z-index: 2; }
+#deleteInfo, #viewerInfo { padding: 12px 16px; font-weight: 600; background: var(--raised); border-left: 4px solid var(--accent); border-radius: 8px; }
+#thumbs > div { position: relative; }
+#thumbs .open { display: block; width: 100%; padding: 0; background: var(--stage); }
+#thumbs .delete { position: absolute; top: 4px; right: 4px; min-height: 32px; padding: 8px; line-height: 0; color: #fff; background: none; filter: drop-shadow(0 0 2px #000) drop-shadow(0 0 1px #000); }
+#thumbs .star { position: absolute; bottom: 4px; left: 4px; min-height: 32px; padding: 8px; line-height: 0; color: #fff; background: none; filter: drop-shadow(0 0 2px #000) drop-shadow(0 0 1px #000); }
+.star[aria-pressed=true] path { fill: currentColor; }
+#star[aria-pressed=true] { background: var(--accent); color: var(--on); }
+#thumbs label { position: absolute; top: 0; left: 0; margin: 0; padding: 12px; cursor: pointer; }
+#thumbs [type=checkbox] { display: block; width: 20px; height: 20px; cursor: pointer; }
+#thumbs > div:has(:checked) .open { outline: 3px solid var(--accent); outline-offset: 2px; }
+/* Once something is ticked, all boxes stay visible */
+@media (hover: hover) { #thumbs > div:not(:hover, :focus-within) :is(.delete, .star:not([aria-pressed=true])), #thumbs:not(:has(:checked)) > div:not(:hover, :focus-within) label { opacity: 0; } }
+#selection { position: sticky; bottom: 0; z-index: 1; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 12px; padding: 12px 0; background: var(--page); }
+#selected { margin-right: 8px; font-variant-numeric: tabular-nums; }
+#thumbs img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; border-radius: 8px; }
+
+dialog { padding: 24px; border: 1px solid var(--hair); border-radius: 16px; background: var(--page); color: inherit; }
+dialog::backdrop { background: #0009; }
+#tagEditor { width: min(480px, 96vw); }
+#tagEditor h2 { overflow-wrap: anywhere; }
+#nameForm, #tagForm, #linkForm { display: grid; grid-template-columns: 1fr auto; gap: 0 8px; margin-bottom: 24px; }
+#tagForm label, #nameForm label, #nameInfo, #linkForm label, #linkInfo { grid-column: 1 / -1; margin-top: 12px; }
+#painter { width: min(1100px, 96vw); max-width: none; max-height: 96vh; }
+#paintBox { position: relative; width: fit-content; margin: 16px auto; }
+#paintBox img { max-height: 56vh; border-radius: 0; }
+#paint { position: absolute; inset: 0; width: 100%; height: 100%; opacity: .55; cursor: crosshair; touch-action: none; }
+#paintTools { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; }
+#paintTools label { margin: 0; }
+#brush { width: 200px; min-height: 0; padding: 0; accent-color: var(--accent); }
+#paintForm { margin-top: 20px; }
+#painterInfo { min-height: 20px; }
+#paintText { min-height: 88px; }
+#notifyInfo:empty { display: none; }
+#paintActions { display: flex; gap: 8px; margin-top: 16px; }
+#viewer { width: min(1400px, 96vw); max-width: none; max-height: 96vh; }
+#viewer[open] { display: grid; grid-template-columns: minmax(0, 1fr) 360px; grid-template-rows: auto auto auto 1fr; gap: 16px 24px; }
+#viewer nav { grid-column: 1 / -1; display: flex; gap: 8px; }
+#send { margin-left: auto; }
+#viewerInfo { grid-column: 1 / -1; margin: 0; }
+#bigView { grid-column: 1; grid-row: 3 / 5; padding: 16px; background: var(--stage); border-radius: 12px; }
+#shown { max-height: calc(96vh - 160px); margin: 0 auto; }
+#reuseBox, #facts { grid-column: 2; }
+#reuseBox { grid-row: 3; display: grid; gap: 8px; }
+#facts { grid-row: 4; margin: 0; }
+#facts dt { font-size: 13px; color: var(--second); }
+#facts dd { margin: 0 0 12px; white-space: pre-wrap; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+
+@media (max-width: 1000px) {
+  body { padding: 16px 16px 48px; }
+  #bench, #viewer[open] { grid-template-columns: minmax(0, 1fr); }
+  #viewer[open] { grid-template-rows: none; }
+  #bigView, #reuseBox, #facts { grid-area: auto; }
+  #view { position: static; height: 80vh; }
+  #bigForm { display: block; }
+  #bigForm label { margin: 16px 0 8px; }
+  #bigGo { width: 100%; margin-top: 16px; }
+}
+@media (prefers-reduced-motion: reduce) { button { transition: none; } }
+/* Must win over every display rule above */
+[hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<h1>Kopfkino</h1>
+<main id="bench">
+<form id="form">
+  <label for="scene">Was soll auf dem Bild zu sehen sein?</label>
+  <textarea id="scene" required placeholder="Eine Frau mit roten Haaren sitzt in einem Café und lacht, Foto"></textarea>
+  <div id="refining"><button type="button" id="refine">Prompt verfeinern</button><button type="button" id="refineCancel" hidden>Abbrechen</button><button type="button" id="refineUndo" hidden>Rückgängig</button><p id="refineInfo" role="status"></p></div>
+  <label for="scenes">Szenen, eine pro Zeile (freiwillig)</label>
+  <textarea id="scenes" rows="3" aria-describedby="scenesInfo" placeholder="sitzt im Café, trägt einen beigen Mantel&#10;wartet am Flughafen, Jeans und Lederjacke"></textarea>
+  <p id="scenesInfo">Jede Zeile ergibt ein eigenes Bild. Sie kommt ans Ende des Textes oben oder dorthin, wo {Szene} steht.</p>
+  <div id="listing"><select id="sceneLists" aria-label="Gespeicherte Szenenlisten" autocomplete="off"><option value="">Gespeicherte Szenenlisten</option></select><button type="button" id="listSave">Liste speichern</button><button type="button" id="listDelete" hidden>Liste löschen</button><label class="check"><input type="checkbox" id="withBase"> Basisprompt mitspeichern (der Text ganz oben)</label><p id="listInfo" role="status"></p></div>
+  <label class="check"><input type="checkbox" id="english"> Für das Bildmodell ins Englische übersetzen (deine Texte hier bleiben deutsch)</label>
+  <ul id="notes" role="status" hidden></ul>
+  <div id="photobox">
+    <label for="photo">Foto einer Person (freiwillig)</label>
+    <input type="file" id="photo" accept="image/*">
+  </div>
+  <img id="preview" alt="Dein Foto" hidden>
+  <p id="origin" role="status" hidden></p>
+  <div id="likebox" hidden>
+    <label for="like">Ähnlichkeit zum Foto</label>
+    <select id="like"><option value="normal">Normal</option><option value="strong">Stark</option></select>
+  </div>
+  <div id="modelHead"><label for="model">Modell</label><button type="button" id="modelName" title="Name, Tags und Quelle ändern" aria-label="Name, Tags und Quelle des Modells ändern"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-5L16 4l4 4L9 19zM13 7l4 4"/></svg></button><span id="modelLink"></span></div>
+  <div id="modelFilter" class="choices" role="group" aria-label="Modelle nach Tags filtern" hidden></div>
+  <select id="model"><option value="krea2_turbo_nvfp4.safetensors">Krea 2, schnell (nvfp4, 8 GB)</option><option value="krea2_turbo_fp8.safetensors">Krea 2, genauer, langsamer (FP8, 13 GB)</option><option value="krea2_turbo_fp8_scaled.safetensors">Krea 2, genauer, offiziell (FP8 scaled, 13 GB)</option><option value="flux3_klein_fp8_scaled.safetensors">FLUX 3 Klein (6 GB)</option><option value="z_image_turbo_nvfp4.safetensors">Z-Image-Turbo (nur aus Text, 5 GB)</option><option value="sd_xl_base_1.0.safetensors">SDXL 1.0 (älter, nur aus Text, 7 GB)</option></select>
+  <div id="modelTags" class="tags"></div>
+  <p id="modelFilterInfo" role="status" hidden></p>
+  <p id="modelInfo" role="status" hidden></p>
+  <div id="negbox" hidden>
+    <label for="negative">Was soll nicht zu sehen sein? (negativer Prompt, freiwillig)</label>
+    <input id="negative" placeholder="unscharf, Text, Wasserzeichen">
+  </div>
+  <div id="modebox">
+    <div id="variant">
+    <label for="mode">Variante</label>
+    <select id="mode"><option value="normal">Standard</option><option value="rebalance">Rebalance (dein Workflow)</option></select>
+    </div>
+    <fieldset id="balance" hidden disabled>
+      <legend>Rebalance-Werte</legend>
+      <label for="preset">Vorgabe laden</label>
+      <select id="preset"><option value="1,1,1,1,1,1,1,1,1,1,32,1,1">Dein Workflow</option><option value="1,1,1,1,1,1,1,2.5,5,1.1,4,1,1">Standard des Entwicklers</option><option value="1,1,1,1,1,1,1,2.5,5,1.1,4,1,2">Rezept: Entwickler-Werte, doppelt stark</option><option value="1,1,1,1,1,1,1,1,1,1,1,1,1">Alles auf 1 (ohne Wirkung)</option></select>
+      <div id="weights"></div>
+      <label for="multiplier">Gesamtregler (multiplier)</label>
+      <input type="number" id="multiplier" value="1" min="0" max="100" step="any" required>
+    </fieldset>
+    <fieldset id="loras">
+      <legend>LoRAs (mehrere möglich)</legend>
+      <p id="loraInfo">Wird geladen …</p>
+      <p id="loraOther" hidden></p>
+      <div id="tagFilter" class="choices" role="group" aria-label="LoRAs nach Tags filtern" hidden></div>
+      <p id="filterInfo" role="status" hidden></p>
+    </fieldset>
+    <div id="compareBox" hidden>
+      <label for="compare">LoRA-Stärken vergleichen</label>
+      <select id="compare" autocomplete="off"><option value="">Nicht vergleichen</option></select>
+      <div id="strengthBox" hidden>
+        <label for="strengths">Stärken, mit Leerzeichen getrennt</label>
+        <input id="strengths" value="0,6 0,8 1" autocomplete="off" aria-describedby="compareInfo">
+        <p id="compareInfo" role="status"></p>
+      </div>
+    </div>
+  </div>
+  <div id="formatbox">
+    <label for="format">Bildformat</label>
+    <select id="format"><option value="">Standard (quadratisch, bei Rebalance hoch)</option><option value="1:1">Quadratisch 1:1</option><option value="3:4">Hochformat 3:4</option><option value="2:3">Hochformat 2:3</option><option value="9:16">Hochformat 9:16 (Handy)</option><option value="4:3">Querformat 4:3</option><option value="3:2">Querformat 3:2</option><option value="16:9">Querformat 16:9 (Bildschirm)</option></select>
+  </div>
+  <label for="size">Bildgröße</label>
+  <select id="size"><option value="1">Normal (1 Megapixel)</option><option value="2">Groß (2 Megapixel)</option><option value="4">Sehr groß (4 Megapixel)</option></select>
+  <label for="count">Anzahl Varianten (bei Szenen: je Szene)</label>
+  <select id="count"><option value="1">1 Bild</option><option value="2">2 Varianten</option><option value="3">3 Varianten</option><option value="4">4 Varianten</option><option value="6">6 Varianten</option><option value="8">8 Varianten</option></select>
+  <details id="exact">
+    <summary>Genaue Werte (Startwert, Schritte, Sampler, Breite und Höhe)</summary>
+    <label for="seed">Startwert (Seed), leer = Zufall</label>
+    <input id="seed" inputmode="numeric" pattern="[0-9]{1,20}" title="Nur Ziffern">
+    <label for="steps">Schritte (Steps)</label>
+    <input type="number" id="steps" value="8" min="1" max="100" required>
+    <div id="cfgbox" hidden>
+      <label for="cfg">CFG (wie streng der Prompt gilt)</label>
+      <input type="number" id="cfg" value="7" min="1" max="30" step="any" required>
+    </div>
+    <label for="sampler">Rechenverfahren (Sampler)</label>
+    <select id="sampler"><option>euler</option><option>er_sde</option><option>res_multistep</option><option>dpmpp_2m</option></select>
+    <label for="scheduler">Scheduler</label>
+    <select id="scheduler"><option>simple</option><option>karras</option></select>
+    <fieldset id="dims">
+      <legend>Eigene Größe, leer = wie „Bildformat“ und „Bildgröße“</legend>
+      <label for="width">Breite</label>
+      <input type="number" id="width" min="256" max="4096" step="16">
+      <label for="height">Höhe</label>
+      <input type="number" id="height" min="256" max="4096" step="16">
+    </fieldset>
+  </details>
+  <label class="check"><input type="checkbox" id="keep"> Startwert behalten (zum Vergleichen von Einstellungen)</label>
+  <div id="actions"><button id="go" class="primary">Bild erstellen</button><button type="button" id="clear">Zurücksetzen</button></div>
+</form>
+<section id="view" aria-label="Ergebnis">
+<figure>
+  <a id="link" target="_blank" hidden><img id="result" alt="Fertiges Bild"></a>
+  <img id="live" alt="Vorschau, wird mit jedem Schritt genauer" hidden>
+  <p id="empty">Hier erscheint dein Bild</p>
+  <figcaption id="caption"></figcaption>
+</figure>
+<div id="variants" role="group" aria-label="Varianten" hidden></div>
+<p id="translated" lang="en" hidden></p>
+<p id="status" role="status"></p>
+<div id="progress" hidden><progress id="bar" max="1" aria-label="Fortschritt"></progress><span id="detail"></span></div>
+<div id="running" hidden><button type="button" id="cancel">Abbrechen</button><button type="button" id="stop">Nach diesem Bild aufhören</button></div>
+<ol id="waiting" aria-label="Wartende Aufträge" hidden></ol>
+<div id="load" hidden></div>
+<label class="check"><input type="checkbox" id="notify" autocomplete="off"> Windows-Meldung, wenn alles fertig ist</label>
+<p id="notifyInfo" role="status"></p>
+<div id="freeing"><button type="button" id="free">Speicher freigeben</button><p id="freeInfo" role="status"></p></div>
+</section>
+</main>
+<section>
+<h2>Bild größer machen</h2>
+<form id="bigForm">
+  <label for="bigPhoto">Bild auswählen (bleibt gleich, wird nur größer und schärfer)</label>
+  <input type="file" id="bigPhoto" accept="image/*" required>
+  <label for="factor">Größe</label>
+  <select id="factor"><option value="2">Doppelt (2×)</option><option value="4">Vierfach (4×)</option></select>
+  <button id="bigGo" class="primary">Größer machen</button>
+</form>
+<p id="bigStatus" role="status"></p>
+<button type="button" id="bigCancel" hidden>Abbrechen</button>
+<a id="bigLink" target="_blank" hidden><img id="bigResult" alt="Vergrößertes Bild"></a>
+</section>
+<section>
+<h2>Meine Bilder</h2>
+<details id="gallery">
+  <summary>Bilder anzeigen</summary>
+  <div id="pictureFilter" role="group" aria-label="Bilder filtern" hidden>
+    <div><label for="byModel">Modell</label><select id="byModel" autocomplete="off"><option value="">Alle</option></select></div>
+    <div><label for="byLora">LoRA</label><select id="byLora" autocomplete="off"><option value="">Alle</option></select></div>
+    <div><label for="byFrom">Von (Datum)</label><input id="byFrom" type="date" autocomplete="off"></div>
+    <div><label for="byTo">Bis (Datum)</label><input id="byTo" type="date" autocomplete="off"></div>
+    <div><label for="byText">Suche im Prompt und in den Angaben</label><input id="byText" type="search" autocomplete="off" placeholder="z. B. Strand"></div>
+    <label class="check"><input id="byStar" type="checkbox" autocomplete="off"> Nur Favoriten</label>
+  </div>
+  <p id="galleryInfo" role="status"></p>
+  <p id="deleteInfo" role="alert" hidden></p>
+  <div id="thumbs"></div>
+  <div id="selection" hidden><span id="selected" role="status"></span><button type="button" id="deleteSelected" class="primary">Löschen</button><button type="button" id="sendSelected">Senden an …</button><button type="button" id="unselect">Auswahl aufheben</button></div>
+</details>
+</section>
+<dialog id="tagEditor" aria-labelledby="tagLora">
+  <h2 id="tagLora"></h2>
+  <p id="fileInfo"></p>
+  <form id="nameForm">
+    <label for="nameNew">Eigener Name, leer = ursprünglicher Name</label>
+    <input id="nameNew" maxlength="60" autocomplete="off">
+    <button class="primary">Speichern</button>
+    <p id="nameInfo" role="status"></p>
+  </form>
+  <p id="tagInfo" role="status"></p>
+  <div id="tagChoices" class="choices"></div>
+  <form id="tagForm">
+    <label for="tagNew">Neuer Tag</label>
+    <input id="tagNew" maxlength="40" required autocomplete="off" placeholder="z. B. Porträt">
+    <button class="primary">Hinzufügen</button>
+  </form>
+  <form id="linkForm">
+    <label for="linkUrl">Link zur Quelle</label>
+    <input id="linkUrl" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://…">
+    <button class="primary">Speichern</button>
+    <p id="linkInfo" role="status"></p>
+  </form>
+  <button type="button" id="tagClose">Fertig</button>
+</dialog>
+<dialog id="viewer" aria-label="Bild mit Angaben">
+  <nav><button type="button" id="newer">← Neueres</button><button type="button" id="older">Älteres →</button><button type="button" id="star" class="star" aria-pressed="false">Favorit</button><button type="button" id="send">Senden an …</button><button type="button" id="delete">Löschen</button><button type="button" id="close">Schließen</button></nav>
+  <p id="viewerInfo" role="alert" hidden></p>
+  <a id="bigView" target="_blank"><img id="shown" alt=""></a>
+  <div id="reuseBox" hidden><button type="button" id="reuse" class="primary">Einstellungen übernehmen</button><button type="button" id="repaint">Bereich ändern</button></div>
+  <dl id="facts"></dl>
+</dialog>
+<dialog id="painter" aria-labelledby="painterTitle">
+  <h2 id="painterTitle">Bereich ändern</h2>
+  <p>Male die Stelle an, die neu entstehen soll. Alles andere bleibt, wie es ist.</p>
+  <div id="paintBox"><img id="paintImage" alt="Bild zum Anmalen"><canvas id="paint"></canvas></div>
+  <div id="paintTools"><label for="brush">Pinselgröße</label><input type="range" id="brush" min="2" max="30" value="8"><button type="button" id="paintUndo">Rückgängig</button><button type="button" id="paintClear">Alles löschen</button></div>
+  <form id="paintForm">
+    <label for="paintText">Was soll dort zu sehen sein?</label>
+    <textarea id="paintText" required></textarea>
+    <label for="paintStrength">Wie stark ändern?</label>
+    <select id="paintStrength"><option value="0.5">Leicht (Form bleibt ungefähr)</option><option value="0.75">Mittel</option><option value="1" selected>Ganz neu</option></select>
+    <p id="painterInfo" role="status"></p>
+    <div id="paintActions"><button class="primary">Bereich ändern</button><button type="button" id="paintClose">Schließen</button></div>
+  </form>
+</dialog>
+<script>
+const $ = id => document.getElementById(id);
+let locked = false, working = false, hasRebalance = true;
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const n = (class_type, inputs) => ({ class_type, inputs });
+
+// Scales a shape to the chosen megapixels, with sides divisible by 16.
+function fit(w, h, mp) {
+  const f = Math.sqrt(mp * 1024 * 1024 / (w * h));
+  return { width: Math.max(256, Math.round(w * f / 16) * 16), height: Math.max(256, Math.round(h * f / 16) * 16) };
+}
+
+// What differs between the model families; values from the ComfyUI templates
+const FAMILIES = {
+  krea2: { steps: 8, sampler: "euler", clip: "qwen3vl_4b_fp8_scaled.safetensors", type: "krea2", vae: "qwen_image_vae.safetensors", latent: "EmptySD3LatentImage" },
+  flux3: { steps: 16, sampler: "euler", clip: "qwen3vl_4b_fp8_scaled.safetensors", type: "flux3", vae: "flux2_vae.safetensors", latent: "EmptyFlux2LatentImage" },
+  zimage: { steps: 8, sampler: "res_multistep", clip: "qwen_3_4b_fp8_mixed.safetensors", type: "lumina2", vae: "z_image_ae.safetensors", latent: "EmptySD3LatentImage" },
+  // One checkpoint file holds model, text encoder and VAE; values from the usual SDXL recommendations
+  SDXL: { steps: 30, sampler: "dpmpp_2m", scheduler: "karras", latent: "EmptyLatentImage", cfg: 7 },
+  qwen21: { steps: 25, sampler: "euler", clip: "qwen3vl_8b_int8_convrot.safetensors", type: "qwen_image", vae: "qwen_image_2.1_vae_bf16.safetensors", latent: "EmptyLatentImage", cfg: 3 },
+};
+const TEXT_MODELS = ["zimage", "SDXL"];
+const MODELS = { "krea2_turbo_nvfp4.safetensors": "krea2", "krea2_turbo_fp8.safetensors": "krea2", "krea2_turbo_fp8_scaled.safetensors": "krea2",
+  "flux3_klein_fp8_scaled.safetensors": "flux3", "z_image_turbo_nvfp4.safetensors": "zimage", "sd_xl_base_1.0.safetensors": "SDXL" };
+// Models found in the folder that are not in the list above: rebuilt by others, so like LoRAs not for real people
+const extraModels = {};
+const familyOf = model => MODELS[model] ?? extraModels[model];
+
+// LoRAs and Rebalance can lift the model's restraint, so they must never be applied to a real person.
+// ComfyUI stores the node graph in its PNGs: only a graph made of these text-to-image nodes proves an invented person.
+const TEXT_ONLY = new Set(["UNETLoader", "CLIPLoader", "VAELoader", "EmptySD3LatentImage", "CLIPTextEncode", "ConditioningKrea2Rebalance",
+  "LoraLoaderModelOnly", "ModelSamplingAuraFlow", "EmptyFlux2LatentImage", "KSampler", "CheckpointLoaderSimple", "LoraLoader", "EmptyLatentImage", "TextEncodeQwenImage21", "VAEDecode", "SaveImage"]);
+async function madeFromText(file) {
+  const types = Object.values(await storedGraph(file) ?? {}).map(x => x?.class_type);
+  return types.includes("KSampler") && types.every(x => TEXT_ONLY.has(x));
+}
+
+// The node graph ComfyUI stored in a PNG, or null
+async function storedGraph(file) {
+  try {
+    const bytes = new Uint8Array(await file.arrayBuffer()), view = new DataView(bytes.buffer), latin = new TextDecoder("latin1");
+    if (view.getUint32(0) !== 0x89504e47) return null;
+    for (let at = 8; at < bytes.length;) {
+      const length = view.getUint32(at), type = latin.decode(bytes.subarray(at + 4, at + 8)), body = type === "tEXt" ? latin.decode(bytes.subarray(at + 8, at + 8 + length)) : "";
+      // Seeds can exceed what a JS number holds, so they are read as text
+      if (body.startsWith("prompt\0")) return JSON.parse(body.slice(7).replace(/"seed":\s*(\d+)/g, '"seed":"$1"'));
+      at += length + 12;
+    }
+  } catch { /* damaged or foreign file: treat as a real photo */ }
+  return null;
+}
+
+// Without mp the picture keeps its size
+async function toPng(file, mp) {
+  const img = new Image();
+  img.src = URL.createObjectURL(file);
+  try { await img.decode(); } catch { throw new Error("Dieses Bildformat kann der Browser nicht lesen. Nimm bitte JPG oder PNG."); }
+  const { width, height } = mp ? fit(img.naturalWidth, img.naturalHeight, mp) : { width: img.naturalWidth, height: img.naturalHeight };
+  if (!mp && width * height > 4.5e6) throw new Error(`Das Bild ist mit ${width} × ${height} schon groß. Vergrößern geht bis etwa 4 Megapixel.`);
+  const c = document.createElement("canvas");
+  c.width = width;
+  c.height = height;
+  c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+  URL.revokeObjectURL(img.src);
+  return { blob: await new Promise(r => c.toBlob(r, "image/png")), width, height };
+}
+
+// Local time as 2026-12-31_23-59-59; colons are not allowed in Windows file names
+const timestamp = () => new Date().toLocaleString("sv-SE").replace(" ", "_").replaceAll(":", "-");
+
+function graph(scene, photo, strong, mode, mp, balance, loras, model, exact) {
+  const family = familyOf(model), f = FAMILIES[family], rebalance = mode === "rebalance" && family === "krea2";
+  if (photo && !photo.invented && !MODELS[model]) throw new Error("Dieses Modell ist bei Fotos von echten Personen gesperrt.");
+  if (photo && TEXT_MODELS.includes(family)) throw new Error("Dieses Modell kann keine Fotos bearbeiten.");
+  const { width, height } = photo ?? exact.size ?? (rebalance ? fit(864, 1192, mp) : fit(1, 1, mp));
+  const g = {
+    unet: n("UNETLoader", { unet_name: model, weight_dtype: "default" }),
+    clip: n("CLIPLoader", { clip_name: f.clip, type: f.type, device: "default" }),
+    vae: n("VAELoader", { vae_name: f.vae }),
+    latent: n(f.latent, { width, height, batch_size: 1 }),
+    // cfg 1 ignores the negative prompt, so the positive one fills the required input
+    sample: n("KSampler", { model: ["unet", 0], positive: ["prompt", 0], negative: ["prompt", 0], latent_image: ["latent", 0],
+      seed: exact.seed, steps: exact.steps, cfg: 1, sampler_name: exact.sampler, scheduler: exact.scheduler, denoise: 1 }),
+    decode: n("VAEDecode", { samples: ["sample", 0], vae: ["vae", 0] }),
+    save: n("SaveImage", { images: ["decode", 0], filename_prefix: "bild_" + timestamp() }),
+  };
+  let user = g.sample.inputs;
+  if (family === "SDXL") {
+    // LoRAs of this generation also change the text encoder, so they pass through both
+    let last = "checkpoint";
+    g.checkpoint = n("CheckpointLoaderSimple", { ckpt_name: model });
+    loras.forEach(({ name, strength }, i) => {
+      g["lora" + i] = n("LoraLoader", { model: [last, 0], clip: [last, 1], lora_name: name, strength_model: strength, strength_clip: strength });
+      last = "lora" + i;
+    });
+    g.prompt = n("CLIPTextEncode", { clip: [last, 1], text: scene });
+    g.negative = n("CLIPTextEncode", { clip: [last, 1], text: exact.negative });
+    Object.assign(user, { model: [last, 0], negative: ["negative", 0], cfg: exact.cfg });
+    g.decode.inputs.vae = ["checkpoint", 2];
+    delete g.unet;
+    delete g.clip;
+    delete g.vae;
+    return g;
+  }
+  if (family === "zimage") {
+    g.shift = n("ModelSamplingAuraFlow", { model: ["unet", 0], shift: 3 });
+    user.model = ["shift", 0];
+    user = g.shift.inputs;
+  }
+  if (!photo || family === "flux3") g.prompt = n("CLIPTextEncode", { clip: ["clip", 0], text: scene });
+  if (family === "qwen21") {
+    g.prompt = n("TextEncodeQwenImage21", { clip: ["clip", 0], prompt: scene, negative_prompt: exact.negative, resolution: 1024 });
+    Object.assign(user, { negative: ["prompt", 1], cfg: exact.cfg });
+    if (photo) {
+      g.photo = n("LoadImage", { image: photo.name });
+      Object.assign(g.prompt.inputs, { vae: ["vae", 0], "images.image_1": ["photo", 0], resolution: Math.round(Math.sqrt(mp) * 32) * 32 });
+      // The node rounds the photo to its own size; any other size would shift the picture
+      user.latent_image = ["prompt", 2];
+      delete g.latent;
+    }
+  }
+  if (photo && family === "flux3") {
+    g.photo = n("LoadImage", { image: photo.name });
+    g.source = n("VAEEncode", { pixels: ["photo", 0], vae: ["vae", 0] });
+    g.edit = n("ReferenceLatent", { conditioning: ["prompt", 0], latent: ["source", 0] });
+    g.sample.inputs.positive = g.sample.inputs.negative = ["edit", 0];
+  } else if (photo && family === "krea2") Object.assign(g, {
+    lora: n("LoraLoaderModelOnly", { model: ["unet", 0], lora_name: "krea2_identity_edit_v2_r128.safetensors", strength_model: 1 }),
+    photo: n("LoadImage", { image: photo.name }),
+    source: n("VAEEncode", { pixels: ["photo", 0], vae: ["vae", 0] }),
+    edit: n("Krea2EditModelPatch", { model: ["lora", 0], source_latent: ["source", 0], vae: ["vae", 0], source_image: ["photo", 0], target_latent: ["latent", 0],
+      ref_boost: strong ? 3 : 2, ref_boost_a: 1, fit_mode: "fit", ref_position: strong ? "aligned (trained)" : "beside (right of target)", ref_position_a: "aligned (trained)" }),
+    prompt: n("Krea2EditGroundedEncode", { clip: ["clip", 0], image: ["photo", 0], prompt: scene, grounding_px: strong ? 1024 : 768, system_prompt: "" }),
+  });
+  if (photo && family === "krea2") {
+    user.model = ["edit", 0];
+    user = g.edit.inputs;
+  }
+  if (photo && !photo.invented) return g;
+  if (rebalance) {
+    g.balanced = n("ConditioningKrea2Rebalance", { conditioning: ["prompt", 0], ...balance });
+    g.sample.inputs.positive = ["balanced", 0];
+  }
+  loras.forEach(({ name, strength }, i) => {
+    g["lora" + i] = n("LoraLoaderModelOnly", { model: user.model, lora_name: name, strength_model: strength });
+    user.model = ["lora" + i, 0];
+  });
+  return g;
+}
+
+async function api(path, options) {
+  let r;
+  try { r = await fetch(path, options); } catch { throw Object.assign(new Error("Das Programm läuft nicht mehr. Starte es über das Desktop-Symbol neu."), { offline: true }); }
+  if (!r.ok) throw new Error("Fehlermeldung: " + (await r.text()).slice(0, 400));
+  return r.json();
+}
+
+async function upload(file, mp) {
+  const { blob, width, height } = await toPng(file, mp);
+  const form = new FormData();
+  form.append("image", blob, "eingabe.png");
+  form.append("overwrite", "true");
+  return { width, height, invented: await madeFromText(file), name: (await api("/upload/image", { method: "POST", body: form })).name };
+}
+
+async function create(file, scene, strong, mode, mp, balance, loras, model, exact, job) {
+  const photo = file ? await upload(file, mp) : null;
+  return run(graph(scene, photo, strong, mode, mp, balance, loras, model, exact), job);
+}
+
+function bigger(photo, factor) {
+  const g = {
+    model: n("UpscaleModelLoader", { model_name: "RealESRGAN_x4plus.safetensors" }),
+    photo: n("LoadImage", { image: photo.name }),
+    big: n("ImageUpscaleWithModel", { upscale_model: ["model", 0], image: ["photo", 0] }),
+    save: n("SaveImage", { images: ["big", 0], filename_prefix: "upscaled_" + timestamp() }),
+  };
+  // The model always enlarges 4x
+  if (factor === 2) {
+    g.half = n("ImageScaleBy", { image: ["big", 0], upscale_method: "lanczos", scale_by: 0.5 });
+    g.save.inputs.images = ["half", 0];
+  }
+  return g;
+}
+
+// ComfyUI reports every step over this connection; without it only the seconds are shown
+const clientId = crypto.randomUUID(), progress = {};
+let socket, onPreview = null;
+function connect() {
+  if (socket?.readyState === WebSocket.OPEN) return;
+  return new Promise(done => {
+    socket = new WebSocket(`${location.origin.replace("http", "ws")}/ws?clientId=${clientId}`);
+    socket.binaryType = "arraybuffer";
+    socket.onopen = socket.onerror = done;
+    setTimeout(done, 2000);
+    socket.onmessage = e => {
+      if (typeof e.data !== "string") {
+        // Four bytes kind (1 = preview), four bytes format, then the picture
+        if (new DataView(e.data).getUint32(0) === 1) onPreview?.(new Blob([e.data.slice(8)]));
+        return;
+      }
+      const { type, data } = JSON.parse(e.data);
+      if (!data?.prompt_id || !data.node) return;
+      const p = progress[data.prompt_id] ??= {};
+      if (type === "executing") Object.assign(p, { node: data.node, value: 0, first: null });
+      if (type !== "progress") return;
+      p.first ??= { value: data.value, at: Date.now() };
+      Object.assign(p, { node: data.node, value: data.value, max: data.max, at: Date.now() });
+    };
+  });
+}
+
+const PHASES = { checkpoint: "Modell wird geladen", unet: "Modell wird geladen", clip: "Modell wird geladen", vae: "Modell wird geladen", prompt: "Prompt wird ausgewertet",
+  write: "Text wird geschrieben", negative: "Prompt wird ausgewertet", sample: "Modell wird auf die Grafikkarte geladen", decode: "Bild wird fertiggestellt", whole: "Bild wird fertiggestellt", save: "Bild wird gespeichert" };
+function showProgress(job) {
+  $("progress").hidden = !job.id || socket?.readyState !== WebSocket.OPEN;
+  const p = progress[job.id], bar = $("bar");
+  if (p?.node !== "sample" || !p.value) {
+    if (p?.node === "decode" || p?.node === "save") bar.value = 1;
+    else bar.removeAttribute("value"); // moves without a known end
+    $("detail").textContent = p?.node ? PHASES[p.node] ?? "Wird vorbereitet" : "Wartet auf den Start";
+    return;
+  }
+  bar.value = p.value / p.max;
+  const parts = [`Schritt ${p.value} von ${p.max}`];
+  // Measured between steps, so loading the model does not distort it
+  if (p.value > p.first.value) {
+    const each = (p.at - p.first.at) / 1000 / (p.value - p.first.value), left = Math.round(each * (p.max - p.value) - (Date.now() - p.at) / 1000);
+    parts.push(`${each.toLocaleString("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} s pro Schritt`);
+    if (left > 0) parts.push(`noch etwa ${left < 60 ? "" : Math.floor(left / 60) + " min "}${left % 60} s`);
+  }
+  $("detail").textContent = parts.join(" · ");
+}
+
+// Stops only this job: it is either still waiting or already running
+async function cancel(job) {
+  job.cancelled = true;
+  if (!job.id) return;
+  const post = (path, body) => fetch(path, { method: "POST", body: JSON.stringify(body) }).catch(() => {}); // run() reports a stopped program
+  await post("/queue", { delete: [job.id] });
+  await post("/interrupt", { prompt_id: job.id });
+}
+
+async function run(prompt, job = {}) {
+  await connect();
+  if (job.cancelled) throw new Error("Abgebrochen.");
+  const { prompt_id } = await api("/prompt", { method: "POST", headers: { "Content-Type": "application/json" },
+    // Seeds go up to 2^64, more than a JS number holds, so the digits are unquoted after serializing
+    body: JSON.stringify({ prompt, client_id: clientId, extra_data: { preview_method: "taesd" } }).replace(/"seed":"(\d+)"/, '"seed":$1') });
+  job.id = prompt_id;
+  if (job.cancelled) await cancel(job); // clicked while the job was being sent
+  for (;;) {
+    await sleep(1500);
+    const result = (await api("/history/" + prompt_id))[prompt_id];
+    const out = result?.outputs?.save?.images?.[0];
+    if (result?.outputs?.save?.text) return result.outputs.save.text[0];
+    if (out) return "/view?" + new URLSearchParams({ filename: out.filename, subfolder: out.subfolder, type: out.type });
+    if (job.cancelled) throw new Error("Abgebrochen.");
+    if (!result) continue;
+    const err = result.status?.messages?.find(m => m[0] === "execution_error");
+    throw new Error((prompt.write ? "Der Text konnte nicht geschrieben werden. " : "Das Bild konnte nicht erstellt werden. ") + (err?.[1]?.exception_message ?? ""));
+  }
+}
+
+for (let i = 1; i <= 12; i++) $("weights").insertAdjacentHTML("beforeend",
+  `<div><label for="w${i}">Schicht ${i}</label><input type="number" id="w${i}" min="0" max="100" step="any" required></div>`);
+const weights = () => [...$("weights").querySelectorAll("input")];
+// The 13th preset value is the multiplier
+const loadPreset = () => { const v = $("preset").value.split(","); weights().forEach((el, i) => { el.value = v[i]; }); $("multiplier").value = v[12]; };
+$("preset").onchange = loadPreset;
+loadPreset();
+
+const chosenLoras = () => [...document.querySelectorAll(".lora")].filter(row => !row.hidden && row.querySelector("[type=checkbox]").checked)
+  .map(row => ({ name: row.dataset.name, strength: Number(row.querySelector("[type=number]").value) }));
+
+// The same picture once per strength of one ticked LoRA; none for a photo that locks the LoRAs
+function showCompare() {
+  const chosen = locked ? [] : chosenLoras(), value = $("compare").value;
+  $("compare").replaceChildren(new Option("Nicht vergleichen", ""), ...chosen.map(x => new Option(shownName(x.name), x.name)));
+  $("compare").value = chosen.some(x => x.name === value) ? value : "";
+  $("compareBox").hidden = !chosen.length;
+  const on = !!$("compare").value, list = [...new Set(($("strengths").value.match(/-?\d+(?:[.,]\d+)?/g) ?? []).map(x => Number(x.replace(",", "."))))];
+  const wrong = !on ? "" : list.length < 2 || list.length > 8 ? "Schreib 2 bis 8 verschiedene Stärken hinein, zum Beispiel: 0,6 0,8 1" : list.some(x => Math.abs(x) > 5) ? "Die Stärke geht nur von -5 bis 5." : "";
+  $("strengthBox").hidden = !on;
+  $("strengths").setCustomValidity(wrong);
+  $("compareInfo").textContent = wrong || `Je ein Bild mit Stärke ${list.map(x => x.toLocaleString("de-DE")).join(" · ")}, sonst alles gleich. Die Zahl neben der LoRA gilt dabei nicht.`;
+  strengthList = on && !wrong ? list : [];
+  showCount();
+}
+let strengthList = [];
+$("compare").onchange = $("strengths").oninput = showCompare;
+
+async function listLoras() {
+  try {
+    // Missing until the program has been restarted after the update that added it
+    const { loras: made, models } = await api("/einfache-seite/families").catch(() => ({ loras: {}, models: null }));
+    for (const [name, [family, isLora]] of Object.entries(models ?? {})) {
+      if (isLora || !FAMILIES[family] || familyOf(name)) continue;
+      extraModels[name] = family;
+      $("model").add(new Option(name.replace(/\.safetensors$/, "") + " (umgebautes Modell)", name));
+      $("model").lastElementChild.disabled = locked;
+    }
+    if (models) {
+      // The built-in list also names files that are not installed on every computer
+      const missing = [...$("model").options].filter(o => !(o.value in models)), before = $("model").value;
+      if (missing.length < $("model").options.length) missing.forEach(o => o.remove());
+      else showNotes("Es ist noch kein Bildmodell installiert. Starte Install.cmd noch einmal.");
+      if ($("model").value !== before) modelChanged();
+      hasRebalance = !!(await api("/object_info/ConditioningKrea2Rebalance").catch(() => ({ ConditioningKrea2Rebalance: true }))).ConditioningKrea2Rebalance;
+    }
+
+    const [type, extra] = (await api("/object_info/LoraLoaderModelOnly")).LoraLoaderModelOnly.input.required.lora_name;
+    // Identity Edit only works together with a photo and is added automatically there
+    const names = (Array.isArray(type) ? type : extra.options).filter(x => !/identity_edit/i.test(x));
+    for (const name of names) {
+      const row = document.createElement("div"), label = document.createElement("label"), box = document.createElement("input"), strength = document.createElement("input");
+      row.className = "lora";
+      row.dataset.name = name;
+      // A full model in the LoRA folder does nothing useful there
+      const [family, isLora] = made[name] ?? ["unbekannt", true];
+      row.dataset.family = isLora ? family : "ganzes Modell, gehört in den Ordner " + (family === "SDXL" ? "checkpoints" : "diffusion_models");
+      label.className = "check";
+      box.type = "checkbox";
+      label.append(box, plainName(name));
+      Object.assign(strength, { type: "number", value: 1, min: -5, max: 5, step: "any", required: true, disabled: true, ariaLabel: "Stärke von " + name });
+      box.onchange = () => { strength.disabled = !box.checked; showCompare(); };
+      box.autocomplete = "off";
+      const tags = document.createElement("div");
+      tags.className = "tags";
+      row.append(label, strength, tags);
+      $("loras").append(row);
+    }
+    showFamily();
+    await Promise.allSettled([loraTags.load(), modelTags.load(), loraLinks.load(), loraNames.load(), modelNames.load(), modelLinks.load()]); // the editor reports it, the LoRAs work without tags
+    showNames();
+  } catch (err) {
+    $("loraInfo").textContent = "LoRAs konnten nicht geladen werden. " + err.message;
+  }
+}
+let taggedLora = "";
+// One value per LoRA or model file name, kept by ComfyUI in user/default
+function loraStore(file) {
+  const url = "/userdata/" + file, store = {
+    all: {},
+    async load() {
+      const r = await fetch(url, { cache: "no-store" });
+      if (!r.ok && r.status !== 404) throw new Error(); // must not look like "nothing saved yet", or saving would wipe it
+      store.all = r.ok ? await r.json() : {};
+    },
+    async save(lora, value) {
+      await store.load();
+      const next = { ...store.all, [lora]: value };
+      if (!value) delete next[lora];
+      const r = await fetch(url + "?overwrite=true", { method: "POST", body: JSON.stringify(next) });
+      if (!r.ok) throw new Error();
+      store.all = next;
+    },
+  };
+  return store;
+}
+const loraTags = loraStore("lora-tags.json"), modelTags = loraStore("model-tags.json"), loraLinks = loraStore("lora-links.json"), loraNames = loraStore("lora-names.json"), modelNames = loraStore("model-names.json"), modelLinks = loraStore("model-links.json");
+const shownName = lora => loraNames.all[lora] || plainName(lora), shownModel = model => modelNames.all[model] || plainName(model);
+// The complete address, or "" if it is not a web address; anything else, like javascript:, must not become a link
+function webAddress(text) {
+  try {
+    const url = new URL(/^[a-z][a-z\d+.-]*:(?!\d)/i.test(text) ? text : "https://" + text);
+    return /^https?:$/.test(url.protocol) && url.hostname.includes(".") ? url.href : "";
+  } catch { return ""; }
+}
+// Returns whether the field and the saved file agree
+async function saveLink() {
+  const lora = taggedLora, text = $("linkUrl").value.trim(), url = text && webAddress(text);
+  $("linkInfo").textContent = "";
+  if (text && !url) { $("linkInfo").textContent = "Das ist keine Internetadresse. Sie sieht zum Beispiel so aus: https://civitai.com/models/12345"; return false; }
+  return saveField(editsModel ? modelLinks : loraLinks, lora, url, "linkUrl", "linkInfo");
+}
+function saveName() {
+  const name = $("nameNew").value.trim().replace(/\s+/g, " ");
+  $("nameInfo").textContent = "";
+  return saveField(editsModel ? modelNames : loraNames, taggedLora, [plainName(taggedLora), $("nameNew").placeholder].includes(name) ? "" : name, "nameNew", "nameInfo");
+}
+async function saveField(store, lora, value, field, info) {
+  if (value === (store.all[lora] ?? "")) return true;
+  try {
+    await store.save(lora, value);
+    showNames();
+    $(field).value = value;
+    $(info).textContent = value ? "Gespeichert." : "Entfernt.";
+    return true;
+  } catch {
+    $(info).textContent = "Das konnte nicht gespeichert werden. Läuft das Programm noch?";
+    return false;
+  }
+}
+// Everywhere on the page; the file name stays what ComfyUI and prompts use
+function showNames() {
+  for (const row of loraRows()) {
+    const label = row.querySelector("label"), name = shownName(row.dataset.name);
+    label.lastChild.textContent = name;
+    label.title = row.dataset.name;
+    row.querySelector("[type=number]").ariaLabel = "Stärke von " + name;
+  }
+  for (const o of $("model").options) {
+    o.dataset.label ??= o.text; // what the page calls it
+    o.text = modelNames.all[o.value] || o.dataset.label;
+    o.title = o.value;
+  }
+  if ($("tagEditor").open) showEditorTitle();
+  showCompare();
+  showOthers();
+  showModelLink();
+  showModelTags();
+  showTags();
+  showFilterChoices();
+}
+const showEditorTitle = () => { $("tagLora").textContent = editsModel ? $("model").selectedOptions[0].text : shownName(taggedLora); };
+// The same window for LoRAs and models
+let editsModel = false;
+function openEditor(file, isModel) {
+  taggedLora = file;
+  editsModel = isModel;
+  showEditorTitle();
+  $("nameNew").placeholder = isModel ? $("model").selectedOptions[0].dataset.label : plainName(file);
+  $("nameNew").value = (isModel ? modelNames : loraNames).all[file] ?? "";
+  $("linkUrl").value = (isModel ? modelLinks : loraLinks).all[file] ?? "";
+  $("tagNew").value = $("nameInfo").textContent = $("linkInfo").textContent = "";
+  $("fileInfo").textContent = "Datei: " + file;
+  showChoices();
+  $("tagEditor").showModal();
+}
+$("modelName").onclick = () => openEditor($("model").value, true);
+function sourceLink(address, name) {
+  const url = webAddress(address ?? "");
+  if (!url) return "";
+  const link = Object.assign(document.createElement("a"), { href: url, target: "_blank", rel: "noopener noreferrer", title: "Quelle öffnen: " + new URL(url).hostname, ariaLabel: "Quelle öffnen von " + name });
+  link.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>';
+  return link;
+}
+const showModelLink = () => $("modelLink").replaceChildren(sourceLink(modelLinks.all[$("model").value], $("model").selectedOptions[0].text));
+const tagsOf = (name, store = loraTags) => store.all[name] ?? [];
+const allTags = (store = loraTags) => [...new Set(Object.values(store.all).flat())].sort((a, b) => a.localeCompare(b, "de"));
+
+function showTags() {
+  for (const row of loraRows()) {
+    const name = row.dataset.name, edit = Object.assign(document.createElement("button"), { type: "button", title: "Name, Tags und Quelle ändern", ariaLabel: "Name, Tags und Quelle ändern von " + shownName(name) });
+    edit.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-5L16 4l4 4L9 19zM13 7l4 4"/></svg>';
+    edit.onclick = () => openEditor(name, false);
+    row.querySelector(".tags").replaceChildren(...tagsOf(name).map(x => Object.assign(document.createElement("span"), { textContent: x })), edit, sourceLink(loraLinks.all[name], shownName(name)));
+  }
+  showFilter();
+}
+
+// Tags of the chosen model, and only models that have every chosen tag; the chosen model always stays in the list
+const modelFilterTags = new Set();
+function showModelTags() {
+  const options = [...$("model").options], tags = allTags(modelTags).filter(tag => options.some(o => tagsOf(o.value, modelTags).includes(tag)));
+  for (const tag of modelFilterTags) if (!tags.includes(tag)) modelFilterTags.delete(tag);
+  const matches = o => [...modelFilterTags].every(tag => tagsOf(o.value, modelTags).includes(tag));
+  for (const o of options) o.hidden = !o.selected && !matches(o);
+  $("modelTags").replaceChildren(...tagsOf($("model").value, modelTags).map(x => Object.assign(document.createElement("span"), { textContent: x })));
+  $("modelFilter").hidden = !tags.length;
+  $("modelFilterInfo").hidden = !modelFilterTags.size;
+  $("modelFilterInfo").textContent = `${options.filter(matches).length} von ${options.length} Modellen passen. Das gewählte bleibt immer sichtbar.`;
+  tagButtons($("modelFilter"), tags, tag => modelFilterTags.has(tag), tag => {
+    if (!modelFilterTags.delete(tag)) modelFilterTags.add(tag);
+    showModelTags();
+  });
+}
+
+// Shows only LoRAs that have every chosen tag
+const filterTags = new Set();
+function showFilter() {
+  const rows = loraRows().filter(fits), tags = allTags().filter(tag => rows.some(row => tagsOf(row.dataset.name).includes(tag)));
+  for (const tag of filterTags) if (!tags.includes(tag)) filterTags.delete(tag);
+  const matches = row => [...filterTags].every(tag => tagsOf(row.dataset.name).includes(tag));
+  for (const row of loraRows()) row.classList.toggle("filtered", !matches(row));
+  $("tagFilter").hidden = !tags.length;
+  $("filterInfo").hidden = !filterTags.size;
+  $("filterInfo").textContent = `${rows.filter(matches).length} von ${rows.length} LoRAs passen. Angekreuzte bleiben immer sichtbar.`;
+  tagButtons($("tagFilter"), tags, tag => filterTags.has(tag), tag => {
+    if (!filterTags.delete(tag)) filterTags.add(tag);
+    showFilter();
+  });
+}
+
+function tagButtons(box, tags, pressed, onclick) {
+  const active = box.contains(document.activeElement) ? document.activeElement.dataset.tag : null;
+  box.replaceChildren(...tags.map(tag => {
+    const button = Object.assign(document.createElement("button"), { type: "button", textContent: tag, ariaPressed: String(pressed(tag)), onclick: () => onclick(tag) });
+    button.dataset.tag = tag;
+    return button;
+  }));
+  [...box.children].find(x => x.dataset.tag === active)?.focus();
+}
+
+function showChoices() {
+  const store = editsModel ? modelTags : loraTags, tags = allTags(store);
+  $("tagInfo").textContent = tags.length ? "Anklicken zum Vergeben oder Wegnehmen." : "Noch keine Tags vorhanden.";
+  tagButtons($("tagChoices"), tags, tag => tagsOf(taggedLora, store).includes(tag), tag => changeTag(tag));
+}
+
+// One change at a time, each based on the saved file, so a second window or a fast click loses nothing
+let tagQueue = Promise.resolve();
+function changeTag(tag, onlyAdd = false) {
+  const lora = taggedLora, store = editsModel ? modelTags : loraTags;
+  return tagQueue = tagQueue.then(async () => {
+    try {
+      await store.load();
+      // "porträt" and "Porträt" are the same tag
+      const known = allTags(store).find(x => x.toLowerCase() === tag.toLowerCase()) ?? tag, old = tagsOf(lora, store), had = old.includes(known);
+      const now = had && !onlyAdd ? old.filter(x => x !== known) : had ? old : [...old, known];
+      await store.save(lora, now.length ? now : null);
+      showModelTags();
+      showTags();
+      showChoices();
+      return true;
+    } catch {
+      $("tagInfo").textContent = "Die Tags konnten nicht gespeichert werden. Läuft das Programm noch?";
+      return false;
+    }
+  });
+}
+$("tagForm").onsubmit = async e => {
+  e.preventDefault();
+  const tag = $("tagNew").value.trim().replace(/\s+/g, " ");
+  if (tag && await changeTag(tag, true)) $("tagNew").value = "";
+};
+$("linkForm").onsubmit = e => { e.preventDefault(); saveLink(); };
+$("nameForm").onsubmit = e => { e.preventDefault(); saveName(); };
+// Also saves what was typed but not saved yet
+$("tagClose").onclick = async () => { if ((await saveName()) & (await saveLink())) $("tagEditor").close(); };
+
+const loraRows = () => [...document.querySelectorAll(".lora")];
+const fits = row => ["unbekannt", familyOf($("model").value)].includes(row.dataset.family);
+const readable = family => ({ krea2: "Krea 2", flux3: "FLUX 3", zimage: "Z-Image", qwen21: "Qwen Image 2.1" })[family] ?? family;
+
+function showOthers() {
+  const others = loraRows().filter(row => !fits(row));
+  $("loraOther").textContent = "Passen nicht zu diesem Modell: " + others.map(row => `${shownName(row.dataset.name)} (${readable(row.dataset.family)})`).join(", ");
+  $("loraOther").hidden = !others.length;
+}
+// Shows only what the chosen model understands
+function showFamily() {
+  const family = familyOf($("model").value), rows = loraRows(), others = rows.filter(row => !fits(row));
+  for (const row of rows) {
+    row.hidden = !fits(row);
+    if (row.hidden) {
+      row.querySelector("[type=checkbox]").checked = false;
+      row.querySelector("[type=number]").disabled = true;
+    }
+  }
+  $("loraInfo").textContent = others.length < rows.length ? "Ankreuzen und rechts die Stärke einstellen. 1 ist normal." : "Noch keine passenden LoRAs im Ordner.";
+  showOthers();
+  showModelLink();
+  showModelTags();
+  $("variant").hidden = family !== "krea2" || !hasRebalance; // an extension that not everyone has
+  $("photobox").hidden = TEXT_MODELS.includes(family);
+  $("negbox").hidden = $("cfgbox").hidden = $("cfg").disabled = !FAMILIES[family].cfg;
+  $("likebox").hidden = !$("photo").files.length || family !== "krea2";
+  showFilter();
+  showBalance();
+  showCompare();
+}
+function modelChanged() {
+  const f = FAMILIES[familyOf($("model").value)];
+  $("steps").value = f.steps;
+  if (f.cfg) $("cfg").value = f.cfg;
+  $("scheduler").value = f.scheduler ?? "simple";
+  showFamily();
+  modeChanged();
+}
+$("model").onchange = modelChanged;
+
+async function listSamplers() {
+  const { sampler_name, scheduler } = (await api("/object_info/KSampler")).KSampler.input.required;
+  for (const [id, [type, extra]] of [["sampler", sampler_name], ["scheduler", scheduler]])
+    for (const name of Array.isArray(type) ? type : extra.options)
+      if (![...$(id).options].some(o => o.value === name)) $(id).add(new Option(name));
+}
+// On failure the two built-in choices stay usable
+const samplersReady = listSamplers().catch(() => {});
+
+const has = (id, value) => [...$(id).options].some(o => o.value === value);
+const plain = name => name.replace(/^.*[\\/]/, "").replace(/\.safetensors$/i, "").toLowerCase().replace(/[^a-z0-9]/g, "");
+const LORA_TAG = /<lora:([^:>]+)(?::(-?[\d.]+))?[^>]*>/gi;
+const SETTINGS = /(?:^|[\s,])(?:Steps:\s*\d|Seed:\s*\d|CFG scale:\s*\d|Size:\s*\d+\s*x\s*\d|Sampler:\s*\w)/i;
+
+function setLora(row, on, strength) {
+  const box = row.querySelector("[type=checkbox]");
+  box.checked = on;
+  box.onchange();
+  if (on) row.querySelector("[type=number]").value = strength;
+}
+function showNotes(...notes) {
+  $("notes").replaceChildren(...notes.map(x => Object.assign(document.createElement("li"), { textContent: x })));
+  $("notes").hidden = false;
+}
+
+// Moves LoRA tags and "Steps: 8, Seed: 1, ..." out of the text into the form. Returns false if there was nothing to move.
+async function importPrompt() {
+  let text = $("scene").value;
+  const tags = [...text.matchAll(LORA_TAG)], at = text.search(SETTINGS);
+  if (!tags.length && at < 0) return false;
+  await Promise.all([lorasReady, samplersReady]);
+  const notes = [], settings = at < 0 ? "" : text.slice(at);
+  const get = key => settings.match(new RegExp("(?:^|[\\s,])" + key + ":\\s*([^,\\n]+)", "i"))?.[1].trim();
+  if (at >= 0) text = text.slice(0, at);
+  const negative = text.search(/(?:^|\n)\s*Negative prompt:/i), unwanted = negative < 0 ? "" : text.slice(negative).replace(/^\s*Negative prompt:\s*/i, "").trim();
+  if (negative >= 0) text = text.slice(0, negative);
+  $("scene").value = text.replace(LORA_TAG, "").replace(/[ \t]{2,}/g, " ").replace(/(?:\s*,){2,}/g, ",").replace(/^[\s,]+|[\s,]+$/g, "");
+
+  // The model decides which LoRAs fit, so it comes first
+  const model = get("Model"), known = model && [...$("model").options].find(o => !o.disabled && plain(o.value) === plain(model));
+  if (known) {
+    $("model").value = known.value;
+    modelChanged();
+  } else if (model) notes.push(`Modell „${model}“ ist nicht installiert oder hier gesperrt, es bleibt bei der Auswahl unten. Das Bild kann abweichen.`);
+
+  const usesCfg = FAMILIES[familyOf($("model").value)].cfg;
+  if (usesCfg) $("negative").value = unwanted;
+  else if (unwanted) notes.push("Der negative Prompt wurde weggelassen, dieses Modell benutzt ihn nicht.");
+
+  const rows = loraRows();
+  rows.forEach(row => setLora(row, false));
+  for (const [, name, strength] of tags) {
+    const row = rows.find(x => plain(x.dataset.name) === plain(name));
+    if (row && !fits(row)) notes.push(`LoRA „${name}“ ist für ${readable(row.dataset.family)}, passt also nicht zum gewählten Modell und wurde weggelassen.`);
+    else if (row) setLora(row, true, strength ?? 1);
+    else notes.push(`LoRA fehlt: „${name}“ (Stärke ${strength ?? 1}). Lege die Datei im Programmordner in ComfyUI\\models\\loras, klick unten auf „Zurücksetzen“ und füge den Prompt noch einmal ein. Ohne sie wird das Bild anders.`);
+  }
+  if (!tags.length && /Lora hashes|"type":\s*"lora"/i.test(settings)) notes.push("Der Prompt nennt LoRAs nur in den Zusatzdaten, ohne Stärke. Kreuze sie bitte von Hand an.");
+  if (tags.length && locked) notes.push("LoRAs sind bei diesem Foto gesperrt.");
+
+  if (settings) {
+    $("mode").value = "normal";
+    modeChanged();
+    const seed = get("Seed")?.match(/^\d+/)?.[0], steps = parseInt(get("Steps")), size = get("Size")?.match(/(\d+)\s*x\s*(\d+)/i);
+    $("seed").value = seed ?? "";
+    $("keep").checked = !!seed;
+    if (!seed) notes.push("Im Prompt steht kein Startwert (Seed). Dasselbe Bild kommt deshalb nicht heraus.");
+    if (steps) $("steps").value = steps;
+    if (size) $("format").value = "";
+    if (size) for (const [id, value] of [["width", size[1]], ["height", size[2]]]) {
+      $(id).value = Math.min(4096, Math.max(256, Math.round(value / 16) * 16));
+      if (Number($(id).value) !== Number(value)) notes.push(`${id === "width" ? "Breite" : "Höhe"} ${value} wurde auf ${$(id).value} angepasst.`);
+    }
+    if (size && $("photo").files.length) notes.push("Die Größe richtet sich nach deinem Foto, nicht nach dem Prompt.");
+    let sampler = get("Sampler"), scheduler = get("Schedule type") ?? get("Scheduler");
+    if (sampler) {
+      let name = sampler.toLowerCase().replaceAll("++", "pp").replace(/[\s-]+/g, "_").replace(/^unipc/, "uni_pc");
+      const suffix = [...$("scheduler").options].map(o => o.value).find(x => name.endsWith("_" + x));
+      if (suffix && !has("sampler", name)) { name = name.slice(0, -suffix.length - 1); scheduler ??= suffix; }
+      name = name.replace(/_a$/, "_ancestral");
+      if (has("sampler", name)) $("sampler").value = name;
+      else notes.push(`Rechenverfahren „${sampler}“ kenne ich nicht, es bleibt bei ${$("sampler").value}.`);
+    }
+    if (scheduler) {
+      const name = scheduler.toLowerCase().replace(/[\s-]+/g, "_");
+      if (has("scheduler", name)) $("scheduler").value = name;
+      else notes.push(`Scheduler „${scheduler}“ kenne ich nicht, es bleibt bei ${$("scheduler").value}.`);
+    }
+    const cfg = parseFloat(get("CFG scale"));
+    if (cfg && usesCfg) $("cfg").value = cfg;
+    else if (cfg && cfg !== 1) notes.push(`CFG ${cfg} wird nicht übernommen, dieses Modell rechnet immer mit 1. Das Bild kann abweichen.`);
+    $("exact").open = true;
+  }
+  showNotes("Einstellungen aus dem Prompt übernommen.", ...notes);
+  return true;
+}
+$("scene").addEventListener("paste", () => setTimeout(importPrompt));
+const sceneList = () => $("scenes").value.split("\n").map(x => x.trim()).filter(Boolean);
+function withScene(text, scene) {
+  const place = /\{szene\}/gi;
+  if (text.search(place) >= 0) return text.replace(place, () => scene).trim();
+  if (!scene) return text;
+  text = text.replace(/[\s,]+$/, "");
+  return text + (/[.!?:;]$/.test(text) ? " " : ", ") + scene;
+}
+// The text encoder of Krea 2 is a complete language model, so it can also write
+function writer(text, onlyMore, hasPhoto, base) {
+  const rules = (base !== undefined
+    ? `Du verbesserst Szenen für einen Bildgenerator. Jede Szene wird an einen Basisprompt angehängt. Schreibe nur die Szene anschaulicher aus: eine Zeile, höchstens 35 Wörter, in der Sprache des Nutzers.
+- Alles, was in der Szene steht, bleibt erhalten und unverändert: Ort, Kleidung, Haltung, Gegenstände, Tageszeit.
+- Ergänze passende sichtbare Einzelheiten zu Ort, Kleidung, Haltung und Licht. Keine zusätzlichen Personen, keine Gefühle oder Geschichten.
+- Erwähne Alter, Gesicht und Haare auf keinen Fall, sie stehen schon im Basisprompt. Wiederhole ihn nicht und widersprich ihm nicht.`
+    : onlyMore
+    ? `Du ergänzt Prompts für einen Bildgenerator. Der Text des Nutzers bleibt stehen, du schreibst nur, was dahinter angehängt wird: höchstens 15 Wörter in der Sprache des Nutzers, als Stichworte mit Kommas.
+- Ergänze nur Bildschärfe und Objektiv, zum Beispiel: feine Details, unscharfer Hintergrund, 50-mm-Objektiv. Farben nennst du nicht.
+- Licht, Ort, Hintergrund, Kleidung, Haltung und Blick kommen später dazu, erwähne sie nicht.
+- Wiederhole den Text nicht und widersprich ihm nicht.`
+    : `Du verbesserst Prompts für einen Bildgenerator. Schreibe den Text des Nutzers als eine anschauliche Bildbeschreibung aus, höchstens 80 Wörter, in der Sprache des Nutzers.
+- Alles, was der Nutzer nennt, bleibt erhalten und unverändert: Personen, Alter, Kleidung, Ort, Stil, Namen und ungewöhnliche Wörter.
+- Ergänze passende sichtbare Einzelheiten: Licht, Material, Umgebung, Bildausschnitt. Keine zusätzlichen Personen, keine Gefühle oder Geschichten.`)
+    + "\n- Lege dich fest: kein „oder“, keine Aufzählung mit Überschriften wie „Bildausschnitt:“, keine Bemerkungen über die Bildqualität.\n- Antworte nur mit dem Text, ohne Einleitung und ohne Anführungszeichen."
+    + (hasPhoto ? "\n- Der Text ist eine Anweisung zum Bearbeiten eines Fotos, das du nicht siehst. Beschreibe das Aussehen der Person nicht." : "");
+  return textGraph(rules, base === undefined ? text : `Basisprompt: ${base}\nSzene: ${text}`, 300, {
+    sampling_mode: "on", "sampling_mode.temperature": 0.7, "sampling_mode.top_k": 20, "sampling_mode.top_p": 0.8, "sampling_mode.min_p": 0, "sampling_mode.repetition_penalty": 1.05,
+    "sampling_mode.presence_penalty": 0, "sampling_mode.seed": Math.floor(Math.random() * 2 ** 48) });
+}
+const textGraph = (rules, text, max_length, sampling) => ({
+  clip: n("CLIPLoader", { clip_name: FAMILIES.krea2.clip, type: FAMILIES.krea2.type, device: "default" }),
+  write: n("TextGenerateV2", { clip: ["clip", 0], prompt: `<|im_start|>system\n${rules}<|im_end|>\n<|im_start|>user\n${text}<|im_end|>\n<|im_start|>assistant\n`, use_default_template: false, max_length, ...sampling }),
+  save: n("PreviewAny", { source: ["write", 0] }),
+});
+// Without sampling the same text always gives the same translation; remembered ones save the time
+const translations = new Map();
+async function translate(text, job) {
+  if (!text || translations.has(text)) return translations.get(text) ?? "";
+  const rules = `You translate prompts for an image generator into natural English. Answer only with the translation, without introduction or quotation marks around it.
+- Translate everything. Add nothing, leave nothing out, soften nothing.
+- Text that is already English is repeated unchanged.
+- Names, unusual words, numbers, text inside quotation marks and the placeholder {Szene} stay exactly as they are.`;
+  const english = (await run(textGraph(rules, text, 2048, { sampling_mode: "off" }), job)).trim().replace(/\{scene\}/gi, "{Szene}");
+  if (!english) throw new Error("Die Übersetzung ist leer. Versuche es noch einmal oder nimm den Haken weg.");
+  translations.set(text, english);
+  return english;
+}
+let unrefined = ["", ""];
+$("refine").onclick = async () => {
+  if (!$("scene").reportValidity() || await importPrompt() || working) return;
+  const text = $("scene").value.trim(), onlyMore = sceneList().length > 0 || /\{szene\}/i.test(text), start = Date.now(), scenes = sceneList(), before = [text, $("scenes").value];
+  const hasPhoto = $("photo").files.length > 0, base = text.replace(/\{szene\}[\s,]*/gi, "").replace(/[\s,]+$/, ""), better = [];
+  let job = {};
+  const tick = () => { $("refineInfo").textContent = `${scenes.length ? `Text ${better.length + 1} von ${scenes.length + 1}` : "Text"} wird geschrieben … ${Math.round((Date.now() - start) / 1000)} s`; };
+  $("refine").disabled = $("go").disabled = $("scene").readOnly = $("scenes").readOnly = $("sceneLists").disabled = true;
+  $("refineUndo").hidden = true;
+  $("refineCancel").hidden = $("refineCancel").disabled = false;
+  $("refineCancel").onclick = () => { $("refineCancel").disabled = true; cancel(job); };
+  tick();
+  const timer = setInterval(tick, 1000);
+  try {
+    for (const graph of [writer(base, onlyMore, hasPhoto), ...scenes.map(scene => writer(scene, false, hasPhoto, base))]) {
+      if (job.cancelled) throw new Error("Abgebrochen.");
+      job = {};
+      const written = (await run(graph, job)).trim().replace(/\s*\n\s*/g, " ");
+      if (!written) throw new Error("Es kam kein Text zurück. Versuche es noch einmal.");
+      better.push(written);
+    }
+    unrefined = before;
+    // The base of several scenes stays word for word
+    $("scene").value = onlyMore ? text.replace(/[\s,]+$/, "") + (/[.!?:;]$/.test(text) ? " " : ", ") + better[0] : better[0];
+    if (scenes.length) $("scenes").value = better.slice(1).join("\n");
+    $("refineUndo").hidden = false;
+    $("refineInfo").textContent = scenes.length ? "Vorschläge stehen in beiden Feldern. Lies sie kurz durch, du kannst sie ändern." : "Vorschlag steht im Feld. Lies ihn kurz durch, du kannst ihn ändern.";
+  } catch (err) {
+    $("refineInfo").textContent = err.message;
+  } finally {
+    clearInterval(timer);
+    $("refine").disabled = $("go").disabled = $("scene").readOnly = $("scenes").readOnly = $("sceneLists").disabled = false;
+    $("refineCancel").hidden = true;
+    // Makes room in the graphics memory for the image model
+    fetch("/free", { method: "POST", headers: { "Content-Type": "application/json" }, body: '{"unload_models":true}' }).catch(() => {});
+  }
+};
+$("refineUndo").onclick = () => { [$("scene").value, $("scenes").value] = unrefined; showCount(); clearRefined(); $("scene").focus(); };
+function clearRefined() {
+  $("refineUndo").hidden = true;
+  if (!$("refine").disabled) $("refineInfo").textContent = "";
+}
+// Scene lists by name, kept by ComfyUI in user/default/scene-lists.json
+const LIST_FILE = "/userdata/scene-lists.json";
+let lists = {}, shownList = "";
+// A list is the text of its scenes, or { scenes, base } if the base prompt belongs to it
+const sameList = (a, b) => JSON.stringify(a) === JSON.stringify(b), scenesOf = list => list.scenes ?? list;
+async function loadLists() {
+  const r = await fetch(LIST_FILE, { cache: "no-store" });
+  // Any other failure must not look like "no lists yet", or saving would wipe them
+  if (!r.ok && r.status !== 404) throw new Error();
+  lists = r.ok ? await r.json() : {};
+}
+function chooseList(name) {
+  $("sceneLists").replaceChildren(new Option("Gespeicherte Szenenlisten", ""), ...Object.keys(lists).sort((a, b) => a.localeCompare(b, "de")).map(x => new Option(x, x)));
+  $("sceneLists").value = shownList = name;
+  $("listDelete").hidden = !name;
+  $("listInfo").textContent = "";
+}
+// Based on the saved file, so a second window loses nothing
+async function changeLists(change, name, done) {
+  try {
+    await loadLists();
+    const next = change({ ...lists });
+    const r = await fetch(LIST_FILE + "?overwrite=true", { method: "POST", body: JSON.stringify(next) });
+    if (!r.ok) throw new Error();
+    lists = next;
+    chooseList(name);
+    $("listInfo").textContent = done;
+  } catch { $("listInfo").textContent = "Die Szenenlisten konnten nicht gespeichert werden. Läuft das Programm noch?"; }
+}
+$("sceneLists").onchange = () => {
+  const name = $("sceneLists").value, list = lists[name], saved = Object.values(lists), now = sceneList().join("\n"), base = $("scene").value.trim();
+  if (name && (now && !saved.some(x => scenesOf(x) === now) || list.base && base && !saved.some(x => x.base === base))
+    && !confirm("Der Text in den Feldern ist nicht gespeichert. Trotzdem ersetzen?")) return chooseList(shownList);
+  chooseList(name);
+  if (!name) return;
+  $("scenes").value = scenesOf(list);
+  if (list.base) $("scene").value = list.base;
+  $("withBase").checked = !!list.base; // so saving it again keeps the base prompt
+  showCount();
+  clearRefined(); // its undo belongs to the replaced text
+};
+$("listSave").onclick = async () => {
+  $("listInfo").textContent = "";
+  const text = sceneList().join("\n");
+  if (!text) { $("listInfo").textContent = "Schreib zuerst mindestens eine Szene in das Feld."; return; }
+  const base = $("scene").value.trim(), list = $("withBase").checked ? { scenes: text, base } : text;
+  if (list.scenes && !base) { $("listInfo").textContent = "Das Feld ganz oben ist noch leer. Schreib etwas hinein oder nimm den Haken weg."; return; }
+  let name = prompt("Name der Szenenliste:", shownList)?.trim().replace(/\s+/g, " ");
+  if (!name) return;
+  await loadLists().catch(() => {}); // changeLists reports it
+  // "urlaub" and "Urlaub" are the same list
+  name = Object.keys(lists).find(x => x.toLowerCase() === name.toLowerCase()) ?? name;
+  if (Object.hasOwn(lists, name) && !sameList(lists[name], list) && !confirm(`„${name}“ gibt es schon. ${lists[name].base && !list.base ? "Sie wird ohne Basisprompt gespeichert, der bisherige geht verloren. " : ""}Überschreiben?`)) return;
+  await changeLists(all => ({ ...all, [name]: list }), name, list.base ? "Mit Basisprompt gespeichert." : "Gespeichert.");
+};
+$("listDelete").onclick = async () => {
+  const name = shownList;
+  if (!confirm(`Szenenliste „${name}“ löschen? Der Text in den Feldern bleibt stehen.`)) return;
+  await changeLists(all => { delete all[name]; return all; }, "", "Gelöscht.");
+};
+loadLists().then(() => chooseList(shownList)).catch(() => {}); // saving reports it, everything else works without lists
+// Tells before the start how many pictures there will be
+function showCount() {
+  const total = Math.max(1, sceneList().length) * Number($("count").value) * Math.max(1, strengthList.length), verb = working ? "einreihen" : "erstellen";
+  $("go").textContent = total > 1 ? `${total} Bilder ${verb}` : `Bild ${verb}`;
+}
+$("scenes").oninput = $("count").onchange = showCount;
+addEventListener("pageshow", showCount); // the browser may have restored the fields
+// The hints belong to the pasted text; importPrompt runs after this and shows new ones
+$("scene").oninput = () => { $("notes").hidden = true; };
+$("seed").oninput = () => { $("keep").checked = $("seed").value !== ""; };
+$("size").onchange = $("format").onchange = () => { $("width").value = $("height").value = ""; };
+// A closed <details> would hide the browser's message about an invalid field
+$("exact").addEventListener("invalid", () => { $("exact").open = true; }, true);
+
+// Disabled while hidden, so an empty field cannot silently block the form
+const rebalanced = () => $("mode").value === "rebalance" && !locked && familyOf($("model").value) === "krea2";
+const showBalance = () => { $("balance").hidden = $("balance").disabled = !rebalanced(); };
+const modeChanged = () => {
+  showBalance();
+  $("sampler").value = rebalanced() ? "er_sde" : FAMILIES[familyOf($("model").value)].sampler;
+};
+$("mode").onchange = modeChanged;
+addEventListener("pageshow", showFamily);
+let lorasReady = listLoras();
+
+// While the photo is still being checked, the chosen model stays
+const showLock = checked => {
+  const photo = $("photo").files.length > 0;
+  $("modebox").hidden = $("loras").disabled = locked;
+  for (const o of $("model").options) o.disabled = photo && TEXT_MODELS.includes(familyOf(o.value)) || locked && !MODELS[o.value];
+  const blocked = checked && $("model").selectedOptions[0].disabled;
+  if (blocked) $("model").selectedIndex = 0;
+  $("modelInfo").hidden = !blocked;
+  $("modelInfo").textContent = "Das gewählte Modell geht mit diesem Foto nicht, deshalb steht jetzt Krea 2 da.";
+  if (blocked) modelChanged();
+  else { showFamily(); modeChanged(); }
+};
+
+$("photo").onchange = async () => {
+  const file = $("photo").files[0];
+  URL.revokeObjectURL($("preview").src);
+  $("preview").hidden = !file;
+  $("formatbox").hidden = $("dims").hidden = $("dims").disabled = locked = !!file; // a photo brings its own shape
+  $("origin").hidden = true;
+  showLock();
+  if (!file) return;
+  $("preview").src = URL.createObjectURL(file);
+  const invented = await madeFromText(file);
+  if (file !== $("photo").files[0]) return;
+  locked = !invented;
+  showLock(true);
+  $("origin").textContent = invented ? "Dieses Bild wurde hier nur aus Text gemacht. LoRAs, Rebalance und alle Krea- und FLUX-Modelle sind frei."
+    : "LoRAs, Rebalance und umgebaute Modelle sind bei diesem Bild gesperrt, weil die Person echt sein könnte.";
+  $("origin").hidden = false;
+};
+
+// Clears everything and reads the LoRA folder again, so no page reload is needed
+$("clear").onclick = () => {
+  $("form").reset();
+  chooseList("");
+  showCount();
+  clearRefined();
+  loadPreset();
+  $("photo").onchange();
+  modelChanged();
+  $("exact").open = false;
+  $("notes").hidden = true;
+  if (!working) {
+    $("link").hidden = $("variants").hidden = $("translated").hidden = true;
+    $("status").textContent = "";
+  }
+  $("bigForm").reset();
+  if (!$("bigGo").disabled) {
+    $("bigLink").hidden = true;
+    $("bigStatus").textContent = "";
+  }
+  document.querySelectorAll(".lora").forEach(row => row.remove());
+  filterTags.clear();
+  modelFilterTags.clear();
+  lorasReady = listLoras();
+  $("scene").focus();
+};
+
+// The settings a picture was made with, or null if its graph does not tell
+function settingsOf(g) {
+  const nodes = Object.values(g ?? {}), find = type => nodes.find(x => x.class_type === type)?.inputs;
+  const sample = find("KSampler");
+  if (!sample) return null;
+  // Rebalance and photo nodes sit between the sampler and the text
+  let text = g[sample.positive[0]]?.inputs;
+  while (text?.conditioning) text = g[text.conditioning[0]]?.inputs;
+  return {
+    sample, prompt: text?.text ?? text?.prompt,
+    negative: sample.cfg === 1 ? "" : text?.negative_prompt ?? g[sample.negative[0]]?.inputs.text, // cfg 1 ignores it
+    model: find("UNETLoader")?.unet_name ?? find("CheckpointLoaderSimple")?.ckpt_name ?? "",
+    loras: nodes.filter(x => x.inputs.lora_name).map(x => ({ name: x.inputs.lora_name, strength: x.inputs.strength_model })),
+    balance: find("ConditioningKrea2Rebalance"), photo: !!find("LoadImage"), part: !!find("SetLatentNoiseMask"), strong: find("Krea2EditModelPatch")?.ref_boost === 3,
+    size: g[sample.latent_image[0]]?.inputs,
+  };
+}
+const plainName = name => name.replace(/\.safetensors$/i, "");
+
+// Usage of the whole computer, only read while the page is visible
+async function showLoad() {
+  if (!document.hidden) {
+    try {
+      const x = await api("/einfache-seite/load"), gb = bytes => (bytes / 2 ** 30).toLocaleString("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+      const rows = [["CPU", x.cpu], ["GPU", x.gpu], ["RAM", x.ram], ["VRAM", x.vram]].filter(([, value]) => value !== undefined);
+      $("load").replaceChildren(...rows.map(([name, value]) => {
+        const label = document.createElement("span"), meter = document.createElement("meter"), memory = Array.isArray(value);
+        meter.max = memory ? value[1] : 100;
+        meter.value = memory ? value[0] : value;
+        label.append(`${name} ${memory ? `${gb(value[0])} von ${gb(value[1])} GB` : Math.round(value) + " %"}`, meter);
+        meter.ariaLabel = name;
+        return label;
+      }));
+      $("load").hidden = false;
+    } catch { $("load").hidden = true; } // missing until the program has been restarted after this update
+  }
+  setTimeout(showLoad, 3000);
+}
+showLoad();
+
+// Locked while this page makes a picture or a text
+const lockFree = new MutationObserver(() => {
+  $("free").disabled = $("refine").disabled || $("bigGo").disabled;
+  if ($("free").disabled) $("freeInfo").textContent = "";
+});
+for (const id of ["refine", "bigGo"]) lockFree.observe($(id), { attributeFilter: ["disabled"] });
+$("free").onclick = async () => {
+  try {
+    const queue = await api("/queue"); // another window may be at work
+    if (queue.queue_running.length || queue.queue_pending.length) {
+      $("freeInfo").textContent = "Gerade läuft noch ein Auftrag. Versuche es danach noch einmal.";
+      return;
+    }
+    const answer = await fetch("/free", { method: "POST", headers: { "Content-Type": "application/json" }, body: '{"unload_models":true,"free_memory":true}' });
+    if (!answer.ok) throw new Error();
+    $("freeInfo").textContent = "VRAM und RAM werden geleert. Das nächste Bild braucht länger, weil das Modell neu geladen wird.";
+  } catch { $("freeInfo").textContent = "Das hat nicht geklappt. Läuft das Programm noch?"; }
+};
+
+// The picture of the output folder a graph starts from, or undefined
+const sourceOf = g => Object.values(g).find(x => x?.class_type === "LoadImage")?.inputs.image.match(/^(.+) \[output\]$/)?.[1];
+// Label and value of everything the graph tells about a picture
+function facts(g, x) {
+  if (!x) return [["Angaben", Object.values(g ?? {}).some(y => y.class_type === "ImageUpscaleWithModel") ? "Vergrößertes Bild, der Prompt steht nur im Original." : "In dieser Datei stehen keine Angaben."]];
+  return [
+    ["Prompt", x.prompt], ["Nicht zu sehen", x.negative], ["Modell", modelNames.all[x.model] ? `${shownModel(x.model)} (Datei ${plainName(x.model)})` : plainName(x.model)],
+    ["LoRAs", x.loras.map(l => `${shownName(l.name)} (Stärke ${l.strength}${loraNames.all[l.name] ? `, Datei ${plainName(l.name)}` : ""})`).join("\n") || "keine"],
+    ["Rebalance", x.balance && `${x.balance.per_layer_weights}, Gesamtregler ${x.balance.multiplier}`],
+    ["Vorlage", x.part ? `ein Bereich geändert in ${sourceOf(g)}` : x.photo && "aus einem Foto oder Bild"],
+    ["Seed", x.sample.seed], ["Schritte", x.sample.steps], ["CFG", x.sample.cfg], ["Sampler", `${x.sample.sampler_name}, ${x.sample.scheduler}`],
+  ].filter(([, value]) => value);
+}
+
+// Puts the settings of a picture into the form; what a selected real photo locks stays locked
+async function reuse(x) {
+  await Promise.all([lorasReady, samplersReady]);
+  const notes = [], hasPhoto = $("photo").files.length > 0;
+  $("scene").value = x.prompt ?? "";
+  $("scenes").value = ""; // the prompt of the picture already contains its scene
+  chooseList("");
+  $("english").checked = false; // and is used exactly as it is
+  showCount();
+  clearRefined();
+  // The model decides which LoRAs and fields exist, so it comes first
+  const known = [...$("model").options].find(o => o.value === x.model);
+  if (known && !known.disabled) $("model").value = x.model;
+  else notes.push(`Modell „${shownModel(x.model)}“ ist ${known ? "bei diesem Foto gesperrt" : "nicht mehr installiert"}, es bleibt bei der Auswahl unten. Das Bild kann abweichen.`);
+  $("mode").value = x.balance ? "rebalance" : "normal";
+  modelChanged();
+  if (x.balance) {
+    weights().forEach((el, i) => { el.value = x.balance.per_layer_weights.split(",")[i]; });
+    $("multiplier").value = x.balance.multiplier;
+    if (!rebalanced()) notes.push("Rebalance geht mit diesem Foto oder Modell nicht und wurde weggelassen.");
+  }
+  $("like").value = x.strong ? "strong" : "normal";
+
+  const usesCfg = FAMILIES[familyOf($("model").value)].cfg, rows = loraRows();
+  $("negative").value = usesCfg ? x.negative ?? "" : "";
+  if (usesCfg && known && !known.disabled) $("cfg").value = x.sample.cfg;
+  rows.forEach(row => setLora(row, false));
+  // Identity Edit is added automatically with a photo
+  const wanted = x.loras.filter(l => !/identity_edit/i.test(l.name));
+  for (const { name, strength } of locked ? [] : wanted) {
+    const row = rows.find(y => y.dataset.name === name);
+    if (row && fits(row)) setLora(row, true, strength);
+    else notes.push(`LoRA „${shownName(name)}“ ${row ? "passt nicht zum gewählten Modell" : "ist nicht mehr installiert"} und wurde weggelassen.`);
+  }
+  if (locked && wanted.length) notes.push("LoRAs sind bei diesem Foto gesperrt.");
+
+  $("seed").value = x.sample.seed;
+  $("keep").checked = true;
+  $("steps").value = x.sample.steps;
+  for (const [id, value] of [["sampler", x.sample.sampler_name], ["scheduler", x.sample.scheduler]])
+    if (has(id, value)) $(id).value = value;
+    else notes.push(`${id === "sampler" ? "Rechenverfahren" : "Scheduler"} „${value}“ kenne ich nicht, es bleibt bei ${$(id).value}.`);
+  $("format").value = "";
+  $("width").value = x.size?.width ?? "";
+  $("height").value = x.size?.height ?? "";
+  if (x.part) notes.push("Bei diesem Bild wurde nur ein Bereich geändert. Hier entsteht ein ganzes Bild, es wird also anders aussehen.");
+  else if (x.photo) notes.push("Dieses Bild entstand aus einem Foto oder Bild. " + (hasPhoto ? "Prüfe, ob oben dasselbe ausgewählt ist." : "Wähle es oben noch einmal aus, sonst entsteht ein Bild nur aus Text."));
+  else if (hasPhoto) notes.push("Oben ist noch ein Foto ausgewählt, dieses Bild entstand aber nur aus Text.");
+  $("exact").open = true;
+  showNotes("Einstellungen aus dem Bild übernommen. Für eine neue Variante den Haken bei „Startwert behalten“ entfernen.", ...notes);
+}
+
+let pictures = [], current = 0, shownSettings = null;
+const pictureUrl = name => "/view?" + new URLSearchParams({ filename: name, type: "output" });
+async function showPicture(i) {
+  const name = pictures[current = i], url = pictureUrl(name);
+  showSteps();
+  $("shown").src = $("bigView").href = url;
+  $("shown").alt = name;
+  $("facts").replaceChildren();
+  $("reuseBox").hidden = $("viewerInfo").hidden = true;
+  showStar();
+  if (!$("viewer").open) $("viewer").showModal();
+  let rows, settings = null;
+  try {
+    const r = await fetch(url);
+    if (!r.ok) throw new Error();
+    const g = await storedGraph(await r.blob());
+    settings = settingsOf(g);
+    rows = facts(g, settings);
+  } catch { rows = [["Angaben", "Das Bild konnte nicht gelesen werden."]]; }
+  await $("shown").decode().catch(() => {});
+  // Someone may have moved on to the next picture meanwhile
+  if (name !== pictures[current]) return;
+  shownSettings = settings;
+  $("reuseBox").hidden = !settings;
+  rows.push(["Größe", `${$("shown").naturalWidth} × ${$("shown").naturalHeight}`], ["Datei", name]);
+  $("facts").replaceChildren(...rows.flatMap(row => row.map((x, k) => Object.assign(document.createElement(k ? "dd" : "dt"), { textContent: x }))));
+}
+// The next picture in this direction that the filter lets through, or -1
+function neighbour(i, step) {
+  for (i += step; i >= 0 && i < pictures.length; i += step) if (passes(pictures[i])) return i;
+  return -1;
+}
+function showSteps() {
+  $("newer").disabled = neighbour(current, -1) < 0;
+  $("older").disabled = neighbour(current, 1) < 0;
+}
+$("newer").onclick = () => showPicture(neighbour(current, -1));
+$("older").onclick = () => showPicture(neighbour(current, 1));
+$("delete").onclick = () => removePictures([pictures[current]]);
+
+const ticked = () => [...$("thumbs").querySelectorAll(":checked")];
+function showSelection() {
+  const count = ticked().length;
+  $("selection").hidden = !count;
+  $("selected").textContent = `${count} ausgewählt`;
+}
+$("deleteSelected").onclick = () => removePictures(ticked().map(x => x.closest("div").dataset.name));
+$("unselect").onclick = () => { for (const x of ticked()) x.checked = false; showSelection(); };
+
+// Opens the share window of Windows
+async function sendPictures(names) {
+  const info = $($("viewer").open ? "viewerInfo" : "deleteInfo");
+  info.hidden = true;
+  try {
+    // Chrome refuses more than 10 files or 50 MB
+    if (names.length > 10) throw new Error("Es gehen höchstens 10 Bilder auf einmal.");
+    const files = await Promise.all(names.map(async name => {
+      const r = await fetch(pictureUrl(name));
+      if (!r.ok) throw new Error(`„${name}“ konnte nicht gelesen werden.`);
+      const blob = await r.blob();
+      return new File([blob], name, { type: blob.type });
+    }));
+    if (files.reduce((sum, x) => sum + x.size, 0) > 50 * 2 ** 20) throw new Error("Die Bilder sind zusammen größer als 50 MB. Wähle weniger aus.");
+    if (!navigator.canShare?.({ files })) throw new Error("Dieser Browser kann keine Bilder senden. In Chrome oder Edge geht es.");
+    await navigator.share({ files });
+  } catch (err) {
+    if (err.name === "AbortError") return; // closed without sending
+    info.textContent = "Nicht gesendet. " + (err.name === "InvalidStateError" ? "Das Senden-Fenster ist noch offen." : err.name === "Error" ? err.message : "Das Senden-Fenster ließ sich nicht öffnen. Versuche es noch einmal.");
+    info.hidden = false;
+  }
+}
+$("send").onclick = () => sendPictures([pictures[current]]);
+$("sendSelected").onclick = () => sendPictures(ticked().map(x => x.closest("div").dataset.name));
+
+// Into the recycle bin, so a mistake can be undone there
+async function removePictures(names) {
+  if (!confirm(`${names.length === 1 ? `„${names[0]}“` : `${names.length} Bilder`} in den Papierkorb verschieben?`)) return;
+  const info = $($("viewer").open ? "viewerInfo" : "deleteInfo");
+  let failed = 0, reason = "";
+  info.hidden = true;
+  $("delete").disabled = $("deleteSelected").disabled = true;
+  for (const [i, name] of names.entries()) {
+    if (names.length > 1) $("selected").textContent = `Lösche ${i + 1} von ${names.length} …`;
+    let status = 0;
+    try { status = (await fetch("/einfache-seite/delete", { method: "POST", body: JSON.stringify({ name }) })).status; } catch { /* reported below */ }
+    if (status === 200) { dropPicture(name); continue; }
+    failed++;
+    // 405 comes from a program that was started before this page could delete
+    reason = status === 405 ? "„Kopfkino“ muss einmal neu gestartet werden: das dunkle Textfenster schließen, dann das Desktop-Symbol starten."
+      : status === 404 ? "Die Datei ist nicht mehr im Ordner." : status ? "Windows hat die Datei nicht freigegeben." : "Läuft das Programm noch?";
+  }
+  $("delete").disabled = $("deleteSelected").disabled = false;
+  showSelection();
+  if (failed) info.textContent = (names.length === 1 ? "Nicht gelöscht. " : `${failed} von ${names.length} Bildern nicht gelöscht. `) + reason;
+  info.hidden = !failed;
+}
+
+// Takes a deleted picture out of the page; the large view moves on to the next one
+function dropPicture(name) {
+  const at = pictures.indexOf(name), shown = pictures[current];
+  if (at < 0) return;
+  pictures.splice(at, 1);
+  deleted.add(name); // a list requested before the deletion may still contain it
+  [...$("thumbs").children].find(x => x.dataset.name === name)?.remove();
+  countPictures();
+  if (!$("viewer").open) current = 0;
+  else if (shown !== name) current = pictures.indexOf(shown);
+  else {
+    const older = neighbour(at - 1, 1), next = older < 0 ? neighbour(at, -1) : older;
+    if (next < 0) $("viewer").close();
+    else showPicture(next);
+  }
+}
+$("close").onclick = () => $("viewer").close();
+
+// Favourites by file name; one change after the other, each based on the saved file
+const favourites = loraStore("favorites.json"), isStar = name => Object.hasOwn(favourites.all, name);
+const showStar = () => { $("star").ariaPressed = String(isStar(pictures[current])); };
+let starQueue = Promise.resolve();
+function toggleStar(name) {
+  const info = $($("viewer").open ? "viewerInfo" : "deleteInfo"), on = !isStar(name);
+  return starQueue = starQueue.then(async () => {
+    try {
+      await favourites.save(name, on);
+      info.hidden = true;
+    } catch {
+      info.textContent = "Der Favorit konnte nicht gespeichert werden. Läuft das Programm noch?";
+      info.hidden = false;
+    }
+    showStars();
+  });
+}
+function showStars() {
+  for (const box of $("thumbs").children) box.querySelector(".star").ariaPressed = String(isStar(box.dataset.name));
+  if ($("viewer").open) showStar();
+  filterPictures();
+}
+$("star").onclick = () => toggleStar(pictures[current]);
+
+// Only pictures proven to be made from text, also after earlier changes of a part: nobody real can be altered here
+const PART = new Set([...TEXT_ONLY, "LoadImage", "LoadImageMask", "VAEEncode", "SetLatentNoiseMask", "DifferentialDiffusion", "ImageCompositeMasked"]);
+async function inventedPicture(name, depth = 0) {
+  const r = await fetch(pictureUrl(name), { headers: { Range: "bytes=0-262143" }, cache: "no-store" });
+  if (!r.ok) return false;
+  const g = await storedGraph(await r.blob()) ?? {}, types = Object.values(g).map(x => x?.class_type);
+  if (!types.includes("KSampler") || !types.every(x => PART.has(x))) return false;
+  if (types.every(x => TEXT_ONLY.has(x))) return true;
+  const source = sourceOf(g);
+  return !!source && types.filter(x => x === "LoadImage").length === 1 && depth < 50 && inventedPicture(source, depth + 1);
+}
+let painted = "", paintedSettings = null, strokes = [];
+$("repaint").onclick = async () => {
+  const name = pictures[current], x = shownSettings, info = $("viewerInfo");
+  const allowed = await inventedPicture(name).catch(() => false), known = [...$("model").options].some(o => o.value === x.model);
+  if (name !== pictures[current] || !$("viewer").open) return;
+  info.hidden = allowed && known;
+  info.textContent = known ? "Das geht nur bei Bildern, die hier ganz aus Text entstanden sind. Bei geänderten Bildern muss auch das Original noch in „Meine Bilder“ liegen."
+    : `Das Modell „${shownModel(x.model)}“ ist nicht mehr installiert.`;
+  if (!info.hidden) return;
+  if (painted !== name) {
+    strokes = [];
+    $("paintText").value = x.prompt ?? "";
+  }
+  [painted, paintedSettings] = [name, x];
+  $("paintImage").src = $("shown").src;
+  await $("paintImage").decode().catch(() => {});
+  $("paint").width = $("paintImage").naturalWidth;
+  $("paint").height = $("paintImage").naturalHeight;
+  const missing = x.loras.filter(l => !loraRows().some(row => row.dataset.name === l.name));
+  $("painterInfo").textContent = `Modell, LoRAs und Werte kommen vom Bild.${missing.length ? ` Nicht mehr installiert und weggelassen: ${missing.map(l => shownName(l.name)).join(", ")}.` : ""}`;
+  $("viewer").close();
+  redraw();
+  $("painter").showModal();
+};
+function drawStrokes(canvas, color) {
+  const c = canvas.getContext("2d");
+  c.clearRect(0, 0, canvas.width, canvas.height);
+  c.strokeStyle = color;
+  c.lineCap = c.lineJoin = "round";
+  for (const { size, points } of strokes) {
+    c.lineWidth = size;
+    c.beginPath();
+    c.moveTo(...points[0]);
+    for (const point of points) c.lineTo(...point); // the first one again, so a single click makes a dot
+    c.stroke();
+  }
+}
+const redraw = () => drawStrokes($("paint"), getComputedStyle(document.documentElement).getPropertyValue("--accent"));
+$("paint").onpointerdown = e => {
+  if (e.button) return;
+  const canvas = $("paint"), at = e => { const box = canvas.getBoundingClientRect(); return [(e.clientX - box.left) * canvas.width / box.width, (e.clientY - box.top) * canvas.height / box.height]; };
+  const stroke = { size: Math.max(canvas.width, canvas.height) * $("brush").value / 100, points: [at(e)] };
+  canvas.setPointerCapture(e.pointerId);
+  strokes.push(stroke);
+  redraw();
+  canvas.onpointermove = e => { stroke.points.push(at(e)); redraw(); };
+  canvas.onpointerup = canvas.onpointercancel = () => { canvas.onpointermove = null; $("painterInfo").textContent = ""; }; // not earlier: the window must not move under the brush
+};
+$("paintUndo").onclick = () => { strokes.pop(); redraw(); };
+$("paintClear").onclick = () => { strokes = []; redraw(); };
+$("paintClose").onclick = () => $("painter").close();
+
+// White where the picture may change, with a soft edge so no border shows
+async function maskFile() {
+  const { width, height } = $("paint"), white = Object.assign(document.createElement("canvas"), { width, height }), mask = Object.assign(document.createElement("canvas"), { width, height });
+  drawStrokes(white, "#fff");
+  const c = mask.getContext("2d");
+  c.fillRect(0, 0, width, height);
+  c.filter = `blur(${Math.round(Math.max(width, height) / 128)}px)`;
+  c.drawImage(white, 0, 0);
+  return new Promise(r => mask.toBlob(r, "image/png"));
+}
+function partGraph(name, maskName, denoise, whole) {
+  const g = whole, s = g.sample.inputs, vae = g.decode.inputs.vae;
+  g.photo = n("LoadImage", { image: `${name} [output]` });
+  g.mask = n("LoadImageMask", { image: maskName, channel: "red" });
+  g.source = n("VAEEncode", { pixels: ["photo", 0], vae });
+  g.latent = n("SetLatentNoiseMask", { samples: ["source", 0], mask: ["mask", 0] });
+  g.soft = n("DifferentialDiffusion", { model: s.model, strength: 1 });
+  Object.assign(s, { model: ["soft", 0], denoise });
+  // Outside the mask every pixel stays the one of the original
+  g.whole = n("ImageCompositeMasked", { destination: ["photo", 0], source: ["decode", 0], x: 0, y: 0, resize_source: false, mask: ["mask", 0] });
+  g.save.inputs.images = ["whole", 0];
+  return g;
+}
+$("paintForm").onsubmit = async e => {
+  e.preventDefault();
+  if (!strokes.length) { $("painterInfo").textContent = "Male zuerst die Stelle an, die sich ändern soll."; return; }
+  if ($("go").disabled) { $("painterInfo").textContent = "Gerade wird noch ein Prompt verfeinert. Versuche es gleich noch einmal."; return; }
+  const name = painted, x = paintedSettings, text = $("paintText").value.trim(), denoise = Number($("paintStrength").value), seed = String(Math.floor(Math.random() * 2 ** 48));
+  if (!text) { $("painterInfo").textContent = "Schreib hinein, was an der Stelle zu sehen sein soll."; return; }
+  const size = { width: $("paint").width, height: $("paint").height }, mask = await maskFile();
+  const loras = x.loras.filter(l => loraRows().some(row => row.dataset.name === l.name));
+  const balance = x.balance && { multiplier: x.balance.multiplier, per_layer_weights: x.balance.per_layer_weights };
+  $("painter").close();
+  $("view").scrollIntoView({ behavior: "smooth", block: "nearest" });
+  enqueue({
+    label: "Bereich ändern: " + text, count: 1, german: $("english").checked ? [text, x.negative ?? ""] : null,
+    async picture(i, job, texts) {
+      if (!await inventedPicture(name)) throw new Error("Das Original ist nicht mehr da oder nicht aus Text entstanden.");
+      const form = new FormData();
+      form.append("image", mask, "maske.png");
+      form.append("overwrite", "true");
+      const maskName = (await api("/upload/image", { method: "POST", body: form })).name, prompt = texts?.[0] ?? text;
+      const whole = graph(prompt, null, false, x.balance ? "rebalance" : "normal", 1, balance, loras, x.model,
+        { negative: texts?.[1] ?? x.negative ?? "", cfg: x.sample.cfg, steps: x.sample.steps, sampler: x.sample.sampler_name, scheduler: x.sample.scheduler, size, seed });
+      return { url: await run(partGraph(name, maskName, denoise, whole), job), seed, note: "Bereich geändert", english: texts ? prompt : "" };
+    },
+  });
+};
+$("reuse").onclick = async () => {
+  $("viewer").close();
+  await reuse(shownSettings);
+  $("scene").focus();
+  $("form").scrollIntoView({ behavior: "smooth" });
+};
+// On the document, because a button that gets disabled loses the focus to the page
+document.onkeydown = e => {
+  if (!$("viewer").open) return;
+  const button = { ArrowLeft: "newer", ArrowRight: "older", Delete: "delete" }[e.key];
+  if (button) $(button).click();
+};
+
+// Day, model, LoRAs and searchable text of each picture
+const details = new Map(), filtering = () => $("byModel").value || $("byLora").value || $("byFrom").value || $("byTo").value || $("byText").value.trim() || $("byStar").checked;
+function passes(name) {
+  if (!filtering()) return true;
+  const x = details.get(name), model = $("byModel").value, lora = $("byLora").value;
+  let from = $("byFrom").value, to = $("byTo").value;
+  if (from && to && from > to) [from, to] = [to, from];
+  return !!x && (!$("byStar").checked || isStar(name)) && (!from || x.day >= from) && (!to || x.day <= to) && (!model || x.model === model) && (!lora || x.loras.includes(lora)) && $("byText").value.toLowerCase().split(/\s+/).every(word => x.text.includes(word) || [...x.loras.map(shownName), shownModel(x.model ?? "")].some(y => y.toLowerCase().includes(word)));
+}
+async function readDetails() {
+  for (const name of [...pictures]) {
+    if (details.has(name)) continue;
+    try {
+      // The graph stands at the start of the file, so the picture itself is not loaded
+      const r = await fetch(pictureUrl(name), { headers: { Range: "bytes=0-262143" }, cache: "no-store" });
+      if (!r.ok) continue;
+      const g = await storedGraph(await r.blob()), x = settingsOf(g);
+      // The name holds the time of creation; other files only have the time of the last change
+      const day = name.match(/(\d{4}-\d\d-\d\d)_\d\d-\d\d-\d\d/)?.[1] ?? new Date(r.headers.get("Last-Modified")).toLocaleDateString("sv-SE");
+      details.set(name, { day, model: x?.model, loras: x?.loras.map(l => l.name) ?? [], text: [name, ...facts(g, x).flat()].join("\n").toLowerCase() });
+    } catch { /* tried again next time */ }
+  }
+  showFilterChoices();
+  filterPictures();
+}
+function showFilterChoices() {
+  const known = pictures.map(name => details.get(name)).filter(Boolean);
+  for (const [id, names] of [["byModel", known.map(x => x.model)], ["byLora", known.flatMap(x => x.loras)]]) {
+    const label = id === "byLora" ? shownName : shownModel, value = $(id).value, options = [...new Set([value, ...names])].filter(Boolean).sort((a, b) => label(a).localeCompare(label(b), "de"));
+    if (options.map(x => x + label(x)).join("\n") === [...$(id).options].slice(1).map(o => o.value + o.text).join("\n")) continue; // an open list would close
+    $(id).replaceChildren(new Option("Alle", ""), ...options.map(x => new Option(label(x), x)));
+    $(id).value = value;
+  }
+}
+function filterPictures() {
+  for (const box of $("thumbs").children) {
+    box.hidden = !passes(box.dataset.name);
+    // Nothing invisible may be deleted or sent
+    const tick = box.querySelector(":checked");
+    if (box.hidden && tick) { tick.checked = false; showSelection(); }
+  }
+  countPictures();
+  if ($("viewer").open) showSteps();
+}
+$("byModel").onchange = $("byLora").onchange = $("byFrom").onchange = $("byTo").onchange = $("byText").oninput = $("byStar").onchange = filterPictures;
+
+const countPictures = () => { $("pictureFilter").hidden = !pictures.length; $("galleryInfo").textContent = pictures.length && filtering() ? `${pictures.filter(passes).length} von ${pictures.length} Bildern passen.` : pictures.length ? `${pictures.length} Bilder, neueste zuerst. Klick auf ein Bild zeigt Prompt, Modell und LoRAs. Ist eins angehakt, wählt der Klick weitere aus.` : "Noch keine Bilder."; };
+// Newest first; each entry ends with " [output]"
+const listPictures = async () => (await api("/internal/files/output", { cache: "no-store" })).map(x => x.replace(/ \[output\]$/, "")).filter(x => /\.(png|jpe?g|webp)$/i.test(x));
+function pictureBox(name) {
+  const box = document.createElement("div"), button = document.createElement("button"), img = document.createElement("img"), bin = document.createElement("button");
+  box.dataset.name = name;
+  button.type = bin.type = "button";
+  button.className = "open";
+  // Once something is ticked, a click anywhere on a picture ticks it too
+  button.onclick = () => ticked().length ? tick.click() : showPicture(pictures.indexOf(name));
+  Object.assign(bin, { className: "delete", title: "Löschen", ariaLabel: name + " löschen", onclick: () => removePictures([name]) });
+  bin.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M5 6l1 15h12l1-15M10 11v6M14 11v6"/></svg>';
+  const star = Object.assign(document.createElement("button"), { type: "button", className: "star", title: "Favorit", ariaLabel: name + " als Favorit", ariaPressed: String(isStar(name)), onclick: () => toggleStar(name) });
+  star.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.8 5.8 6.2.9-4.5 4.4 1.1 6.3L12 17.4l-5.6 3 1.1-6.3L3 9.7l6.2-.9z"/></svg>';
+  // lazy must be set before src
+  img.loading = "lazy";
+  img.alt = name;
+  img.src = pictureUrl(name);
+  button.append(img);
+  const label = document.createElement("label"), tick = Object.assign(document.createElement("input"), { type: "checkbox", autocomplete: "off", ariaLabel: name + " auswählen", onchange: showSelection });
+  label.append(tick);
+  box.append(button, label, bin, star);
+  return box;
+}
+
+// Adds new pictures while the overview is open, also those of another window; ticks and the large view stay
+const deleted = new Set();
+let seen = new Set();
+async function addNewPictures() {
+  if (document.hidden || !$("gallery").open) return;
+  const before = pictures, found = await listPictures();
+  // Only what was there last time too: a file seen for the first time may still be being written
+  const fresh = found.filter(x => seen.has(x) && !pictures.includes(x) && !deleted.has(x));
+  seen = new Set(found);
+  if (pictures !== before || !$("gallery").open || !fresh.length) return;
+  pictures.unshift(...fresh);
+  $("thumbs").prepend(...fresh.map(pictureBox));
+  if ($("viewer").open) current += fresh.length;
+  filterPictures();
+  await readDetails();
+}
+setInterval(() => addNewPictures().catch(() => {}), 3000); // while the program is stopped it simply tries again
+
+// Reads the folder each time it is opened, so new pictures appear
+$("gallery").ontoggle = async () => {
+  localStorage.galleryOpen = $("gallery").open ? "1" : "";
+  $("thumbs").replaceChildren();
+  $("deleteInfo").hidden = true;
+  showSelection();
+  if (!$("gallery").open) return;
+  $("galleryInfo").textContent = "Wird geladen …";
+  try {
+    await favourites.load().catch(() => {}); // saving reports it
+    pictures = await listPictures();
+    countPictures();
+    $("thumbs").replaceChildren(...pictures.map(pictureBox));
+    await readDetails();
+  } catch (err) { $("galleryInfo").textContent = err.message; }
+};
+// Still open after a reload, which also reads the folder again
+$("gallery").open = !!localStorage.galleryOpen;
+
+$("bigForm").onsubmit = async e => {
+  e.preventDefault();
+  $("bigGo").disabled = true;
+  $("bigLink").hidden = true;
+  $("bigStatus").textContent = "Bild wird vergrößert …";
+  const job = {};
+  $("bigCancel").hidden = $("bigCancel").disabled = false;
+  $("bigCancel").onclick = () => { $("bigCancel").disabled = true; cancel(job); };
+  try {
+    $("bigResult").src = $("bigLink").href = await run(bigger(await upload($("bigPhoto").files[0]), Number($("factor").value)), job);
+    $("bigLink").hidden = false;
+    $("bigStatus").textContent = "Fertig. Klick auf das Bild für die volle Größe.";
+    notify("Das vergrößerte Bild ist fertig.");
+  } catch (err) {
+    $("bigStatus").textContent = err.message;
+  } finally {
+    $("bigGo").disabled = false;
+    $("bigCancel").hidden = true;
+  }
+};
+
+$("form").onsubmit = async e => {
+  e.preventDefault();
+  if (await importPrompt()) {
+    $("status").textContent = "Einstellungen übernommen. Schau kurz drüber und klick dann noch einmal.";
+    return;
+  }
+  if (!$("keep").checked || !$("seed").value) $("seed").value = Math.floor(Math.random() * 2 ** 48);
+  // Read once: the form can be edited while the pictures are made
+  const each = Number($("count").value), first = BigInt($("seed").value);
+  let base = $("scene").value.trim(), scenes = sceneList();
+  const english = $("english").checked, ownScenes = scenes, count = Math.max(1, scenes.length) * each, photo = $("photo").files[0];
+  const settings = [$("like").value === "strong", $("mode").value, Number($("size").value),
+    { multiplier: Number($("multiplier").value), per_layer_weights: weights().map(i => i.value).join(",") }, chosenLoras(), $("model").value];
+  const exact = { negative: $("negative").value.trim(), cfg: Number($("cfg").value), steps: Number($("steps").value), sampler: $("sampler").value, scheduler: $("scheduler").value,
+    size: $("width").value && $("height").value ? { width: Number($("width").value), height: Number($("height").value) }
+      : $("format").value ? fit(...$("format").value.split(":").map(Number), Number($("size").value)) : null };
+  const strengths = strengthList, compared = $("compare").value, k = strengths.length || 1;
+  enqueue({
+    label: ownScenes.length ? `${base} (${ownScenes.length} Szenen)` : base, count: count * k, german: english ? [base, FAMILIES[familyOf(settings[5])].cfg ? exact.negative : "", ...scenes] : null,
+    async picture(i, job, texts) {
+      if (texts) [base, exact.negative, ...scenes] = texts;
+      // Every scene starts from the same seeds, so the pictures stay alike; so do the strengths of one variant
+      const at = Math.floor(i / k), seed = String(BigInt.asUintN(64, first + BigInt(at % each))), scene = scenes[Math.floor(at / each)] ?? "", text = withScene(base, scene), chosen = [...settings];
+      if (strengths.length) chosen[4] = settings[4].map(x => x.name === compared ? { ...x, strength: strengths[i % k] } : x);
+      const note = [strengths.length && `${shownName(compared)} ${strengths[i % k].toLocaleString("de-DE")}`, ownScenes[Math.floor(at / each)]].filter(Boolean).join(" · ");
+      return { url: await create(photo, text, ...chosen, { ...exact, seed }, job), seed, note, english: texts ? text : "" };
+    },
+  });
+};
+
+// Orders of this page, one after the other: several at once would not fit into the graphics memory
+const waiting = [];
+function enqueue(order) {
+  waiting.push(order);
+  showWaiting();
+  if (!working) work();
+}
+function showWaiting() {
+  $("waiting").hidden = !waiting.length;
+  $("waiting").replaceChildren(...waiting.map(order => {
+    const row = document.createElement("li"), text = document.createElement("span"), remove = document.createElement("button");
+    text.textContent = text.title = `Wartet: ${order.count > 1 ? `${order.count} Bilder, ` : ""}${order.label}`;
+    Object.assign(remove, { type: "button", textContent: "Entfernen", ariaLabel: "Wartenden Auftrag entfernen: " + order.label, onclick: () => { waiting.splice(waiting.indexOf(order), 1); showWaiting(); } });
+    row.append(text, remove);
+    return row;
+  }));
+}
+// Waiting orders exist only in this page
+addEventListener("beforeunload", e => { if (waiting.length) e.preventDefault(); });
+
+async function work() {
+  working = $("refine").disabled = true;
+  $("variants").replaceChildren();
+  $("link").hidden = $("translated").hidden = true;
+  picked = false;
+  showCount();
+  const problems = [];
+  let made = 0, planned = 0, last = "";
+  while (waiting.length) {
+    const order = waiting.shift();
+    showWaiting();
+    const { done, error } = await makePictures(order);
+    made += done;
+    planned += order.count;
+    last = (error && done ? `${done} von ${order.count} Bildern fertig. ` : "") + (error?.message ?? "");
+    if (error && !error.cancelled) problems.push(last);
+    if (error?.offline) break; // the rest stays in the list
+  }
+  working = $("refine").disabled = false;
+  showCount();
+  $("status").textContent = problems.length ? [...new Set(problems)].join(" ") + (waiting.length ? " Wartende Aufträge laufen weiter, wenn du wieder auf „Bild erstellen“ klickst." : "")
+    : last || `${planned > 1 ? `Fertig, ${made} von ${planned} Bildern.` : "Fertig."} Klick auf das Bild für die volle Größe.`;
+  notify(problems.length ? "Es gab ein Problem. Schau bitte in Kopfkino nach." : made ? `${made > 1 ? `${made} Bilder sind` : "Das Bild ist"} fertig.` : "");
+}
+
+async function makePictures({ count, german, picture }) {
+  const start = Date.now(), texts = german?.filter(Boolean).length ?? 0;
+  let done = 0, translated = 0, job = {}, english = null, error = null;
+  const tick = () => { $("status").textContent = `${translated < texts ? `Text ${translated + 1} von ${texts} wird übersetzt, danach entsteht das Bild` : `${count > 1 ? `Bild ${done + 1} von ${count}` : "Bild"} wird erstellt, das dauert ein paar Minuten`} … ${Math.round((Date.now() - start) / 1000)} s`; showProgress(job); };
+  $("variants").hidden = $("variants").children.length + count < 2;
+  $("stop").hidden = count === 1 || !!german;
+  $("running").hidden = $("cancel").disabled = $("stop").disabled = false;
+  onPreview = blob => {
+    if (picked || progress[job.id]?.node !== "sample") return;
+    URL.revokeObjectURL($("live").src);
+    $("live").src = URL.createObjectURL(blob);
+    $("live").hidden = false;
+    $("link").hidden = true;
+  };
+  tick();
+  const timer = setInterval(tick, 1000);
+  try {
+    if (german) {
+      english = [];
+      for (const text of german) {
+        job = {};
+        $("cancel").onclick = () => { $("cancel").disabled = true; cancel(job); };
+        tick();
+        english.push(await translate(text, job));
+        if (job.cancelled) throw new Error("Abgebrochen.");
+        if (text) translated++;
+      }
+      $("stop").hidden = count === 1;
+      tick();
+    }
+    while (done < count && !$("stop").disabled) {
+      job = {};
+      $("cancel").onclick = () => { $("cancel").disabled = $("stop").disabled = true; cancel(job); };
+      await addResult(await picture(done, job, english));
+      // Not while the next order is being typed
+      if (++done === 1 && !document.activeElement.matches("input, textarea, select")) $("view").scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+  } catch (err) {
+    error = Object.assign(err, { cancelled: job.cancelled });
+  } finally {
+    clearInterval(timer);
+    $("running").hidden = $("progress").hidden = $("live").hidden = true;
+    onPreview = null;
+    $("link").hidden = !$("variants").children.length; // after a stop the last finished picture is back
+  }
+  return { done, error };
+}
+
+// Only if someone wants it and is looking at something else; without the prompt, it may be seen by others
+$("notify").checked = !!localStorage.notify && window.Notification?.permission === "granted";
+$("notify").onchange = async () => {
+  const allowed = $("notify").checked && await window.Notification?.requestPermission() === "granted";
+  $("notifyInfo").textContent = $("notify").checked && !allowed ? "Der Browser erlaubt keine Meldungen. Klick links neben der Adresse auf das Symbol und erlaube „Benachrichtigungen“." : "";
+  $("notify").checked = allowed;
+  localStorage.notify = allowed ? "1" : "";
+};
+function notify(text) {
+  if (!text || !$("notify").checked || document.hasFocus()) return;
+  try { new Notification("Kopfkino", { body: text }).onclick = () => window.focus(); } catch { /* not possible here, the page shows it anyway */ }
+}
+$("stop").onclick = () => { $("stop").disabled = true; };
+
+// The newest variant is shown until one is picked by hand
+let picked = false;
+async function addResult({ url, seed, note, english }) {
+  const button = document.createElement("button"), img = document.createElement("img");
+  button.type = "button";
+  button.ariaLabel = `Bild ${$("variants").children.length + 1}, Startwert ${seed}${note && `, ${note}`}`;
+  button.title = note;
+  img.alt = "";
+  img.src = url;
+  button.append(img);
+  button.onclick = () => { picked = true; return showResult(button, url, seed, note, english); };
+  $("variants").append(button);
+  if (!picked) await showResult(button, url, seed, note, english);
+}
+async function showResult(button, url, seed, note, english) {
+  for (const x of $("variants").children) x.ariaPressed = String(x === button);
+  $("result").src = $("link").href = url;
+  await $("result").decode().catch(() => {});
+  if (button.ariaPressed !== "true") return; // another one was picked meanwhile
+  $("caption").textContent = `Startwert ${seed} · ${$("result").naturalWidth} × ${$("result").naturalHeight}${note && ` · ${note}`}`;
+  $("translated").textContent = english;
+  $("translated").hidden = !english;
+  $("live").hidden = true;
+  $("link").hidden = false;
+}
+</script>
+</body>
+</html>

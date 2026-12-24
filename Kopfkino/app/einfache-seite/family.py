@@ -1,0 +1,46 @@
+"""Tells which image model a .safetensors file (LoRA or full model) was made for."""
+import json
+import re
+
+# Structure is checked before metadata: every file has it, and it decides whether ComfyUI can use the file at all
+STRUCTURE = [
+    ("krea2", r"txt_?fusion|text_?fusion|(^|_)blocks_\d+_attn_(w[qkvo]|gate|to_gate)(_|$)"),
+    # Diffusers names: ComfyUI has no mapping for them and would silently ignore the LoRA
+    ("FLUX 3, aber in einem Format, das ComfyUI nicht liest", r"mode_blocks_(\w+_)?\d+_(attn_to|ff_linear)"),
+    ("qwen21", r"txt_in_text_norm|img_mlp_(gate_layer|gate_up|proj)(_|$)"),
+    ("SDXL", r"^conditioner_embedders_1_|^lora_te2_|(input_blocks_[78]|down_blocks_2|middle_block|mid_block)_.*transformer_blocks_9_"),
+    ("flux3", r"mode_blocks_|(^|_)single_blocks_\d+_(q_proj|k_proj|v_proj|qkv|mlp_in|mlp_out|attn_out)(_|$)"),
+    ("zimage", r"noise_refiner_|context_refiner_|(^|_)layers_\d+_(attention|feed_forward|adaLN)"),
+]
+NAMES = [("krea", "krea2"), ("flux3", "flux3"), ("zimage", "zimage"), ("sdxl|stablediffusionxl", "SDXL"), ("flux2", "FLUX 2"), ("flux1", "FLUX 1"),
+         ("minimaxh3", "MiniMax H3"), ("qwen", "Qwen-Image"), ("wan", "Wan"), ("sdv1|sd1|stablediffusionv1", "SD 1.5")]
+LORA = re.compile(r"lora|lokr|hada|dora|\.diff(_b)?$|\.alpha$")
+
+
+def detect(header):
+    """Returns (family or readable name, is_lora)."""
+    meta = header.get("__metadata__") or {}
+    keys = [k for k in header if k != "__metadata__"]
+    is_lora = any(LORA.search(k) for k in keys)
+    flat = [k.replace(".", "_") for k in keys]
+    for name, pattern in STRUCTURE:
+        if any(re.search(pattern, k) for k in flat):
+            return name, is_lora
+    said = re.sub(r"[^a-z0-9]", "", f"{meta.get('ss_base_model_version', '')} {meta.get('modelspec.architecture', '')}".lower())
+    for pattern, name in NAMES:
+        if re.search(pattern, said):
+            return name, is_lora
+    if any("double_blocks_" in k for k in flat):
+        return "FLUX 1 oder 2", is_lora
+    return "unbekannt", is_lora
+
+
+def detect_file(path):
+    try:
+        with open(path, "rb") as f:
+            size = int.from_bytes(f.read(8), "little")
+            if size > 50_000_000:
+                return "unbekannt", True
+            return detect(json.loads(f.read(size)))
+    except (OSError, ValueError, AttributeError):
+        return "unlesbar", True
