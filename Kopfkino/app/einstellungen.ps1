@@ -1,0 +1,30 @@
+﻿# Reads and writes kopfkino.ini; used by start.ps1 and the installer.
+function Get-Setting([string]$ini, [string]$name) {
+  if (-not (Test-Path -LiteralPath $ini)) { return }
+  $line = Get-Content -LiteralPath $ini -Encoding UTF8 | Where-Object { $_ -match "^\s*$name\s*=\s*\S" } | Select-Object -Last 1
+  if (-not $line) { return }
+  $path = [Environment]::ExpandEnvironmentVariables(($line -split '=', 2)[1].Trim().Trim('"')).TrimEnd('\')
+  if ($path -notmatch '^([A-Za-z]:\\.|\\\\[^\\]+\\[^\\]+)') { throw "kopfkino.ini: $name braucht einen vollständigen Ordner, zum Beispiel D:\Kopfkino\$name (nicht $path)" }
+  $path
+}
+
+# The file always exists and always shows the folders in use; own changes and comments stay
+function Set-Setting([string]$ini, [hashtable]$values) {
+  $lines = @(if ((Test-Path -LiteralPath $ini) -and (Get-Item -LiteralPath $ini).Length) { Get-Content -LiteralPath $ini -Encoding UTF8 } else {
+    '; Ordner von Kopfkino. Einfach den Pfad hinter dem = ändern, speichern und Kopfkino neu starten.'
+    ''
+    '; Hier landen die fertigen Bilder.'
+    'Bilder='
+    ''
+    '; Hier liegen die Modelle. Unterordner: checkpoints, diffusion_models, loras,'
+    '; text_encoders, upscale_models, vae und vae_approx. LoRAs gehören also in ...\loras.'
+    'Modelle='
+  })
+  foreach ($name in 'Bilder', 'Modelle') {
+    if (-not $values[$name]) { continue }
+    $entry = "$name=$($values[$name].TrimEnd('\'))"
+    $at = @(0..($lines.Count - 1) | Where-Object { $lines[$_] -match "^\s*$name\s*=" })
+    if ($at.Count) { $lines[$at[-1]] = $entry } else { $lines += $entry }
+  }
+  [IO.File]::WriteAllLines($ini, [string[]]$lines, (New-Object Text.UTF8Encoding $true)) # with BOM, so every editor shows the umlauts
+}

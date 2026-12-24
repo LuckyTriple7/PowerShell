@@ -22,7 +22,8 @@
 param([string]$Target, [string]$Modelle, [string]$Bilder, [switch]$ZImage, [switch]$SDXL, [switch]$Yes, [switch]$NoShortcut)
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue' # the progress bar of Expand-Archive slows it down
-$version = '0.2.0.0'
+$version = '0.3.0.0'
+. "$PSScriptRoot\app\einstellungen.ps1"
 
 # Fixed revisions with checksums, so everyone gets the tested files
 $comfy = @{ Name = 'ComfyUI 0.49.0'; Size = 2061674932; Hash = 'e9b0c0ca2cb171082f814489e106e377aaa20034aa3a9acb3ffd32667e95405d'
@@ -44,14 +45,6 @@ $models = @(
 $preview = @{ Size = 22642902; Hash = '04766eac0221b5390b985ae3fdcca652cbb4b1e8b82b28ea7ff89dfad1b1a93f'
   Url = 'https://raw.githubusercontent.com/madebyollin/taehv/9055eee0391548d1787938d040a161cbe396bf98/safetensors/taew2_1.safetensors' }
 
-function Get-Setting([string]$name) {
-  if (-not (Test-Path -LiteralPath $ini)) { return }
-  $line = Get-Content -LiteralPath $ini -Encoding UTF8 | Where-Object { $_ -match "^\s*$name\s*=\s*\S" } | Select-Object -Last 1
-  if (-not $line) { return }
-  $path = [Environment]::ExpandEnvironmentVariables(($line -split '=', 2)[1].Trim().Trim('"')).TrimEnd('\')
-  if ($path -notmatch '^([A-Za-z]:\\.|\\\\[^\\]+\\[^\\]+)') { throw "kopfkino.ini: $name braucht einen vollständigen Ordner, zum Beispiel D:\Kopfkino\$name (nicht $path)" }
-  $path
-}
 function Write-Step([string]$text) { Write-Host "`n$text" -ForegroundColor Cyan }
 function Get-Gb([double]$bytes) { '{0:N1} GB' -f ($bytes / 1GB) }
 function Test-Answer([string]$question) { (Read-Host "$question (j/n)") -match '^\s*(j|y)' }
@@ -95,14 +88,15 @@ function Install-Kopfkino {
   if (-not $hasComfy -and (Test-Path -LiteralPath "$Target\ComfyUI")) { throw "In $Target liegt schon ein Ordner `"ComfyUI`", aber keine vollständige portable Installation. Nimm bitte einen anderen Ordner." }
   # Unpacking replaces folders, so only an empty folder or the own interrupted attempt is allowed
   $inside = if (Test-Path -LiteralPath $Target) { @((Get-ChildItem -LiteralPath $Target -Force).Name) } else { @() }
-  if (-not $hasComfy -and $inside -and -not ($inside | Where-Object { $_ -in 'ComfyUI.7z', 'ComfyUI.7z.part', 'entpackt' })) { throw "Der Ordner $Target ist nicht leer. Nimm bitte einen neuen oder leeren Ordner." }
+  if (-not $hasComfy -and $inside -and -not ($inside | Where-Object { $_ -in 'ComfyUI.7z', 'ComfyUI.7z.part', 'entpackt', 'kopfkino.ini' })) { throw "Der Ordner $Target ist nicht leer. Nimm bitte einen neuen oder leeren Ordner." }
 
   # Paths given now go into kopfkino.ini, otherwise what is already there counts
   $ini = "$Target\kopfkino.ini"
-  $chosen = @{ Modelle = $Modelle; Bilder = $Bilder }
+  $chosen = @{ Modelle = $Modelle; Bilder = $Bilder }; $default = @{ Modelle = "$Target\ComfyUI\models"; Bilder = "$Target\Bilder" }
   foreach ($key in @($chosen.Keys)) {
-    if (-not $chosen[$key]) { $chosen[$key] = Get-Setting $key }
+    if (-not $chosen[$key]) { $chosen[$key] = Get-Setting $ini $key }
     elseif ($chosen[$key] -notmatch '^[A-Za-z]:\\.') { throw "Für -$key bitte einen vollständigen Ordner angeben, zum Beispiel D:\Kopfkino\$key." }
+    if (-not $chosen[$key]) { $chosen[$key] = $default[$key] }
   }
 
   Write-Step '1. Rechner prüfen'
@@ -122,7 +116,7 @@ function Install-Kopfkino {
     if (-not $SDXL) { $SDXL = Test-Answer '  SDXL 1.0, älter, viele LoRAs, 6,5 GB?' }
   }
   $sets = @('Krea') + @(if ($ZImage) { 'ZImage' }) + @(if ($SDXL) { 'SDXL' })
-  $root = if ($chosen.Modelle) { $chosen.Modelle.TrimEnd('\') } else { "$Target\ComfyUI\models" }
+  $root = $chosen.Modelle.TrimEnd('\')
   $todo = @($models | Where-Object { $_.Set -in $sets -and -not (Test-Path -LiteralPath "$root\$($_.Path)", "$Target\ComfyUI\models\$($_.Path)" | Where-Object { $_ }) })
   $download = [double]($todo | ForEach-Object { $_.Size } | Measure-Object -Sum).Sum
   # What each drive needs; the models may lie on another one
@@ -131,7 +125,7 @@ function Install-Kopfkino {
   if ($modelDrive) { $need[$modelDrive] += $download }
   # The archive and the unpacked program lie side by side for a moment
   if (-not $hasComfy) { $download += $comfy.Size; $need[$programDrive] += $comfy.Size + 8GB }
-  Write-Host "`n  Ordner:    $Target`n  Modelle:   $root`n  Bilder:    $(if ($chosen.Bilder) { $chosen.Bilder } else { "$Target\Bilder" })`n  Download:  $(Get-Gb $download)"
+  Write-Host "`n  Ordner:    $Target`n  Modelle:   $root`n  Bilder:    $($chosen.Bilder)`n  Download:  $(Get-Gb $download)"
   foreach ($drive in $need.Keys) {
     $free = (New-Object IO.DriveInfo $drive).AvailableFreeSpace
     Write-Host "  Platz auf ${drive} $(Get-Gb $need[$drive]) nötig, $(Get-Gb $free) frei"
@@ -140,6 +134,7 @@ function Install-Kopfkino {
   Write-Host "`n  Die Modelle haben eigene Lizenzen, Krea 2 und Identity Edit mit Einschränkungen. Links stehen in der README."
   if (-not $Yes -and -not (Test-Answer 'Lizenzen beachten und Installation starten?')) { Write-Host 'Abgebrochen, nichts wurde geändert.'; return }
   [void](New-Item -ItemType Directory -Force $Target)
+  Set-Setting $ini $chosen # now, so an interrupted installation remembers the folders
 
   Write-Step '2. ComfyUI'
   if ($hasComfy) { Write-Host '  Schon vorhanden, bleibt unverändert.' } else {
@@ -195,14 +190,7 @@ function Install-Kopfkino {
   [void](New-Item -ItemType Directory -Force "$page\web")
   Copy-Item "$PSScriptRoot\app\einfache-seite\*.py" $page -Force
   Copy-Item "$PSScriptRoot\app\einfache-seite\web\*" "$page\web" -Force
-  Copy-Item "$PSScriptRoot\app\start.ps1", "$PSScriptRoot\app\kopfkino.ico" $Target -Force
-  if (-not (Test-Path -LiteralPath $ini)) { Copy-Item "$PSScriptRoot\app\kopfkino.ini" $ini }
-  foreach ($key in 'Modelle', 'Bilder') {
-    $value = (Get-Variable $key -ValueOnly).TrimEnd('\')
-    if (-not $value) { continue }
-    $lines = @(Get-Content -LiteralPath $ini -Encoding UTF8 | Where-Object { $_ -notmatch "^\s*;?\s*$key\s*=" }) + "$key=$value"
-    [IO.File]::WriteAllLines($ini, [string[]]$lines)
-  }
+  Copy-Item "$PSScriptRoot\app\start.ps1", "$PSScriptRoot\app\einstellungen.ps1", "$PSScriptRoot\app\kopfkino.ico" $Target -Force
   if (-not $NoShortcut) {
     $link = (New-Object -ComObject WScript.Shell).CreateShortcut((Join-Path ([Environment]::GetFolderPath('Desktop')) 'Kopfkino.lnk'))
     $link.TargetPath = "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe"
@@ -213,6 +201,7 @@ function Install-Kopfkino {
   }
   Write-Host "`nFertig." -ForegroundColor Green
   Write-Host "$(if ($NoShortcut) { "Start: $Target\start.ps1" } else { 'Start über das Symbol "Kopfkino" auf dem Desktop.' }) Das erste Bild dauert länger, weil die Modelle geladen werden."
+  Write-Host "Die Ordner für Bilder und Modelle stehen in $ini und lassen sich dort ändern."
   if ($hasComfy) { Write-Host 'Lief Kopfkino gerade, dann schließe das Textfenster und starte es neu.' }
 }
 

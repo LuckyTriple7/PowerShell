@@ -1,6 +1,6 @@
 # Kopfkino
 
-Aktuelle Version: **0.2.0.0**. Änderungen stehen in [`CHANGELOG.md`](CHANGELOG.md).
+Aktuelle Version: **0.3.0.0**. Änderungen stehen in [`CHANGELOG.md`](CHANGELOG.md).
 
 Bilder mit KI auf dem eigenen Windows-Rechner erstellen, ohne Konto und ohne Cloud. Kopfkino ist eine einfache deutsche Oberfläche für [ComfyUI](https://github.com/Comfy-Org/ComfyUI). Der Installer richtet alles ein: ComfyUI, die Bildmodelle, die Seite und ein Desktop-Symbol.
 
@@ -39,22 +39,26 @@ Sollen Modelle oder Bilder woanders liegen, zum Beispiel auf einer zweiten Festp
 .\Install.cmd -Target C:\Kopfkino -Modelle D:\KI\Modelle -Bilder D:\Bilder\Kopfkino
 ```
 
-**Später:** Die Datei `kopfkino.ini` im Installationsordner mit dem Editor öffnen, das Semikolon am Zeilenanfang entfernen und den Pfad anpassen:
+**Später:** Die Datei `kopfkino.ini` im Installationsordner mit dem Editor öffnen, den Pfad hinter dem `=` ändern und speichern. Die Datei ist immer da, und beide Ordner sind schon eingetragen:
 
 ```ini
-Bilder=D:\Bilder\Kopfkino
-Modelle=D:\KI\Modelle
+; Hier landen die fertigen Bilder.
+Bilder=C:\Kopfkino\Bilder
+
+; Hier liegen die Modelle.
+Modelle=C:\Kopfkino\ComfyUI\models
 ```
 
-| Eintrag | Bedeutung | Ohne Angabe |
+| Eintrag | Bedeutung | Voreinstellung |
 |---|---|---|
 | `Bilder` | Ordner für die fertigen Bilder, wird bei Bedarf angelegt | `Bilder` im Installationsordner |
-| `Modelle` | zusätzlicher Modellordner mit den Unterordnern `checkpoints`, `diffusion_models`, `loras`, `text_encoders`, `upscale_models`, `vae` und `vae_approx` | nur `ComfyUI\models` |
+| `Modelle` | Modellordner mit den Unterordnern `checkpoints`, `diffusion_models`, `loras`, `text_encoders`, `upscale_models`, `vae` und `vae_approx` | `ComfyUI\models` im Installationsordner |
 
 - Änderungen gelten ab dem nächsten Start: das dunkle Textfenster schließen und Kopfkino neu starten.
 - Nötig sind vollständige Pfade. Leerzeichen und Umlaute sind erlaubt, Anführungszeichen nicht nötig, Angaben wie `%USERPROFILE%\Pictures\Kopfkino` gehen auch.
 - Vorhandene Dateien werden nicht verschoben. „Meine Bilder“ zeigt nur den eingestellten Ordner, ältere Bilder also bei Bedarf selbst dorthin kopieren.
 - `ComfyUI\models` wird immer mitbenutzt, Modelle dürfen auf beide Ordner verteilt sein.
+- Fehlt die Datei, legt Kopfkino sie beim nächsten Start neu an. Nach dem Verschieben des Installationsordners die Pfade anpassen.
 - Eine Aktualisierung lässt `kopfkino.ini` unverändert.
 
 ### Modelle
@@ -75,9 +79,11 @@ Kopfkino öffnet sich in einem eigenen Fenster ohne Adressleiste (Chrome oder Ed
 - **Szenen:** Eine Beschreibung oben, darunter pro Zeile eine Szene. Jede Zeile ergibt ein eigenes Bild. Szenenlisten lassen sich speichern.
 - **Prompt verfeinern und übersetzen:** Ein Sprachmodell auf dem eigenen Rechner schreibt den Text aus oder übersetzt ihn ins Englische.
 - **Foto bearbeiten:** Foto auswählen und beschreiben, was sich ändern soll.
-- **LoRAs:** Dateien nach `ComfyUI\models\loras` kopieren und auf **Zurücksetzen** klicken. Name, Tags und Link zur Quelle sind frei wählbar, verschiedene Stärken lassen sich direkt vergleichen.
+- **LoRAs:** Dateien in den Unterordner `loras` des Modellordners kopieren und auf **Zurücksetzen** klicken. Name, Tags und Link zur Quelle sind frei wählbar, verschiedene Stärken lassen sich direkt vergleichen.
 - **Bild größer machen:** Doppelte oder vierfache Größe.
 - **Meine Bilder:** Filtern nach Modell, LoRA, Datum, Text und Favoriten, senden, löschen (Papierkorb), Einstellungen übernehmen und einzelne Bereiche ändern.
+
+Oben rechts lässt sich zwischen heller und dunkler Ansicht wechseln. Ohne Auswahl gilt die Einstellung von Windows.
 
 Unter dem Bild stehen Auslastung und Temperatur. Der CPU-Wert kommt von dem Sensor, den Windows ohne Administratorrechte liefert. Er sitzt in der Nähe der CPU, im Kern ist es wärmer. Fehlt der Sensor, fehlt die Angabe.
 

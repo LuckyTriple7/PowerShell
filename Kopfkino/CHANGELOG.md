@@ -2,6 +2,12 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.3.0.0] - 2026-12-24
+### Helle und dunkle Ansicht, INI mit eingetragenen Pfaden
+- Umschalter für helle und dunkle Ansicht oben rechts. Die Auswahl bleibt gespeichert.
+- `kopfkino.ini` ist immer vorhanden und enthält die benutzten Ordner für Bilder und Modelle.
+- „Bereich ändern“: Die angemalte Stelle ist jetzt auch auf dunklen Bildern gut zu sehen. Ein einzelner Klick malt einen Punkt.
+
 ## [0.2.0.0] - 2026-12-24
 ### Eigene Ordner, Temperaturen, App-Fenster
 - `kopfkino.ini` legt eigene Ordner für Bilder und Modelle fest. Der Installer nimmt sie auch direkt an (`-Modelle`, `-Bilder`).

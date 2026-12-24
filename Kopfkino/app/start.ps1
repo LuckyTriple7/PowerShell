@@ -3,15 +3,6 @@ $Host.UI.RawUI.WindowTitle = 'Kopfkino Programm (offen lassen)'
 $url = 'http://127.0.0.1:8188/extensions/einfache-seite/index.html'
 # the version suffix avoids a stale cached page
 $open = $url + '?v=' + (Get-Item "$PSScriptRoot\ComfyUI\custom_nodes\einfache-seite\web\index.html").LastWriteTime.Ticks
-$ini = "$PSScriptRoot\kopfkino.ini"
-function Get-Setting([string]$name) {
-  if (-not (Test-Path -LiteralPath $ini)) { return }
-  $line = Get-Content -LiteralPath $ini -Encoding UTF8 | Where-Object { $_ -match "^\s*$name\s*=\s*\S" } | Select-Object -Last 1
-  if (-not $line) { return }
-  $path = [Environment]::ExpandEnvironmentVariables(($line -split '=', 2)[1].Trim().Trim('"')).TrimEnd('\')
-  if ($path -notmatch '^([A-Za-z]:\\.|\\\\[^\\]+\\[^\\]+)') { throw "kopfkino.ini: $name braucht einen vollst$([char]0xE4)ndigen Ordner, zum Beispiel D:\Kopfkino\$name (nicht $path)" }
-  $path
-}
 function Test-Page { try { (Invoke-WebRequest $url -UseBasicParsing -TimeoutSec 3).StatusCode -eq 200 } catch { $false } }
 Add-Type -Namespace KI -Name Win -MemberDefinition @"
 [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindowEx(IntPtr parent, IntPtr after, string cls, string title);
@@ -38,11 +29,17 @@ if (Test-Page) { Open-Page; exit }
 Write-Host 'Kopfkino startet, bitte etwa eine halbe Minute warten ...'
 Write-Host 'Dieses Fenster offen lassen. Schliessen beendet das Programm.' -ForegroundColor Yellow
 try {
-  $pictures = Get-Setting 'Bilder'; $models = Get-Setting 'Modelle'
-  if (-not $pictures) { $pictures = "$PSScriptRoot\Bilder" }
+  . "$PSScriptRoot\einstellungen.ps1"
+  $ini = "$PSScriptRoot\kopfkino.ini"; $ownModels = "$PSScriptRoot\ComfyUI\models"
+  $pictures = Get-Setting $ini 'Bilder'; $models = Get-Setting $ini 'Modelle'
+  if (-not $pictures -or -not $models) {
+    if (-not $pictures) { $pictures = "$PSScriptRoot\Bilder" }
+    if (-not $models) { $models = $ownModels }
+    Set-Setting $ini @{ Bilder = $pictures; Modelle = $models }
+  }
   [void](New-Item -ItemType Directory -Force $pictures -ErrorAction Stop)
   $extra = ''
-  if ($models) {
+  if ($models -ne $ownModels) {
     if (-not (Test-Path -LiteralPath $models)) { throw "Der Modellordner aus kopfkino.ini fehlt: $models" }
     # ComfyUI reads further model folders from such a file; its own folder stays in use
     $yaml = "$PSScriptRoot\modellordner.yaml"
