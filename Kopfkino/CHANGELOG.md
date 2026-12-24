@@ -2,6 +2,13 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.6.2.0] - 2026-12-24
+### Eingefügte Prompts vollständiger übernehmen
+- Sampler und andere Werte aus dem Prompt bleiben erhalten, wenn danach das Modell von Hand gewählt oder ein Foto ausgewählt wird.
+- Direkt von einer Webseite kopierte Angaben werden erkannt: Bezeichnung und Wert in getrennten Zeilen, aneinandergeklebt oder nur durch Leerzeichen getrennt.
+- Der negative Prompt wird auch ohne weitere Werte erkannt.
+- Aus der Civitai-Liste („Civitai resources“) werden Modell und LoRAs mit Stärke gelesen.
+
 ## [0.6.1.0] - 2026-12-24
 ### Weniger Platz für unpassende LoRAs
 - LoRAs, die nicht zum Modell passen, stehen in einer eingeklappten Liste mit Anzahl.

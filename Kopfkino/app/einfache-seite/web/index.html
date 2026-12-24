@@ -1090,9 +1090,16 @@ function modelChanged() {
   if (f.cfg) $("cfg").value = f.cfg;
   $("scheduler").value = f.scheduler ?? "simple";
   showFamily();
-  modeChanged();
+  defaultSampler();
 }
-$("model").onchange = modelChanged;
+$("model").onchange = () => {
+  modelChanged();
+  // The pasted prompt named no known model, so its values also belong to the one chosen now
+  if (imported && $("scene").value === imported.left) {
+    $("scene").value = imported.whole;
+    importPrompt(true);
+  }
+};
 
 async function listSamplers() {
   const { sampler_name, scheduler } = (await api("/object_info/KSampler")).KSampler.input.required;
@@ -1106,7 +1113,20 @@ const samplersReady = listSamplers().catch(() => {});
 const has = (id, value) => [...$(id).options].some(o => o.value === value);
 const plain = name => name.replace(/^.*[\\/]/, "").replace(/\.safetensors$/i, "").toLowerCase().replace(/[^a-z0-9]/g, "");
 const LORA_TAG = /<lora:([^:>]+)(?::(-?[\d.]+))?[^>]*>/gi;
-const SETTINGS = /(?:^|[\s,])(?:Steps:\s*\d|Seed:\s*\d|CFG scale:\s*\d|Size:\s*\d+\s*x\s*\d|Sampler:\s*\w)/i;
+const SETTINGS = /(?:^|[\s,])(?:Steps:\s*\d|Seed:\s*\d|CFG(?:[ _]?scale)?:\s*\d|Size:\s*\d+\s*x\s*\d|Sampler(?:[ _]name)?:\s*\w)/i;
+const LABELS = "Steps|Seed|CFG(?:[ _]?scale)?|Size|Sampler(?:[ _]name)?|Schedule type|Scheduler";
+// Copied from a web page, labels stand on their own line or stick to the value before them
+const tidy = text => text.replace(/\r/g, "")
+  .replace(/(?<=[^\s"])(?=(?:Steps|Seed|CFG scale|Size|Sampler|Schedule type|Scheduler): ?\w)/g, "\n")
+  .replace(new RegExp(`^[ \\t]*(${LABELS}|Negative prompt)[ \\t]*:?[ \\t]*\\n\\s*(?=\\S)`, "gim"), (all, label) => label + ": ")
+  .replace(/^[ \t]*(?:Prompt|Other metadata|Generation data)[ \t]*:?[ \t]*$/gim, "");
+// The list Civitai adds, with the strength of every LoRA
+function resources(settings) {
+  try { return JSON.parse(settings.match(/Civitai resources:\s*(\[[^\n]*\])/i)[1]).filter(x => typeof x?.modelName === "string"); } catch { return []; }
+}
+const resourceName = x => [x.modelName, x.modelVersionName].filter(Boolean).join(" ");
+const squash = x => x.toLowerCase().replaceAll("++", "pp").replace(/[^a-z0-9]/g, "");
+const pick = (id, name) => [...$(id).options].find(o => squash(o.value) === squash(name))?.value;
 
 function setLora(row, on, strength) {
   const box = row.querySelector("[type=checkbox]");
@@ -1129,7 +1149,7 @@ function likeness(a, b) {
   return 2 * [...one].filter(x => two.has(x)).length / (one.size + two.size || 1);
 }
 // Note parts to connect an unknown name with a file, or to undo that; both read the pasted prompt again
-let importedText = "";
+let importedText = "", imported = null;
 function aliasButton(store, name, text, file) {
   const button = Object.assign(document.createElement("button"), { type: "button", textContent: text });
   button.onclick = async () => {
@@ -1163,21 +1183,23 @@ function linkedNote(store, kind, name, label) {
 }
 
 // Moves LoRA tags and "Steps: 8, Seed: 1, ..." out of the text into the form. Returns false if there was nothing to move.
-async function importPrompt() {
-  let text = $("scene").value;
-  const whole = text, tags = [...text.matchAll(LORA_TAG)], at = text.search(SETTINGS);
-  if (!tags.length && at < 0) return false;
+async function importPrompt(again) {
+  const whole = $("scene").value;
+  let text = tidy(whole);
+  let tags = [...text.matchAll(LORA_TAG)];
+  const at = text.search(SETTINGS);
+  if (!tags.length && at < 0 && !/(?:^|\n)\s*Negative prompt:/i.test(text)) return false;
   importedText = whole;
   await Promise.all([lorasReady, samplersReady]);
-  const notes = [], settings = at < 0 ? "" : text.slice(at);
-  const get = key => settings.match(new RegExp("(?:^|[\\s,])" + key + ":\\s*([^,\\n]+)", "i"))?.[1].trim();
+  const notes = [], full = at < 0 ? "" : text.slice(at), listed = resources(full), settings = full.replace(/Civitai (?:resources|metadata):[^\n]*/gi, "");
+  const get = key => settings.match(new RegExp(`(?:^|[\\s,])(?:${key}):\\s*(?:"([^"\\n]*)"|([^,\\n]+?)(?=\\s*(?:[,\\n]|$)|\\s+(?:${LABELS}|Model|Clip skip|Denois\\w*(?: strength)?|VAE):))`, "i"))?.slice(1).find(Boolean)?.trim();
   if (at >= 0) text = text.slice(0, at);
   const negative = text.search(/(?:^|\n)\s*Negative prompt:/i), unwanted = negative < 0 ? "" : text.slice(negative).replace(/^\s*Negative prompt:\s*/i, "").trim();
   if (negative >= 0) text = text.slice(0, negative);
   $("scene").value = text.replace(LORA_TAG, "").replace(/[ \t]{2,}/g, " ").replace(/(?:\s*,){2,}/g, ",").replace(/^[\s,]+|[\s,]+$/g, "");
 
   // The model decides which LoRAs fit, so it comes first
-  const model = get("Model"), options = [...$("model").options];
+  const checkpoint = listed.find(x => /checkpoint/i.test(x.type)), model = get("Model") ?? (checkpoint && resourceName(checkpoint)), options = [...$("model").options];
   const exact = model && options.find(o => plain(o.value) === plain(model)), found = model && (exact ?? options.find(o => o.value === modelAliases.all[plain(model)])), known = found && !found.disabled && found;
   if (known) {
     $("model").value = known.value;
@@ -1192,7 +1214,8 @@ async function importPrompt() {
   else if (unwanted) notes.push("Der negative Prompt wurde weggelassen, dieses Modell benutzt ihn nicht.");
 
   const rows = loraRows();
-  rows.forEach(row => setLora(row, false));
+  if (!again) rows.forEach(row => setLora(row, false));
+  if (!tags.length) tags = listed.filter(x => /^(?:lora|lycoris|locon|dora)$/i.test(x.type)).map(x => ["", resourceName(x), x.weight]);
   for (const [, name, strength] of tags) {
     const same = rows.find(x => plain(x.dataset.name) === plain(name)), row = same ?? rows.find(x => x.dataset.name === loraAliases.all[plain(name)]);
     if (row && !same) notes.push(linkedNote(loraAliases, "LoRA", name, shownName(row.dataset.name)));
@@ -1205,7 +1228,7 @@ async function importPrompt() {
 
   if (settings) {
     $("mode").value = "normal";
-    modeChanged();
+    defaultSampler();
     const seed = get("Seed")?.match(/^\d+/)?.[0], steps = parseInt(get("Steps")), size = get("Size")?.match(/(\d+)\s*x\s*(\d+)/i);
     $("seed").value = seed ?? "";
     $("keep").checked = !!seed;
@@ -1217,29 +1240,29 @@ async function importPrompt() {
       if (Number($(id).value) !== Number(value)) notes.push(`${id === "width" ? "Breite" : "Höhe"} ${value} wurde auf ${$(id).value} angepasst.`);
     }
     if (size && $("photo").files.length) notes.push("Die Größe richtet sich nach deinem Foto, nicht nach dem Prompt.");
-    let sampler = get("Sampler"), scheduler = get("Schedule type") ?? get("Scheduler");
+    let sampler = get("Sampler"), scheduler = get("Schedule type|Scheduler");
     if (sampler) {
-      let name = sampler.toLowerCase().replaceAll("++", "pp").replace(/[\s-]+/g, "_").replace(/^unipc/, "uni_pc");
-      const suffix = [...$("scheduler").options].map(o => o.value).find(x => name.endsWith("_" + x));
-      if (suffix && !has("sampler", name)) { name = name.slice(0, -suffix.length - 1); scheduler ??= suffix; }
-      name = name.replace(/_a$/, "_ancestral");
-      if (has("sampler", name)) $("sampler").value = name;
+      let name = squash(sampler.replace(/[\s_]a(?=[\s_]|$)/i, " ancestral"));
+      const suffix = [...$("scheduler").options].map(o => o.value).find(x => name.endsWith(squash(x)));
+      if (suffix && !pick("sampler", name)) { name = name.slice(0, -squash(suffix).length); scheduler ??= suffix; }
+      if (pick("sampler", name)) $("sampler").value = pick("sampler", name);
       else notes.push(`Rechenverfahren „${sampler}“ kenne ich nicht, es bleibt bei ${$("sampler").value}.`);
     }
     if (scheduler) {
-      const name = scheduler.toLowerCase().replace(/[\s-]+/g, "_");
-      if (has("scheduler", name)) $("scheduler").value = name;
+      const name = pick("scheduler", scheduler);
+      if (name) $("scheduler").value = name;
       else notes.push(`Scheduler „${scheduler}“ kenne ich nicht, es bleibt bei ${$("scheduler").value}.`);
     }
-    const cfg = parseFloat(get("CFG scale"));
+    const cfg = parseFloat(get("CFG(?:[ _]?scale)?"));
     if (cfg && usesCfg) $("cfg").value = cfg;
     else if (cfg && cfg !== 1) notes.push(`CFG ${cfg} wird nicht übernommen, dieses Modell rechnet immer mit 1. Das Bild kann abweichen.`);
     $("exact").open = true;
   }
   showNotes("Einstellungen aus dem Prompt übernommen.", ...notes);
+  imported = known ? null : { whole, left: $("scene").value };
   return true;
 }
-$("scene").addEventListener("paste", () => setTimeout(importPrompt));
+$("scene").addEventListener("paste", () => setTimeout(() => importPrompt()));
 const sceneList = () => $("scenes").value.split("\n").map(x => x.trim()).filter(Boolean);
 function withScene(text, scene) {
   const place = /\{szene\}/gi;
@@ -1409,10 +1432,14 @@ $("loraFold").ontoggle = () => { localStorage.lorasFolded = $("loraFold").open ?
 // Disabled while hidden, so an empty field cannot silently block the form
 const rebalanced = () => $("mode").value === "rebalance" && !locked && familyOf($("model").value) === "krea2";
 const showBalance = () => { $("balance").hidden = $("balance").disabled = !rebalanced(); };
-const modeChanged = () => {
+let wasBalanced = false;
+const defaultSampler = () => {
   showBalance();
-  $("sampler").value = rebalanced() ? "er_sde" : FAMILIES[familyOf($("model").value)].sampler;
+  wasBalanced = rebalanced();
+  $("sampler").value = wasBalanced ? "er_sde" : FAMILIES[familyOf($("model").value)].sampler;
 };
+// Choosing a photo ends up here too and must not undo a chosen sampler
+const modeChanged = () => rebalanced() === wasBalanced ? showBalance() : defaultSampler();
 $("mode").onchange = modeChanged;
 addEventListener("pageshow", showFamily);
 let lorasReady = listLoras();
@@ -1426,7 +1453,7 @@ const showLock = checked => {
   if (blocked) $("model").selectedIndex = 0;
   $("modelInfo").hidden = !blocked;
   $("modelInfo").textContent = "Das gewählte Modell geht mit diesem Foto nicht, deshalb steht jetzt Krea 2 da.";
-  if (blocked) modelChanged();
+  if (blocked) $("model").onchange();
   else { showFamily(); modeChanged(); }
 };
 
@@ -1450,6 +1477,7 @@ $("photo").onchange = async () => {
 
 // Clears everything and reads the LoRA folder again, so no page reload is needed
 $("clear").onclick = () => {
+  imported = null;
   $("form").reset();
   chooseList("");
   showCount();
@@ -1553,6 +1581,7 @@ function facts(g, x) {
 async function reuse(x) {
   await Promise.all([lorasReady, samplersReady]);
   const notes = [], hasPhoto = $("photo").files.length > 0;
+  imported = null;
   $("scene").value = x.prompt ?? "";
   $("scenes").value = ""; // the prompt of the picture already contains its scene
   chooseList("");
