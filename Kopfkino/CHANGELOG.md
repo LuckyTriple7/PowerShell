@@ -2,6 +2,11 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.6.9.0] - 2026-12-24
+### Schnell springen
+- Die Leiste oben bleibt stehen und springt zu Prompt, Modell, LoRAs, „Bild größer machen“ und „Meine Bilder“.
+- Tastenkürzel: Alt+1 bis Alt+5 für dieselben Ziele, Strg+Enter erstellt das Bild.
+
 ## [0.6.8.0] - 2026-12-24
 ### Zeigen, was übernommen wurde
 - Ein i-Symbol neben „Einstellungen aus dem Prompt übernommen“ öffnet eine Liste aller übernommenen Werte.
