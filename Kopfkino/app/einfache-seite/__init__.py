@@ -2,12 +2,15 @@
 import asyncio
 import ctypes
 import os
+import re
+import shutil
 import subprocess
 from ctypes import wintypes
 
 import folder_paths
 import psutil
 from aiohttp import web
+from PIL import Image
 from server import PromptServer
 
 from .family import detect_file
@@ -115,6 +118,46 @@ async def delete_picture(request):
     except OSError:
         return web.json_response({}, status=500)
     return web.json_response({}, status=200 if found else 404)
+
+
+def save_training(name, pictures):
+    """Copies pictures as 001.png, 002.png, ... with a text file each into Training/<name> of the output folder and returns that folder."""
+    source = os.path.abspath(folder_paths.get_output_directory())
+    known = set(os.listdir(source))
+    # Only names the folder really contains, so no path can lead elsewhere
+    if not all(picture["name"] in known for picture in pictures):
+        raise LookupError
+    target = os.path.join(source, "Training", name)
+    os.makedirs(target)  # fails if it exists, so nothing is ever overwritten
+    try:
+        for number, picture in enumerate(pictures, 1):
+            path = os.path.join(target, f"{number:03}")
+            with Image.open(os.path.join(source, picture["name"])) as image:
+                copy = image.convert("RGB")
+            copy.info = {}  # without the stored prompt
+            copy.save(path + ".png")
+            with open(path + ".txt", "w", encoding="utf-8") as file:
+                file.write(" ".join(picture["text"].split()))
+    except BaseException:
+        shutil.rmtree(target, ignore_errors=True)
+        raise
+    return target
+
+
+@PromptServer.instance.routes.post("/einfache-seite/training")
+async def post_training(request):
+    data = await request.json()
+    name, pictures = data.get("name"), data.get("pictures")
+    if not isinstance(name, str) or not re.fullmatch(r"[\w-]([\w -]{0,58}[\w-])?", name) or os.path.isreserved(name) or not pictures:
+        return web.json_response({}, status=400)
+    try:
+        return web.json_response({"folder": await asyncio.to_thread(save_training, name, pictures)})
+    except LookupError:
+        return web.json_response({}, status=404)
+    except FileExistsError:
+        return web.json_response({}, status=409)
+    except OSError:
+        return web.json_response({}, status=500)
 
 
 psutil.cpu_percent()  # the first call only starts the measurement

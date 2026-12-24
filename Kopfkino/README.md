@@ -1,6 +1,6 @@
 # Kopfkino
 
-Aktuelle Version: **0.3.1.0**. Änderungen stehen in [`CHANGELOG.md`](CHANGELOG.md).
+Aktuelle Version: **0.4.0.0**. Änderungen stehen in [`CHANGELOG.md`](CHANGELOG.md).
 
 Bilder mit KI auf dem eigenen Windows-Rechner erstellen, ohne Konto und ohne Cloud. Kopfkino ist eine einfache deutsche Oberfläche für [ComfyUI](https://github.com/Comfy-Org/ComfyUI). Der Installer richtet alles ein: ComfyUI, die Bildmodelle, die Seite und ein Desktop-Symbol.
 
@@ -83,6 +83,7 @@ Kopfkino öffnet sich in einem eigenen Fenster ohne Adressleiste (Chrome oder Ed
 - **Fertige Prompts einfügen:** Modell, LoRAs und Werte aus kopierten Prompts werden übernommen. Heißt eine Datei hier anders als im Prompt, lässt sich der Name einmalig verknüpfen.
 - **Bild größer machen:** Doppelte oder vierfache Größe.
 - **Meine Bilder:** Filtern nach Modell, LoRA, Datum, Text und Favoriten, senden, löschen (Papierkorb), Einstellungen übernehmen und einzelne Bereiche ändern.
+- **Trainingsbilder für eine eigene LoRA:** Unter **Meine Bilder** Bilder ankreuzen und **Als Trainingsbilder speichern** wählen. Kopfkino legt Kopien und zu jedem Bild eine Textdatei unter `Training` im Bilderordner ab, ohne den gespeicherten Prompt in der Bilddatei. Das Training selbst übernimmt ein anderes Programm.
 
 Oben rechts lässt sich zwischen heller und dunkler Ansicht wechseln. Ohne Auswahl gilt die Einstellung von Windows.
 
@@ -92,7 +93,7 @@ Die fertigen Bilder liegen im Installationsordner unter `Bilder` oder im Ordner 
 
 ### Fotos echter Personen
 
-Bei hochgeladenen Fotos sind LoRAs, Rebalance und umgebaute Modelle gesperrt, weil die Person echt sein könnte. **Bereich ändern** geht nur bei Bildern, die nachweislich ganz aus Text entstanden sind. Bearbeite Fotos anderer Menschen nur mit deren Einverständnis.
+Bei hochgeladenen Fotos sind LoRAs, Rebalance und umgebaute Modelle gesperrt, weil die Person echt sein könnte. **Bereich ändern** und **Als Trainingsbilder speichern** gehen nur bei Bildern, die nachweislich ganz aus Text entstanden sind. Bearbeite Fotos anderer Menschen nur mit deren Einverständnis.
 
 ## Aktualisieren und entfernen
 

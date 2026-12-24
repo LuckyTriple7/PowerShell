@@ -2,6 +2,11 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.4.0.0] - 2026-12-24
+### Trainingsbilder für eigene LoRAs
+- „Als Trainingsbilder speichern“ in „Meine Bilder“ legt angekreuzte Bilder mit je einer Textdatei in einen eigenen Ordner. Beschreibungen lassen sich vorher anpassen, ein Kennwort kommt auf Wunsch davor.
+- Geht nur mit Bildern, die nachweislich ganz aus Text entstanden sind.
+
 ## [0.3.1.0] - 2026-12-24
 ### LoRA-Liste zuklappbar und durchsuchbar, Namen verknüpfen
 - Die LoRA-Liste lässt sich zuklappen und zeigt dann, wie viele LoRAs angekreuzt sind. Der Zustand bleibt gespeichert.
