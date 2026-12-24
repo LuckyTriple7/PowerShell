@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.6.3.0] - 2026-12-24
+### Modelle und LoRAs alphabetisch
+- Beide Listen sind nach dem angezeigten Namen sortiert, auch nach dem Vergeben eigener Namen.
+
 ## [0.6.2.0] - 2026-12-24
 ### Eingefügte Prompts vollständiger übernehmen
 - Sampler und andere Werte aus dem Prompt bleiben erhalten, wenn danach das Modell von Hand gewählt oder ein Foto ausgewählt wird.

@@ -763,6 +763,12 @@ async function listLoras() {
       if ($("model").value !== before) modelChanged();
       hasRebalance = !!(await api("/object_info/ConditioningKrea2Rebalance").catch(() => ({ ConditioningKrea2Rebalance: true }))).ConditioningKrea2Rebalance;
     }
+    // "Zurücksetzen" goes back to this one, wherever sorting puts it
+    if (![...$("model").options].some(o => o.defaultSelected)) {
+      const chosen = $("model").value;
+      $("model").options[0].defaultSelected = true;
+      $("model").value = chosen;
+    }
 
     const [type, extra] = (await api("/object_info/LoraLoaderModelOnly")).LoraLoaderModelOnly.input.required.lora_name;
     // Identity Edit only works together with a photo and is added automatically there
@@ -862,6 +868,10 @@ function showNames() {
     o.text = modelNames.all[o.value] || o.dataset.label;
     o.title = o.value;
   }
+  const byName = (a, b) => a.localeCompare(b, "de", { numeric: true }), model = $("model").value;
+  $("model").append(...[...$("model").options].sort((a, b) => byName(a.text, b.text)));
+  $("model").value = model; // moving an option can deselect it
+  $("loras").append(...loraRows().sort((a, b) => byName(shownName(a.dataset.name), shownName(b.dataset.name))));
   if ($("tagEditor").open) showEditorTitle();
   showCompare();
   showOthers();
@@ -1450,7 +1460,7 @@ const showLock = checked => {
   $("modebox").hidden = $("loras").disabled = locked;
   for (const o of $("model").options) o.disabled = photo && TEXT_MODELS.includes(familyOf(o.value)) || locked && !MODELS[o.value];
   const blocked = checked && $("model").selectedOptions[0].disabled;
-  if (blocked) $("model").selectedIndex = 0;
+  if (blocked) $("model").value = Object.keys(MODELS).find(name => [...$("model").options].some(o => o.value === name && !o.disabled)) ?? $("model").options[0].value;
   $("modelInfo").hidden = !blocked;
   $("modelInfo").textContent = "Das gewählte Modell geht mit diesem Foto nicht, deshalb steht jetzt Krea 2 da.";
   if (blocked) $("model").onchange();
