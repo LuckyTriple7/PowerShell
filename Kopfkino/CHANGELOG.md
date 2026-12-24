@@ -2,6 +2,11 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.6.1.0] - 2026-12-24
+### Weniger Platz für unpassende LoRAs
+- LoRAs, die nicht zum Modell passen, stehen in einer eingeklappten Liste mit Anzahl.
+- Die Filter in „Meine Bilder“ stehen wieder auf einer Linie.
+
 ## [0.6.0.0] - 2026-12-24
 ### Chroma1-HD
 - Neues Modell Chroma1-HD für Bilder aus Text, mit negativem Prompt und passenden LoRAs. Der Installer lädt es auf Wunsch (`-Chroma`).

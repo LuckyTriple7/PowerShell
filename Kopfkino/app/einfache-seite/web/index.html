@@ -37,6 +37,8 @@ textarea { display: block; min-height: 128px; resize: vertical; }
 #refining, #listing, #freeing { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 8px; }
 #refineInfo, #listInfo, #freeInfo { margin: 0; }
 #freeing { margin-top: 16px; }
+#loraOther summary { margin-top: 8px; font-weight: inherit; }
+#loraOther ul { margin: 8px 0 0; padding-left: 20px; }
 #waiting { margin: 0 0 16px; padding: 0; list-style: none; font-size: 13px; }
 #waiting li { display: flex; gap: 12px; align-items: center; justify-content: space-between; padding: 4px 0; border-bottom: 1px solid var(--hair); }
 #waiting span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
@@ -134,6 +136,7 @@ img { display: block; max-width: 100%; border-radius: 4px; }
 #bigForm label { grid-row: 1; margin: 0; align-self: end; } #bigForm > :not(label) { grid-row: 2; }
 #bigResult { max-height: 70vh; }
 #pictureFilter { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0 12px; }
+#pictureFilter .check { align-self: end; min-height: 40px; margin-bottom: 0; } /* on one line with the fields */
 #thumbs { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; margin-top: 16px; }
 /* Stays in view while scrolled down to the picture */
 #deleteInfo { position: sticky; top: 8px; z-index: 2; }
@@ -258,7 +261,7 @@ dialog::backdrop { background: #0009; }
     <summary>LoRAs (mehrere möglich)<span id="loraCount"></span></summary>
     <fieldset id="loras" aria-label="LoRAs">
       <p id="loraInfo">Wird geladen …</p>
-      <p id="loraOther" hidden></p>
+      <details id="loraOther" hidden><summary></summary><ul></ul></details>
       <div id="loraSearch" hidden><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM15.3 15.3L20 20"/></svg><input type="search" id="loraText" autocomplete="off" aria-label="LoRAs suchen" placeholder="LoRA suchen (Name oder Tag)"></div>
       <div id="tagFilter" class="choices" role="group" aria-label="LoRAs nach Tags filtern" hidden></div>
       <p id="filterInfo" role="status" hidden></p>
@@ -348,7 +351,7 @@ dialog::backdrop { background: #0009; }
     <div><label for="byLora">LoRA</label><select id="byLora" autocomplete="off"><option value="">Alle</option></select></div>
     <div><label for="byFrom">Von (Datum)</label><input id="byFrom" type="date" autocomplete="off"></div>
     <div><label for="byTo">Bis (Datum)</label><input id="byTo" type="date" autocomplete="off"></div>
-    <div><label for="byText">Suche im Prompt und in den Angaben</label><input id="byText" type="search" autocomplete="off" placeholder="z. B. Strand"></div>
+    <div><label for="byText">Suche</label><input id="byText" type="search" autocomplete="off" placeholder="z. B. Strand" title="Sucht im Prompt und in den Angaben"></div>
     <label class="check"><input id="byStar" type="checkbox" autocomplete="off"> Nur Favoriten</label>
   </div>
   <p id="galleryInfo" role="status"></p>
@@ -1054,7 +1057,8 @@ const readable = family => ({ krea2: "Krea 2", flux3: "FLUX 3", zimage: "Z-Image
 
 function showOthers() {
   const others = loraRows().filter(row => !fits(row));
-  $("loraOther").textContent = "Passen nicht zu diesem Modell: " + others.map(row => `${shownName(row.dataset.name)} (${readable(row.dataset.family)})`).join(", ");
+  $("loraOther").querySelector("summary").textContent = `Passen nicht zu diesem Modell (${others.length})`;
+  $("loraOther").querySelector("ul").replaceChildren(...others.map(row => Object.assign(document.createElement("li"), { textContent: `${shownName(row.dataset.name)} (${readable(row.dataset.family)})` })));
   $("loraOther").hidden = !others.length;
 }
 // Shows only what the chosen model understands
@@ -1068,6 +1072,7 @@ function showFamily() {
     }
   }
   $("loraInfo").textContent = others.length < rows.length ? "Ankreuzen und rechts die Stärke einstellen. 1 ist normal." : "Noch keine passenden LoRAs im Ordner.";
+  $("loraOther").open = false;
   showOthers();
   showModelLink();
   showModelTags();
