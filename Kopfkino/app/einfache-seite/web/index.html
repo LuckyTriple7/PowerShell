@@ -100,6 +100,11 @@ img { display: block; max-width: 100%; border-radius: 4px; }
 #preview { max-height: 240px; margin-top: 12px; }
 #refineInfo, #listInfo, #freeInfo, #notifyInfo, #compareInfo, #painterInfo, #scenesInfo, #origin, #modelInfo, #loraInfo, #loraOther, #filterInfo, #galleryInfo, #tagInfo, #fileInfo, #modelFilterInfo { font-size: 13px; color: var(--second); overflow-wrap: anywhere; }
 #notes { margin: 12px 0 0; padding: 12px 12px 12px 32px; background: var(--raised); border-radius: 8px; overflow-wrap: anywhere; }
+#notes .info { min-height: 24px; padding: 4px; line-height: 0; vertical-align: middle; background: none; color: var(--second); }
+#notes .info:hover { color: var(--text); }
+#taken { width: min(480px, calc(100% - 32px)); max-height: calc(100% - 32px); overflow: auto; padding: 24px; border: 1px solid var(--hair); border-radius: 16px; background: var(--page); color: inherit; }
+#taken::backdrop { background: #0009; }
+#taken p { margin: 0 0 16px; font-weight: 500; }
 .alias { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
 .alias select { flex: 1 1 200px; width: auto; min-width: 0; max-width: 100%; }
 .alias button { background: var(--field); border: 1px solid var(--edge); }
@@ -192,9 +197,10 @@ dialog::backdrop { background: #0009; }
 #shown { max-height: calc(96vh - 160px); margin: 0 auto; }
 #reuseBox, #facts { grid-column: 2; }
 #reuseBox { grid-row: 3; display: grid; gap: 8px; }
-#facts { grid-row: 4; margin: 0; }
-#facts dt { font-size: 13px; color: var(--second); }
-#facts dd { margin: 0 0 12px; white-space: pre-wrap; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+#facts { grid-row: 4; }
+.facts { margin: 0; }
+.facts dt { font-size: 13px; color: var(--second); }
+.facts dd { margin: 0 0 12px; white-space: pre-wrap; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
 
 @media (max-width: 1000px) {
   body { padding: 16px 16px 48px; }
@@ -224,6 +230,11 @@ dialog::backdrop { background: #0009; }
   <div id="listing"><select id="sceneLists" aria-label="Gespeicherte Szenenlisten" autocomplete="off"><option value="">Gespeicherte Szenenlisten</option></select><button type="button" id="listSave">Liste speichern</button><button type="button" id="listDelete" hidden>Liste löschen</button><label class="check"><input type="checkbox" id="withBase"> Basisprompt mitspeichern (der Text ganz oben)</label><p id="listInfo" role="status"></p></div>
   <label class="check"><input type="checkbox" id="english"> Für das Bildmodell ins Englische übersetzen (deine Texte hier bleiben deutsch)</label>
   <ul id="notes" role="status" hidden></ul>
+  <div id="taken" popover role="dialog" aria-labelledby="takenTitle">
+    <p id="takenTitle">Aus dem Prompt übernommen</p>
+    <dl class="facts"></dl>
+    <button type="button" popovertarget="taken" popovertargetaction="hide">Schließen</button>
+  </div>
   <div id="photobox">
     <label for="photo">Foto einer Person (freiwillig)</label>
     <input type="file" id="photo" accept="image/*">
@@ -392,7 +403,7 @@ dialog::backdrop { background: #0009; }
   <p id="viewerInfo" role="alert" hidden></p>
   <a id="bigView" target="_blank"><img id="shown" alt=""></a>
   <div id="reuseBox" hidden><button type="button" id="reuse" class="primary">Einstellungen übernehmen</button><button type="button" id="repaint">Bereich ändern</button></div>
-  <dl id="facts"></dl>
+  <dl id="facts" class="facts"></dl>
 </dialog>
 <dialog id="painter" aria-labelledby="painterTitle">
   <h2 id="painterTitle">Bereich ändern</h2>
@@ -1141,8 +1152,11 @@ const tidy = text => text.replace(/\r/g, "")
   .replace(/(?<=[^\s"])(?=(?:Steps|Seed|CFG scale|Size|Resolution|Dimensions|Width|Height|Sampler|Schedule type|Scheduler): ?\w)/g, "\n")
   .replace(new RegExp(`^[ \\t]*(${LABELS}|Negative prompt)[ \\t]*:?[ \\t]*\\n\\s*(?=\\S)`, "gim"), (all, label) => label + ": ")
   .replace(/^[ \t]*(?:Prompt|(?:Other |Civitai )?metadata|Generation data)[ \t]*:?[ \t]*$/gim, "");
-// The list Civitai adds, with the strength of every LoRA
+// The list Civitai adds, with the strength of every LoRA, or "Lora_0 Model name: x, Lora_0 Strength model: 1.0" of an extension for ComfyUI
 function resources(settings) {
+  const numbered = [...settings.matchAll(/Lora_(\d+) Model name:\s*([^,\n]+)/gi)].map(([, i, name]) =>
+    ({ type: "lora", modelName: plainName(name.trim()), weight: settings.match(new RegExp(`Lora_${i} Strength model:\\s*(-?[\\d.]+)`, "i"))?.[1] }));
+  if (numbered.length) return numbered;
   try { return JSON.parse(settings.match(/Civitai resources:\s*(\[[^\n]*\])/i)[1]).filter(x => typeof x?.modelName === "string"); } catch { return []; }
 }
 const resourceName = x => [x.modelName, x.modelVersionName].filter(Boolean).join(" ");
@@ -1203,6 +1217,14 @@ function linkedNote(store, kind, name, label) {
   return [`${kind} „${name}“ ist verknüpft mit „${label}“.`, box];
 }
 
+// The symbol that opens the list of everything taken from the prompt
+function takenButton(rows) {
+  if (!rows.length) return [];
+  $("taken").querySelector("dl").replaceChildren(...factList(rows));
+  const button = Object.assign(document.createElement("button"), { type: "button", className: "info", title: "Was wurde übernommen?", ariaLabel: "Was wurde übernommen?", popoverTargetElement: $("taken") });
+  button.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8v.01"/></svg>';
+  return [" ", button];
+}
 // Moves LoRA tags and "Steps: 8, Seed: 1, ..." out of the text into the form. Returns false if there was nothing to move.
 async function importPrompt(again) {
   const whole = $("scene").value;
@@ -1212,7 +1234,7 @@ async function importPrompt(again) {
   if (!tags.length && at < 0 && !/(?:^|\n)\s*Negative prompt:/i.test(text)) return false;
   importedText = whole;
   await Promise.all([lorasReady, samplersReady]);
-  const notes = [], full = at < 0 ? "" : text.slice(at), listed = resources(full), settings = full.replace(/Civitai (?:resources|metadata):[^\n]*/gi, "");
+  const notes = [], taken = [], full = at < 0 ? "" : text.slice(at), listed = resources(full), settings = full.replace(/Civitai (?:resources|metadata):[^\n]*/gi, "");
   const get = key => settings.match(new RegExp(`(?:^|[\\s,])(?:${key}):\\s*(?:"([^"\\n]*)"|([^,\\n]+?)(?=\\s*(?:[,\\n]|$)|\\s+(?:${LABELS}|Model|Clip skip|Denois\\w*(?: strength)?|VAE):))`, "i"))?.slice(1).find(Boolean)?.trim();
   if (at >= 0) text = text.slice(0, at);
   const negative = text.search(/(?:^|\n)\s*Negative prompt:/i), unwanted = negative < 0 ? "" : text.slice(negative).replace(/^\s*Negative prompt:\s*/i, "").trim();
@@ -1225,6 +1247,7 @@ async function importPrompt(again) {
   if (known) {
     $("model").value = known.value;
     modelChanged();
+    taken.push(["Modell", `${known.text}\nDatei: ${plainName(known.value)}`]);
   } else if (found) notes.push(`Modell „${model}“ ist bei diesem Foto gesperrt, es bleibt bei der Auswahl unten. Das Bild kann abweichen.`);
   else if (model) notes.push([`Modell „${model}“ wurde nicht gefunden, es bleibt bei der Auswahl unten. Das Bild kann abweichen. Ist die Datei da, heißt aber anders? Dann wähle sie hier aus:`,
     ...linkChoice(modelAliases, model, options.filter(o => !o.disabled).map(o => [o.value, o.text]))]);
@@ -1240,14 +1263,19 @@ async function importPrompt(again) {
   if (!again && complete) rows.forEach(row => setLora(row, false));
   if (!tags.length) tags = listed.filter(x => /^(?:lora|lycoris|locon|dora)$/i.test(x.type)).map(x => ["", resourceName(x), x.weight]);
   tags = [...new Map(tags.map(tag => [plain(tag[1]), tag])).values()]; // some prompts name a LoRA twice; the last strength counts
-  const missing = [];
+  const missing = [], ticked = [];
   for (const [, name, strength] of tags) {
     const same = rows.find(x => plain(x.dataset.name) === plain(name)), row = same ?? rows.find(x => x.dataset.name === loraAliases.all[plain(name)]);
     if (row && !same) notes.push(linkedNote(loraAliases, "LoRA", name, shownName(row.dataset.name)));
     if (row && !fits(row)) notes.push(`LoRA „${name}“ ist für ${readable(row.dataset.family)}, passt also nicht zum gewählten Modell und wurde weggelassen.`);
-    else if (row) setLora(row, true, strength ?? 1);
+    else if (row) {
+      setLora(row, true, strength ?? 1);
+      ticked.push(`${shownName(row.dataset.name)} (Stärke ${strength ?? 1}${loraNames.all[row.dataset.name] ? `, Datei ${plainName(row.dataset.name)}` : ""})`);
+    }
     else missing.push([`LoRA fehlt: „${name}“ (Stärke ${strength ?? 1})`, ...linkChoice(loraAliases, name, rows.filter(fits).map(x => [x.dataset.name, shownName(x.dataset.name)]))]);
   }
+  if (usesCfg && unwanted) taken.push(["Nicht zu sehen (negativer Prompt)", unwanted]);
+  if (ticked.length && !locked) taken.push(["LoRAs", ticked.join("\n")]);
   if (missing.length) notes.push("Ohne die fehlenden LoRAs wird das Bild anders. Lege die Dateien im Programmordner in ComfyUI\\models\\loras, klick unten auf „Zurücksetzen“ und füge den Prompt noch einmal ein. Ist eine Datei da, heißt aber anders? Dann wähle sie bei ihrem Namen aus und klick auf „Verknüpfen“.", ...missing);
   if (!tags.length && /Lora hashes|"type":\s*"lora"/i.test(settings)) notes.push("Der Prompt nennt LoRAs nur in den Zusatzdaten, ohne Stärke. Kreuze sie bitte von Hand an.");
   if (tags.length && locked) notes.push("LoRAs sind bei diesem Foto gesperrt.");
@@ -1264,33 +1292,35 @@ async function importPrompt(again) {
       $("seed").value = seed ?? "";
       $("keep").checked = !!seed;
     }
+    if (seed) taken.push(["Startwert (Seed)", seed]);
     if (!seed && complete) notes.push("Im Prompt steht kein Startwert (Seed). Dasselbe Bild kommt deshalb nicht heraus.");
-    if (steps) $("steps").value = steps;
+    if (steps) taken.push(["Schritte", $("steps").value = steps]);
     if (size) $("format").value = "";
     if (size) for (const [id, value] of [["width", size[1]], ["height", size[2]]]) {
       $(id).value = Math.min(4096, Math.max(256, Math.round(value / 16) * 16));
       if (Number($(id).value) !== Number(value)) notes.push(`${id === "width" ? "Breite" : "Höhe"} ${value} wurde auf ${$(id).value} angepasst.`);
     }
+    if (size && !$("photo").files.length) taken.push(["Größe", `${$("width").value} × ${$("height").value}`]);
     if (size && $("photo").files.length) notes.push("Die Größe richtet sich nach deinem Foto, nicht nach dem Prompt.");
-    let sampler = get("Sampler"), scheduler = get("Schedule type|Scheduler");
+    let sampler = get("Sampler(?:[ _]name)?"), scheduler = get("Schedule type|Scheduler");
     if (sampler) {
       let name = squash(sampler.replace(/[\s_]a(?=[\s_]|$)/i, " ancestral"));
       const suffix = [...$("scheduler").options].map(o => o.value).find(x => name.endsWith(squash(x)));
       if (suffix && !pick("sampler", name)) { name = name.slice(0, -squash(suffix).length); scheduler ??= suffix; }
-      if (pick("sampler", name)) $("sampler").value = pick("sampler", name);
+      if (pick("sampler", name)) taken.push(["Rechenverfahren (Sampler)", $("sampler").value = pick("sampler", name)]);
       else notes.push(`Rechenverfahren „${sampler}“ kenne ich nicht, es bleibt bei ${$("sampler").value}.`);
     }
     if (scheduler) {
       const name = pick("scheduler", scheduler);
-      if (name) $("scheduler").value = name;
+      if (name) taken.push(["Scheduler", $("scheduler").value = name]);
       else notes.push(`Scheduler „${scheduler}“ kenne ich nicht, es bleibt bei ${$("scheduler").value}.`);
     }
     const cfg = parseFloat(get("CFG(?:[ _]?scale)?"));
-    if (cfg && usesCfg) $("cfg").value = cfg;
+    if (cfg && usesCfg) taken.push(["CFG", $("cfg").value = cfg]);
     else if (cfg && cfg !== 1) notes.push(`CFG ${cfg} wird nicht übernommen, dieses Modell rechnet immer mit 1. Das Bild kann abweichen.`);
     $("exact").open = true;
   }
-  showNotes("Einstellungen aus dem Prompt übernommen.", ...notes);
+  showNotes(["Einstellungen aus dem Prompt übernommen.", ...takenButton(taken)], ...notes);
   imported = known ? null : { whole, left: $("scene").value };
   return true;
 }
@@ -1598,6 +1628,7 @@ $("free").onclick = async () => {
 // The picture of the output folder a graph starts from, or undefined
 const sourceOf = g => Object.values(g).find(x => x?.class_type === "LoadImage")?.inputs.image.match(/^(.+) \[output\]$/)?.[1];
 // Label and value of everything the graph tells about a picture
+const factList = rows => rows.flatMap(row => row.map((x, k) => Object.assign(document.createElement(k ? "dd" : "dt"), { textContent: x })));
 function facts(g, x) {
   if (!x) return [["Angaben", Object.values(g ?? {}).some(y => y.class_type === "ImageUpscaleWithModel") ? "Vergrößertes Bild, der Prompt steht nur im Original." : "In dieser Datei stehen keine Angaben."]];
   return [
@@ -1687,7 +1718,7 @@ async function showPicture(i) {
   shownSettings = settings;
   $("reuseBox").hidden = !settings;
   rows.push(["Größe", `${$("shown").naturalWidth} × ${$("shown").naturalHeight}`], ["Datei", name]);
-  $("facts").replaceChildren(...rows.flatMap(row => row.map((x, k) => Object.assign(document.createElement(k ? "dd" : "dt"), { textContent: x }))));
+  $("facts").replaceChildren(...factList(rows));
 }
 // The next picture in this direction that the filter lets through, or -1
 function neighbour(i, step) {
