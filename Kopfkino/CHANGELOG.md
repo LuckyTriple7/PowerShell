@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.5.0.0] - 2026-12-24
+### Quelle suchen
+- Neuer Knopf beim Link zur Quelle von Modellen und LoRAs: findet über die Prüfsumme der Datei die passende Seite bei Civitai und speichert den Link. Gesucht wird nur auf Klick.
+
 ## [0.4.1.0] - 2026-12-24
 ### Abstürze werden erkannt
 - Wird das Programm während eines Auftrags beendet und neu gestartet, meldet Kopfkino den verlorenen Auftrag, statt endlos zu warten. Wartende Aufträge bleiben erhalten.

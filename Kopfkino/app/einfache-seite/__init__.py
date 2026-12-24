@@ -1,6 +1,7 @@
 """Serves web/index.html as a simple page at /extensions/einfache-seite/index.html."""
 import asyncio
 import ctypes
+import hashlib
 import os
 import re
 import shutil
@@ -9,7 +10,7 @@ from ctypes import wintypes
 
 import folder_paths
 import psutil
-from aiohttp import web
+from aiohttp import ClientError, ClientSession, ClientTimeout, web
 from PIL import Image
 from server import PromptServer
 
@@ -158,6 +159,37 @@ async def post_training(request):
         return web.json_response({}, status=409)
     except OSError:
         return web.json_response({}, status=500)
+
+
+CIVITAI = "https://civitai.com"
+
+
+def checksum(path):
+    with open(path, "rb") as file:
+        return hashlib.file_digest(file, "sha256").hexdigest()
+
+
+@PromptServer.instance.routes.post("/einfache-seite/source")
+async def find_source(request):
+    """Asks Civitai for the page of a model or LoRA. Only the checksum of the file is sent, and only when someone clicks."""
+    data = await request.json()
+    name, folders = data.get("name"), ("checkpoints", "diffusion_models") if data.get("model") else ("loras",)
+    # Only names from ComfyUI's own lists, so no path can lead elsewhere
+    folder = next((x for x in folders if name in folder_paths.get_filename_list(x)), None)
+    path = folder and folder_paths.get_full_path(folder, name)
+    if not path:
+        return web.json_response({}, status=410)
+    try:
+        digest = await asyncio.to_thread(checksum, path)
+        async with ClientSession(timeout=ClientTimeout(total=30)) as session, session.get(f"{CIVITAI}/api/v1/model-versions/by-hash/{digest}") as answer:
+            if answer.status == 404:
+                return web.json_response({}, status=404)
+            answer.raise_for_status()
+            found = await answer.json()
+        url = f"{CIVITAI}/models/{int(found['modelId'])}?modelVersionId={int(found['id'])}"
+        return web.json_response({"url": url, "title": str(found["model"]["name"])})
+    except (ClientError, OSError, ValueError, KeyError, TypeError):  # a timeout is an OSError too
+        return web.json_response({}, status=502)
 
 
 psutil.cpu_percent()  # the first call only starts the measurement

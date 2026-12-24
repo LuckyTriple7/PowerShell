@@ -158,7 +158,8 @@ dialog::backdrop { background: #0009; }
 #tagEditor { width: min(480px, 96vw); }
 #tagEditor h2 { overflow-wrap: anywhere; }
 #nameForm, #tagForm, #linkForm { display: grid; grid-template-columns: 1fr auto; gap: 0 8px; margin-bottom: 24px; }
-#tagForm label, #nameForm label, #nameInfo, #linkForm label, #linkInfo { grid-column: 1 / -1; margin-top: 12px; }
+#tagForm label, #nameForm label, #nameInfo, #linkForm label, #linkInfo, #findHelp { grid-column: 1 / -1; margin-top: 12px; }
+#findSource { justify-self: start; margin-top: 8px; }
 #painter { width: min(1100px, 96vw); max-width: none; max-height: 96vh; }
 #paintBox { position: relative; width: fit-content; margin: 16px auto; }
 #paintBox img { max-height: 56vh; border-radius: 0; }
@@ -374,6 +375,8 @@ dialog::backdrop { background: #0009; }
     <label for="linkUrl">Link zur Quelle</label>
     <input id="linkUrl" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://…">
     <button class="primary">Speichern</button>
+    <button type="button" id="findSource" aria-describedby="findHelp">Quelle suchen</button>
+    <p id="findHelp">Fragt bei Civitai mit der Prüfsumme der Datei nach. Die Datei selbst wird nicht übertragen.</p>
     <p id="linkInfo" role="status"></p>
   </form>
   <button type="button" id="tagClose">Fertig</button>
@@ -976,6 +979,33 @@ $("tagForm").onsubmit = async e => {
   if (tag && await changeTag(tag, true)) $("tagNew").value = "";
 };
 $("linkForm").onsubmit = e => { e.preventDefault(); saveLink(); };
+$("findSource").onclick = async () => {
+  const file = taggedLora, isModel = editsModel, info = $("linkInfo");
+  $("findSource").disabled = true;
+  info.textContent = "Lese die Datei und frage bei Civitai nach. Bei großen Modellen dauert das etwas …";
+  let status = 0, found = null;
+  try {
+    const r = await fetch("/einfache-seite/source", { method: "POST", body: JSON.stringify({ name: file, model: isModel }) });
+    status = r.status;
+    if (r.ok) found = await r.json();
+  } catch { /* reported below */ }
+  $("findSource").disabled = false;
+  // Someone may have closed the window or opened it for another file meanwhile
+  if (!$("tagEditor").open || file !== taggedLora || isModel !== editsModel) return;
+  if (!found) {
+    info.textContent = status === 404 ? "Civitai kennt diese Datei nicht. Vielleicht stammt sie von einer anderen Seite, zum Beispiel Hugging Face."
+      : status === 405 ? "„Kopfkino“ muss einmal neu gestartet werden: das dunkle Textfenster schließen, dann das Desktop-Symbol starten."
+      : status === 410 ? "Die Datei ist nicht mehr im Ordner." : status ? "Civitai antwortet gerade nicht. Prüfe die Internetverbindung oder versuche es später noch einmal." : "Läuft das Programm noch?";
+    return;
+  }
+  const old = $("linkUrl").value.trim();
+  if (old && old !== found.url && !confirm(`Gefunden: „${found.title}“\n${found.url}\n\nDen vorhandenen Link ersetzen?`)) {
+    info.textContent = `Gefunden: „${found.title}“. Der bisherige Link bleibt.`;
+    return;
+  }
+  $("linkUrl").value = found.url;
+  if (await saveLink()) info.textContent = `Gefunden und gespeichert: „${found.title}“`;
+};
 $("nameForm").onsubmit = e => { e.preventDefault(); saveName(); };
 // Also saves what was typed but not saved yet
 $("tagClose").onclick = async () => { if ((await saveName()) & (await saveLink())) $("tagEditor").close(); };
