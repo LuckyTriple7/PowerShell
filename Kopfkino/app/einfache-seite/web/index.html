@@ -1133,13 +1133,14 @@ const samplersReady = listSamplers().catch(() => {});
 const has = (id, value) => [...$(id).options].some(o => o.value === value);
 const plain = name => name.replace(/^.*[\\/]/, "").replace(/\.safetensors$/i, "").toLowerCase().replace(/[^a-z0-9]/g, "");
 const LORA_TAG = /<lora:([^:>]+)(?::(-?[\d.]+))?[^>]*>/gi;
-const SETTINGS = /(?:^|[\s,])(?:Steps:\s*\d|Seed:\s*\d|CFG(?:[ _]?scale)?:\s*\d|Size:\s*\d+\s*x\s*\d|Sampler(?:[ _]name)?:\s*\w)/i;
-const LABELS = "Steps|Seed|CFG(?:[ _]?scale)?|Size|Sampler(?:[ _]name)?|Schedule type|Scheduler";
+const SETTINGS = /(?:^|[\s,])(?:Steps:\s*\d|Seed:\s*\d|CFG(?:[ _]?scale)?:\s*\d|(?:Size|Resolution|Dimensions):\s*\d+\s*[x×]\s*\d|(?:Width|Height):\s*\d|Sampler(?:[ _]name)?:\s*\w)/i;
+const LABELS = "Steps|Seed|CFG(?:[ _]?scale)?|Size|Resolution|Dimensions|Width|Height|Sampler(?:[ _]name)?|Schedule type|Scheduler";
 // Copied from a web page, labels stand on their own line or stick to the value before them
 const tidy = text => text.replace(/\r/g, "")
-  .replace(/(?<=[^\s"])(?=(?:Steps|Seed|CFG scale|Size|Sampler|Schedule type|Scheduler): ?\w)/g, "\n")
+  .replace(new RegExp(`[{,\\s]*"(${LABELS})"\\s*:\\s*`, "gi"), "\n$1: ") // {"width": 1344, ...}
+  .replace(/(?<=[^\s"])(?=(?:Steps|Seed|CFG scale|Size|Resolution|Dimensions|Width|Height|Sampler|Schedule type|Scheduler): ?\w)/g, "\n")
   .replace(new RegExp(`^[ \\t]*(${LABELS}|Negative prompt)[ \\t]*:?[ \\t]*\\n\\s*(?=\\S)`, "gim"), (all, label) => label + ": ")
-  .replace(/^[ \t]*(?:Prompt|Other metadata|Generation data)[ \t]*:?[ \t]*$/gim, "");
+  .replace(/^[ \t]*(?:Prompt|(?:Other |Civitai )?metadata|Generation data)[ \t]*:?[ \t]*$/gim, "");
 // The list Civitai adds, with the strength of every LoRA
 function resources(settings) {
   try { return JSON.parse(settings.match(/Civitai resources:\s*(\[[^\n]*\])/i)[1]).filter(x => typeof x?.modelName === "string"); } catch { return []; }
@@ -1230,11 +1231,13 @@ async function importPrompt(again) {
   if (known && !exact) notes.push(linkedNote(modelAliases, "Modell", model, known.text));
 
   const usesCfg = FAMILIES[familyOf($("model").value)].cfg;
-  if (usesCfg) $("negative").value = unwanted;
+  // A single value pasted into a prompt must not clear the rest of the form
+  const complete = tags.length || listed.length || model || get("Steps") || get("Seed");
+  if (usesCfg && (unwanted || complete)) $("negative").value = unwanted;
   else if (unwanted) notes.push("Der negative Prompt wurde weggelassen, dieses Modell benutzt ihn nicht.");
 
   const rows = loraRows();
-  if (!again) rows.forEach(row => setLora(row, false));
+  if (!again && complete) rows.forEach(row => setLora(row, false));
   if (!tags.length) tags = listed.filter(x => /^(?:lora|lycoris|locon|dora)$/i.test(x.type)).map(x => ["", resourceName(x), x.weight]);
   tags = [...new Map(tags.map(tag => [plain(tag[1]), tag])).values()]; // some prompts name a LoRA twice; the last strength counts
   const missing = [];
@@ -1250,12 +1253,18 @@ async function importPrompt(again) {
   if (tags.length && locked) notes.push("LoRAs sind bei diesem Foto gesperrt.");
 
   if (settings) {
-    $("mode").value = "normal";
-    defaultSampler();
-    const seed = get("Seed")?.match(/^\d+/)?.[0], steps = parseInt(get("Steps")), size = get("Size")?.match(/(\d+)\s*x\s*(\d+)/i);
-    $("seed").value = seed ?? "";
-    $("keep").checked = !!seed;
-    if (!seed) notes.push("Im Prompt steht kein Startwert (Seed). Dasselbe Bild kommt deshalb nicht heraus.");
+    if (complete) {
+      $("mode").value = "normal";
+      defaultSampler();
+    }
+    const seed = get("Seed")?.match(/^\d+/)?.[0], steps = parseInt(get("Steps")), width = get("Width"), height = get("Height");
+    const size = (get("Size|Resolution|Dimensions") ?? `${width}x${height}`).match(/(\d+)\s*[x×]\s*(\d+)/i);
+    if (!size && (width || height)) notes.push(`Im Prompt steht nur die ${width ? "Breite" : "Höhe"}. Die Größe bleibt deshalb, wie sie war.`);
+    if (seed || complete) {
+      $("seed").value = seed ?? "";
+      $("keep").checked = !!seed;
+    }
+    if (!seed && complete) notes.push("Im Prompt steht kein Startwert (Seed). Dasselbe Bild kommt deshalb nicht heraus.");
     if (steps) $("steps").value = steps;
     if (size) $("format").value = "";
     if (size) for (const [id, value] of [["width", size[1]], ["height", size[2]]]) {

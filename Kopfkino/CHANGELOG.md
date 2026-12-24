@@ -2,6 +2,11 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.6.7.0] - 2026-12-24
+### Breite und Höhe aus dem Prompt
+- Auch „width: 1344, height: 768“ und „Resolution: 1344x768“ werden übernommen, ebenso Metadaten in der Form {"width": 1344}.
+- Eine einzelne eingefügte Angabe ändert nur diesen Wert. LoRAs, Startwert und Sampler bleiben, wie sie waren.
+
 ## [0.6.6.0] - 2026-12-24
 ### Hinweise zu fehlenden LoRAs
 - Die Auswahlfelder ragen nicht mehr aus dem Kasten, jede fehlende LoRA steht nur einmal da und die Erklärung kommt nur einmal.
