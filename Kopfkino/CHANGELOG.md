@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.6.6.0] - 2026-12-24
+### Hinweise zu fehlenden LoRAs
+- Die Auswahlfelder ragen nicht mehr aus dem Kasten, jede fehlende LoRA steht nur einmal da und die Erklärung kommt nur einmal.
+
 ## [0.6.5.0] - 2026-12-24
 ### Feinere Pfeile
 - Die Pfeile bei LoRA-Stärke, CFG und Rebalance gehen in Zehntelschritten. Eingetippte Werte wie 0,65 bleiben möglich.

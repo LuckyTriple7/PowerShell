@@ -101,7 +101,7 @@ img { display: block; max-width: 100%; border-radius: 4px; }
 #refineInfo, #listInfo, #freeInfo, #notifyInfo, #compareInfo, #painterInfo, #scenesInfo, #origin, #modelInfo, #loraInfo, #loraOther, #filterInfo, #galleryInfo, #tagInfo, #fileInfo, #modelFilterInfo { font-size: 13px; color: var(--second); overflow-wrap: anywhere; }
 #notes { margin: 12px 0 0; padding: 12px 12px 12px 32px; background: var(--raised); border-radius: 8px; overflow-wrap: anywhere; }
 .alias { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
-.alias select { flex: 1 1 200px; width: auto; }
+.alias select { flex: 1 1 200px; width: auto; min-width: 0; max-width: 100%; }
 .alias button { background: var(--field); border: 1px solid var(--edge); }
 #weights, #dims { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0 12px; }
 #dims { grid-template-columns: 1fr 1fr; }
@@ -1193,7 +1193,7 @@ function linkChoice(store, name, files) {
   const score = ([file, label]) => Math.max(likeness(name, file), likeness(name, label));
   select.value = files.reduce((best, x) => score(x) > score(best) ? x : best)[0]; // only a suggestion
   box.append(select, aliasButton(store, name, "Verknüpfen", () => select.value));
-  return ["Ist die Datei da, heißt aber anders? Dann wähle sie hier aus:", box];
+  return [box];
 }
 function linkedNote(store, kind, name, label) {
   const box = document.createElement("div");
@@ -1225,7 +1225,7 @@ async function importPrompt(again) {
     $("model").value = known.value;
     modelChanged();
   } else if (found) notes.push(`Modell „${model}“ ist bei diesem Foto gesperrt, es bleibt bei der Auswahl unten. Das Bild kann abweichen.`);
-  else if (model) notes.push([`Modell „${model}“ wurde nicht gefunden, es bleibt bei der Auswahl unten. Das Bild kann abweichen. `,
+  else if (model) notes.push([`Modell „${model}“ wurde nicht gefunden, es bleibt bei der Auswahl unten. Das Bild kann abweichen. Ist die Datei da, heißt aber anders? Dann wähle sie hier aus:`,
     ...linkChoice(modelAliases, model, options.filter(o => !o.disabled).map(o => [o.value, o.text]))]);
   if (known && !exact) notes.push(linkedNote(modelAliases, "Modell", model, known.text));
 
@@ -1236,13 +1236,16 @@ async function importPrompt(again) {
   const rows = loraRows();
   if (!again) rows.forEach(row => setLora(row, false));
   if (!tags.length) tags = listed.filter(x => /^(?:lora|lycoris|locon|dora)$/i.test(x.type)).map(x => ["", resourceName(x), x.weight]);
+  tags = [...new Map(tags.map(tag => [plain(tag[1]), tag])).values()]; // some prompts name a LoRA twice; the last strength counts
+  const missing = [];
   for (const [, name, strength] of tags) {
     const same = rows.find(x => plain(x.dataset.name) === plain(name)), row = same ?? rows.find(x => x.dataset.name === loraAliases.all[plain(name)]);
     if (row && !same) notes.push(linkedNote(loraAliases, "LoRA", name, shownName(row.dataset.name)));
     if (row && !fits(row)) notes.push(`LoRA „${name}“ ist für ${readable(row.dataset.family)}, passt also nicht zum gewählten Modell und wurde weggelassen.`);
     else if (row) setLora(row, true, strength ?? 1);
-    else notes.push([`LoRA fehlt: „${name}“ (Stärke ${strength ?? 1}). Lege die Datei im Programmordner in ComfyUI\\models\\loras, klick unten auf „Zurücksetzen“ und füge den Prompt noch einmal ein. Ohne sie wird das Bild anders. `, ...linkChoice(loraAliases, name, rows.filter(fits).map(x => [x.dataset.name, shownName(x.dataset.name)]))]);
+    else missing.push([`LoRA fehlt: „${name}“ (Stärke ${strength ?? 1})`, ...linkChoice(loraAliases, name, rows.filter(fits).map(x => [x.dataset.name, shownName(x.dataset.name)]))]);
   }
+  if (missing.length) notes.push("Ohne die fehlenden LoRAs wird das Bild anders. Lege die Dateien im Programmordner in ComfyUI\\models\\loras, klick unten auf „Zurücksetzen“ und füge den Prompt noch einmal ein. Ist eine Datei da, heißt aber anders? Dann wähle sie bei ihrem Namen aus und klick auf „Verknüpfen“.", ...missing);
   if (!tags.length && /Lora hashes|"type":\s*"lora"/i.test(settings)) notes.push("Der Prompt nennt LoRAs nur in den Zusatzdaten, ohne Stärke. Kreuze sie bitte von Hand an.");
   if (tags.length && locked) notes.push("LoRAs sind bei diesem Foto gesperrt.");
 
