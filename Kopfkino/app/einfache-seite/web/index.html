@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Kopfkino</title>
+<link rel="manifest" href="manifest.json">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b5c55'/%3E%3Cpath d='M5 15h22v10a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2z' fill='%23fff'/%3E%3Cg transform='rotate(-14 5 14)'%3E%3Cpath d='M5 8.5h22V14H5z' fill='%23fff'/%3E%3Cpath d='M9 8.5h4L10.5 14h-4zM17 8.5h4L18.5 14h-4z' fill='%230b5c55'/%3E%3C/g%3E%3Cpath d='M13.5 17.5v7l6-3.5z' fill='%230b5c55'/%3E%3C/svg%3E">
 <style>
 /* Light table: neutral greys so picture colours stay true, petrol only for actions and selection */
@@ -1302,12 +1303,13 @@ async function showLoad() {
   if (!document.hidden) {
     try {
       const x = await api("/einfache-seite/load"), gb = bytes => (bytes / 2 ** 30).toLocaleString("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-      const rows = [["CPU", x.cpu], ["GPU", x.gpu], ["RAM", x.ram], ["VRAM", x.vram]].filter(([, value]) => value !== undefined);
-      $("load").replaceChildren(...rows.map(([name, value]) => {
+      const rows = [["CPU", x.cpu, x.cpu_temp], ["GPU", x.gpu, x.gpu_temp], ["RAM", x.ram], ["VRAM", x.vram]].filter(([, value]) => value !== undefined);
+      $("load").replaceChildren(...rows.map(([name, value, heat]) => {
         const label = document.createElement("span"), meter = document.createElement("meter"), memory = Array.isArray(value);
         meter.max = memory ? value[1] : 100;
         meter.value = memory ? value[0] : value;
-        label.append(`${name} ${memory ? `${gb(value[0])} von ${gb(value[1])} GB` : Math.round(value) + " %"}`, meter);
+        label.append(`${name} ${memory ? `${gb(value[0])} von ${gb(value[1])} GB` : Math.round(value) + " %"}${heat ? ` · ${Math.round(heat)} °C` : ""}`, meter);
+        if (heat && name === "CPU") label.title = "Sensor in der Nähe der CPU. Im Kern selbst ist es wärmer.";
         meter.ariaLabel = name;
         return label;
       }));

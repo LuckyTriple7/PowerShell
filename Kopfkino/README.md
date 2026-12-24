@@ -1,6 +1,6 @@
 # Kopfkino
 
-Aktuelle Version: **0.1.0.0**. Änderungen stehen in [`CHANGELOG.md`](CHANGELOG.md).
+Aktuelle Version: **0.2.0.0**. Änderungen stehen in [`CHANGELOG.md`](CHANGELOG.md).
 
 Bilder mit KI auf dem eigenen Windows-Rechner erstellen, ohne Konto und ohne Cloud. Kopfkino ist eine einfache deutsche Oberfläche für [ComfyUI](https://github.com/Comfy-Org/ComfyUI). Der Installer richtet alles ein: ComfyUI, die Bildmodelle, die Seite und ein Desktop-Symbol.
 
@@ -29,6 +29,34 @@ Ohne Rückfragen, zum Beispiel auf Laufwerk D und mit allen Modellen:
 .\Install.cmd -Target D:\Kopfkino -ZImage -SDXL -Yes
 ```
 
+### Eigene Ordner für Modelle und Bilder
+
+Sollen Modelle oder Bilder woanders liegen, zum Beispiel auf einer zweiten Festplatte, gibt es zwei Wege.
+
+**Bei der Installation:** Der Installer lädt die Modelle gleich in den gewünschten Ordner und trägt beide Pfade in `kopfkino.ini` ein.
+
+```powershell
+.\Install.cmd -Target C:\Kopfkino -Modelle D:\KI\Modelle -Bilder D:\Bilder\Kopfkino
+```
+
+**Später:** Die Datei `kopfkino.ini` im Installationsordner mit dem Editor öffnen, das Semikolon am Zeilenanfang entfernen und den Pfad anpassen:
+
+```ini
+Bilder=D:\Bilder\Kopfkino
+Modelle=D:\KI\Modelle
+```
+
+| Eintrag | Bedeutung | Ohne Angabe |
+|---|---|---|
+| `Bilder` | Ordner für die fertigen Bilder, wird bei Bedarf angelegt | `Bilder` im Installationsordner |
+| `Modelle` | zusätzlicher Modellordner mit den Unterordnern `checkpoints`, `diffusion_models`, `loras`, `text_encoders`, `upscale_models`, `vae` und `vae_approx` | nur `ComfyUI\models` |
+
+- Änderungen gelten ab dem nächsten Start: das dunkle Textfenster schließen und Kopfkino neu starten.
+- Nötig sind vollständige Pfade. Leerzeichen und Umlaute sind erlaubt, Anführungszeichen nicht nötig, Angaben wie `%USERPROFILE%\Pictures\Kopfkino` gehen auch.
+- Vorhandene Dateien werden nicht verschoben. „Meine Bilder“ zeigt nur den eingestellten Ordner, ältere Bilder also bei Bedarf selbst dorthin kopieren.
+- `ComfyUI\models` wird immer mitbenutzt, Modelle dürfen auf beide Ordner verteilt sein.
+- Eine Aktualisierung lässt `kopfkino.ini` unverändert.
+
 ### Modelle
 
 | Modell | Wofür | Download |
@@ -41,7 +69,7 @@ Ohne Rückfragen, zum Beispiel auf Laufwerk D und mit allen Modellen:
 
 ## Benutzen
 
-Das dunkle Textfenster gehört zum Programm. Es muss offen bleiben; wer es schließt, beendet Kopfkino. Das erste Bild dauert länger, weil die Modelle geladen werden.
+Kopfkino öffnet sich in einem eigenen Fenster ohne Adressleiste (Chrome oder Edge). Das dunkle Textfenster gehört zum Programm. Es muss offen bleiben; wer es schließt, beendet Kopfkino. Das erste Bild dauert länger, weil die Modelle geladen werden.
 
 - **Bild erstellen:** Text eingeben, auf **Bild erstellen** klicken. Während ein Bild entsteht, lassen sich weitere Aufträge einreihen.
 - **Szenen:** Eine Beschreibung oben, darunter pro Zeile eine Szene. Jede Zeile ergibt ein eigenes Bild. Szenenlisten lassen sich speichern.
@@ -51,7 +79,9 @@ Das dunkle Textfenster gehört zum Programm. Es muss offen bleiben; wer es schli
 - **Bild größer machen:** Doppelte oder vierfache Größe.
 - **Meine Bilder:** Filtern nach Modell, LoRA, Datum, Text und Favoriten, senden, löschen (Papierkorb), Einstellungen übernehmen und einzelne Bereiche ändern.
 
-Die fertigen Bilder liegen im Installationsordner unter `Bilder`. In jeder PNG-Datei stehen Prompt, Modell und LoRAs. Das ist beim Weitergeben zu bedenken.
+Unter dem Bild stehen Auslastung und Temperatur. Der CPU-Wert kommt von dem Sensor, den Windows ohne Administratorrechte liefert. Er sitzt in der Nähe der CPU, im Kern ist es wärmer. Fehlt der Sensor, fehlt die Angabe.
+
+Die fertigen Bilder liegen im Installationsordner unter `Bilder` oder im Ordner aus `kopfkino.ini`. In jeder PNG-Datei stehen Prompt, Modell und LoRAs. Das ist beim Weitergeben zu bedenken.
 
 ### Fotos echter Personen
 
@@ -59,9 +89,9 @@ Bei hochgeladenen Fotos sind LoRAs, Rebalance und umgebaute Modelle gesperrt, we
 
 ## Aktualisieren und entfernen
 
-- **Aktualisieren:** Neue Version herunterladen, Kopfkino schließen, `Install.cmd` starten und denselben Ordner angeben. Bilder, Modelle, Listen und Favoriten bleiben erhalten.
+- **Aktualisieren:** Neue Version herunterladen, Kopfkino schließen, `Install.cmd` starten und denselben Ordner angeben. Bilder, Modelle, Listen, Favoriten und `kopfkino.ini` bleiben erhalten.
 - **Vorhandenes ComfyUI:** Wird der Ordner einer portablen ComfyUI-Installation angegeben (mit `ComfyUI` und `python_embeded` darin), benutzt der Installer sie weiter. Getestet ist ComfyUI 0.49.0.
-- **Entfernen:** Eigene Bilder aus `Bilder` sichern, dann den Installationsordner und das Desktop-Symbol löschen. Mehr legt der Installer nicht an.
+- **Entfernen:** Eigene Bilder aus `Bilder` sichern, dann den Installationsordner und das Desktop-Symbol löschen, dazu einen eigenen Modell- oder Bilderordner, falls eingestellt. Mehr legt der Installer nicht an.
 
 ## Hilfe
 
@@ -70,6 +100,7 @@ Bei hochgeladenen Fotos sind LoRAs, Rebalance und umgebaute Modelle gesperrt, we
 | „ComfyUI konnte nicht entpackt werden“ | `winget install 7zip.7zip`, dann `Install.cmd` noch einmal starten |
 | Fehlermeldung zu CUDA oder zum Treiber | NVIDIA-Treiber aktualisieren |
 | „Speicher voll“ oder sehr langsam | Bildgröße „Normal“ wählen, andere Programme schließen, **Speicher freigeben** anklicken |
+| „Der Modellordner aus kopfkino.ini fehlt“ | Laufwerk anschließen oder den Pfad in `kopfkino.ini` korrigieren |
 | Seite sieht nach einer Aktualisierung alt aus | Strg+Umschalt+R drücken |
 
 Kopfkino ist nur auf dem eigenen Rechner erreichbar (`127.0.0.1`, Port 8188), nicht im Netzwerk.

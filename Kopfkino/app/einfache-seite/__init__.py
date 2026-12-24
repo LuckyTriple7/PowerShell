@@ -3,6 +3,7 @@ import asyncio
 import ctypes
 import os
 import subprocess
+from ctypes import wintypes
 
 import folder_paths
 import psutil
@@ -37,15 +38,50 @@ async def get_families(request):
     return web.json_response(await asyncio.to_thread(families))
 
 
+class CounterValue(ctypes.Structure):
+    """PDH_FMT_COUNTERVALUE of the Windows API, read as a double."""
+    _fields_ = [("status", wintypes.DWORD), ("value", ctypes.c_double)]
+
+
+class CounterItem(ctypes.Structure):
+    """PDH_FMT_COUNTERVALUE_ITEM_W of the Windows API."""
+    _fields_ = [("name", wintypes.LPWSTR), ("counter", CounterValue)]
+
+
+sensors, sensor_query = wintypes.HANDLE(), wintypes.HANDLE()
+try:
+    ctypes.windll.pdh.PdhOpenQueryW(None, None, ctypes.byref(sensor_query))
+    ctypes.windll.pdh.PdhAddEnglishCounterW(sensor_query, r"\Thermal Zone Information(*)\High Precision Temperature", None, ctypes.byref(sensors))
+except (AttributeError, OSError):
+    pass  # the page leaves the temperature out
+
+
+def board_temperature():
+    """Warmest sensor Windows offers without admin rights, in Celsius, or None. It sits near the CPU, the core itself is hotter."""
+    if not sensors:
+        return None
+    pdh, size, count = ctypes.windll.pdh, wintypes.DWORD(0), wintypes.DWORD(0)
+    pdh.PdhCollectQueryData(sensor_query)
+    pdh.PdhGetFormattedCounterArrayW(sensors, 0x200, ctypes.byref(size), ctypes.byref(count), None)
+    data = ctypes.create_string_buffer(size.value)
+    if not size.value or pdh.PdhGetFormattedCounterArrayW(sensors, 0x200, ctypes.byref(size), ctypes.byref(count), data):
+        return None
+    items = ctypes.cast(data, ctypes.POINTER(CounterItem))
+    found = [items[i].counter.value / 10 - 273.15 for i in range(count.value) if not items[i].counter.status]
+    return max((x for x in found if 0 < x < 130), default=None)  # tenths of Kelvin; 0 means no sensor
+
+
 def load():
     """Usage of the whole computer, not only of this program; memory in bytes."""
     ram = psutil.virtual_memory()
     found = {"ram": [ram.total - ram.available, ram.total]}
     try:
-        out = subprocess.run(["nvidia-smi", "--query-gpu=utilization.gpu,memory.used,memory.total", "--format=csv,noheader,nounits"],
+        out = subprocess.run(["nvidia-smi", "--query-gpu=utilization.gpu,memory.used,memory.total,temperature.gpu", "--format=csv,noheader,nounits"],
                              capture_output=True, text=True, timeout=5, check=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)).stdout
-        gpu, used, total = (float(x) for x in out.splitlines()[0].split(","))
+        *numbers, heat = out.splitlines()[0].split(",")
+        gpu, used, total = (float(x) for x in numbers)
         found.update(gpu=gpu, vram=[used * 2**20, total * 2**20])
+        found["gpu_temp"] = float(heat)  # last: some cards answer "[N/A]"
     except (OSError, subprocess.SubprocessError, ValueError, IndexError):
         pass  # no NVIDIA card or no answer: the page leaves these two out
     return found
@@ -87,4 +123,12 @@ psutil.cpu_percent()  # the first call only starts the measurement
 @PromptServer.instance.routes.get("/einfache-seite/load")
 async def get_load(request):
     # psutil measures per thread since that thread's last call, so not in the changing worker threads
-    return web.json_response({"cpu": psutil.cpu_percent(), **await asyncio.to_thread(load)})
+    return web.json_response({"cpu": psutil.cpu_percent(), "cpu_temp": board_temperature(), **await asyncio.to_thread(load)})
+
+
+async def always_fresh(request, response):
+    # Without this a browser may show an old page after an update
+    if request.path.startswith("/extensions/einfache-seite/"):
+        response.headers["Cache-Control"] = "no-cache"
+
+PromptServer.instance.app.on_response_prepare.append(always_fresh)
