@@ -158,9 +158,10 @@ dialog::backdrop { background: #0009; }
 #tagEditor { width: min(480px, 96vw); }
 #tagEditor h2 { overflow-wrap: anywhere; }
 #nameForm, #tagForm, #linkForm { display: grid; grid-template-columns: 1fr auto; gap: 0 8px; margin-bottom: 24px; }
-#tagForm label, #nameForm label, #nameInfo, #linkForm label, #linkInfo, #findHelp { grid-column: 1 / -1; margin-top: 12px; }
+#tagForm label, #nameForm label, #nameInfo, #linkForm label, #linkInfo, #findHelp, #hashBox { grid-column: 1 / -1; margin-top: 12px; }
 #sourceTools { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; margin-top: 8px; }
 #openSource { color: inherit; }
+#hash { user-select: all; overflow-wrap: anywhere; }
 #painter { width: min(1100px, 96vw); max-width: none; max-height: 96vh; }
 #paintBox { position: relative; width: fit-content; margin: 16px auto; }
 #paintBox img { max-height: 56vh; border-radius: 0; }
@@ -379,6 +380,7 @@ dialog::backdrop { background: #0009; }
     <div id="sourceTools"><button type="button" id="findSource" aria-describedby="findHelp">Quelle suchen</button><button type="button" id="takeSource" hidden>Link übernehmen</button><a id="openSource" target="_blank" rel="noopener noreferrer" hidden>Quellseite öffnen</a></div>
     <p id="findHelp">Fragt bei Civitai mit der Prüfsumme der Datei nach. Die Datei selbst wird nicht übertragen.</p>
     <p id="linkInfo" role="status"></p>
+    <p id="hashBox" hidden>Prüfsumme (SHA256), ein Klick markiert sie ganz:<br><code id="hash"></code></p>
   </form>
   <button type="button" id="tagClose">Fertig</button>
 </dialog>
@@ -775,7 +777,7 @@ async function listLoras() {
       $("loras").append(row);
     }
     showFamily();
-    await Promise.allSettled([loraTags.load(), modelTags.load(), loraLinks.load(), loraNames.load(), modelNames.load(), modelLinks.load(), loraAliases.load(), modelAliases.load()]); // the editor reports it, the LoRAs work without tags
+    await Promise.allSettled([loraTags.load(), modelTags.load(), loraLinks.load(), loraNames.load(), modelNames.load(), modelLinks.load(), loraHashes.load(), modelHashes.load(), loraAliases.load(), modelAliases.load()]); // the editor reports it, the LoRAs work without tags
     showNames();
   } catch (err) {
     $("loraInfo").textContent = "LoRAs konnten nicht geladen werden. " + err.message;
@@ -802,7 +804,7 @@ function loraStore(file) {
   };
   return store;
 }
-const loraTags = loraStore("lora-tags.json"), modelTags = loraStore("model-tags.json"), loraLinks = loraStore("lora-links.json"), loraNames = loraStore("lora-names.json"), modelNames = loraStore("model-names.json"), modelLinks = loraStore("model-links.json");
+const loraTags = loraStore("lora-tags.json"), modelTags = loraStore("model-tags.json"), loraLinks = loraStore("lora-links.json"), loraNames = loraStore("lora-names.json"), modelNames = loraStore("model-names.json"), modelLinks = loraStore("model-links.json"), loraHashes = loraStore("lora-hashes.json"), modelHashes = loraStore("model-hashes.json");
 // Names used in prompts of others, by their plain form, for files that are called differently here
 const loraAliases = loraStore("lora-aliases.json"), modelAliases = loraStore("model-aliases.json");
 const shownName = lora => loraNames.all[lora] || plainName(lora), shownModel = model => modelNames.all[model] || plainName(model);
@@ -871,6 +873,7 @@ function openEditor(file, isModel) {
   $("linkUrl").value = (isModel ? modelLinks : loraLinks).all[file] ?? "";
   $("tagNew").value = $("nameInfo").textContent = $("linkInfo").textContent = "";
   $("fileInfo").textContent = "Datei: " + file;
+  showHash((isModel ? modelHashes : loraHashes).all[file]);
   showSource();
   showChoices();
   $("tagEditor").showModal();
@@ -990,6 +993,10 @@ function showSource(found = null) {
   $("openSource").hidden = !address;
   $("openSource").href = address;
 }
+function showHash(sum = "") {
+  $("hash").textContent = sum;
+  $("hashBox").hidden = !sum;
+}
 $("linkUrl").oninput = () => showSource();
 $("takeSource").onclick = async () => {
   const { url, title } = foundSource;
@@ -1001,19 +1008,24 @@ $("findSource").onclick = async () => {
   const file = taggedLora, isModel = editsModel, info = $("linkInfo");
   $("findSource").disabled = true;
   info.textContent = "Lese die Datei und frage bei Civitai nach. Bei großen Modellen dauert das etwas …";
-  let status = 0, found = null;
+  let status = 0, found = null, sum, unsaved = "";
   try {
     const r = await fetch("/einfache-seite/source", { method: "POST", body: JSON.stringify({ name: file, model: isModel }) });
     status = r.status;
-    if (r.ok) found = await r.json();
+    const answer = await r.json().catch(() => ({})); // an older program answers without JSON
+    if (r.ok) found = answer;
+    sum = answer.sha256;
   } catch { /* reported below */ }
+  if (sum) await (isModel ? modelHashes : loraHashes).save(file, sum).catch(() => { unsaved = " Die Prüfsumme konnte nicht gespeichert werden."; });
   $("findSource").disabled = false;
   // Someone may have closed the window or opened it for another file meanwhile
   if (!$("tagEditor").open || file !== taggedLora || isModel !== editsModel) return;
+  if (sum) showHash(sum);
   if (!found) {
     info.textContent = status === 404 ? "Civitai kennt diese Datei nicht. Vielleicht stammt sie von einer anderen Seite, zum Beispiel Hugging Face."
       : status === 405 ? "„Kopfkino“ muss einmal neu gestartet werden: das dunkle Textfenster schließen, dann das Desktop-Symbol starten."
       : status === 410 ? "Die Datei ist nicht mehr im Ordner." : status ? "Civitai antwortet gerade nicht. Prüfe die Internetverbindung oder versuche es später noch einmal." : "Läuft das Programm noch?";
+    info.textContent += unsaved;
     return;
   }
   const old = $("linkUrl").value.trim();

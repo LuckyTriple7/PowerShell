@@ -181,15 +181,18 @@ async def find_source(request):
         return web.json_response({}, status=410)
     try:
         digest = await asyncio.to_thread(checksum, path)
+    except OSError:
+        return web.json_response({}, status=410)
+    try:
         async with ClientSession(timeout=ClientTimeout(total=30)) as session, session.get(f"{CIVITAI}/api/v1/model-versions/by-hash/{digest}") as answer:
             if answer.status == 404:
-                return web.json_response({}, status=404)
+                return web.json_response({"sha256": digest}, status=404)
             answer.raise_for_status()
             found = await answer.json()
         url = f"{CIVITAI}/models/{int(found['modelId'])}?modelVersionId={int(found['id'])}"
-        return web.json_response({"url": url, "title": str(found["model"]["name"])})
+        return web.json_response({"url": url, "title": str(found["model"]["name"]), "sha256": digest})
     except (ClientError, OSError, ValueError, KeyError, TypeError):  # a timeout is an OSError too
-        return web.json_response({}, status=502)
+        return web.json_response({"sha256": digest}, status=502)
 
 
 psutil.cpu_percent()  # the first call only starts the measurement

@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.5.2.0] - 2026-12-24
+### Prüfsumme anzeigen
+- „Quelle suchen“ zeigt die Prüfsumme (SHA256) der Datei an und speichert sie, auch wenn Civitai nichts findet.
+
 ## [0.5.1.0] - 2026-12-24
 ### Quellseite öffnen
 - „Quellseite öffnen“ direkt im Fenster für Name, Tags und Link. Eine gefundene Seite lässt sich ansehen, bevor sie einen vorhandenen Link ersetzt.
