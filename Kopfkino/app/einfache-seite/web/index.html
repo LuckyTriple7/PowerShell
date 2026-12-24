@@ -628,7 +628,7 @@ function connect() {
       const { type, data } = JSON.parse(e.data);
       if (!data?.prompt_id || !data.node) return;
       const p = progress[data.prompt_id] ??= {};
-      if (type === "executing") Object.assign(p, { node: data.node, value: 0, first: null });
+      if (type === "executing") Object.assign(p, { node: data.node, value: 0, first: null, at: Date.now() });
       if (type !== "progress") return;
       p.first ??= { value: data.value, at: Date.now() };
       Object.assign(p, { node: data.node, value: data.value, max: data.max, at: Date.now() });
@@ -640,7 +640,13 @@ const PHASES = { checkpoint: "Modell wird geladen", unet: "Modell wird geladen",
   write: "Text wird geschrieben", negative: "Prompt wird ausgewertet", sample: "Modell wird auf die Grafikkarte geladen", decode: "Bild wird fertiggestellt", whole: "Bild wird fertiggestellt", save: "Bild wird gespeichert" };
 function showProgress(job) {
   $("progress").hidden = !job.id || socket?.readyState !== WebSocket.OPEN;
-  const p = progress[job.id], bar = $("bar");
+  const p = progress[job.id], bar = $("bar"), silent = Math.floor((Date.now() - p?.at) / 60000);
+  // A hanging graphics driver reports nothing; large models may also need minutes, so this only informs
+  if (silent >= 3) {
+    bar.removeAttribute("value");
+    $("detail").textContent = `Seit ${silent} Minuten keine Rückmeldung. Schau in das dunkle Textfenster. Steht dort ein Fehler, schließe es und starte Kopfkino neu.`;
+    return;
+  }
   if (p?.node !== "sample" || !p.value) {
     if (p?.node === "decode" || p?.node === "save") bar.value = 1;
     else bar.removeAttribute("value"); // moves without a known end
@@ -675,16 +681,23 @@ async function run(prompt, job = {}) {
     body: JSON.stringify({ prompt, client_id: clientId, extra_data: { preview_method: "taesd" } }).replace(/"seed":"(\d+)"/, '"seed":$1') });
   job.id = prompt_id;
   if (job.cancelled) await cancel(job); // clicked while the job was being sent
-  for (;;) {
+  for (let missing = false;;) {
     await sleep(1500);
     const result = (await api("/history/" + prompt_id))[prompt_id];
     const out = result?.outputs?.save?.images?.[0];
     if (result?.outputs?.save?.text) return result.outputs.save.text[0];
     if (out) return "/view?" + new URLSearchParams({ filename: out.filename, subfolder: out.subfolder, type: out.type });
     if (job.cancelled) throw new Error("Abgebrochen.");
-    if (!result) continue;
+    if (!result) {
+      // A program restarted after a crash knows nothing of this job. Twice in a row, as it may finish between the two requests
+      const queue = await api("/queue").catch(() => null), gone = !!queue && ![...queue.queue_running, ...queue.queue_pending].some(x => x[1] === prompt_id);
+      if (gone && missing) throw Object.assign(new Error("Das Programm wurde mittendrin beendet, vielleicht nach einem Absturz. Dieser Auftrag ist verloren. War das Modell zu groß für die Grafikkarte, nimm ein kleineres Modell oder eine kleinere Bildgröße."), { offline: true });
+      missing = gone;
+      continue;
+    }
     const err = result.status?.messages?.find(m => m[0] === "execution_error");
-    throw new Error((prompt.write ? "Der Text konnte nicht geschrieben werden. " : "Das Bild konnte nicht erstellt werden. ") + (err?.[1]?.exception_message ?? ""));
+    const reason = err?.[1]?.exception_message ?? "", full = /out of memory|allocation on device/i.test(reason) || /OutOfMemory/.test(err?.[1]?.exception_type);
+    throw new Error((prompt.write ? "Der Text konnte nicht geschrieben werden. " : "Das Bild konnte nicht erstellt werden. ") + (full ? "Der Speicher der Grafikkarte reicht nicht. Nimm ein kleineres Modell oder eine kleinere Bildgröße, oder klick auf „Speicher freigeben“ und versuche es noch einmal." : reason));
   }
 }
 

@@ -2,6 +2,12 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.4.1.0] - 2026-12-24
+### Abstürze werden erkannt
+- Wird das Programm während eines Auftrags beendet und neu gestartet, meldet Kopfkino den verlorenen Auftrag, statt endlos zu warten. Wartende Aufträge bleiben erhalten.
+- Hinweis, wenn drei Minuten lang keine Rückmeldung kommt.
+- Verständliche Meldung, wenn der Speicher der Grafikkarte nicht reicht.
+
 ## [0.4.0.0] - 2026-12-24
 ### Trainingsbilder für eigene LoRAs
 - „Als Trainingsbilder speichern“ in „Meine Bilder“ legt angekreuzte Bilder mit je einer Textdatei in einen eigenen Ordner. Beschreibungen lassen sich vorher anpassen, ein Kennwort kommt auf Wunsch davor.
