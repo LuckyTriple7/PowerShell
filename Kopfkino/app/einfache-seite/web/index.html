@@ -1065,6 +1065,12 @@ $("nameForm").onsubmit = e => { e.preventDefault(); saveName(); };
 // Also saves what was typed but not saved yet
 $("tagClose").onclick = async () => { if ((await saveName()) & (await saveLink())) $("tagEditor").close(); };
 
+// Arrows go in tenths, but only while a field is in use: as a fixed step, the browser would refuse a typed 0.65
+for (const type of ["pointerdown", "focusin"]) document.addEventListener(type, e => { if (e.target.matches('[type=number][step="any"]')) e.target.step = "0.1"; });
+const anyStep = e => { if (e.target.matches('[type=number][step="0.1"]')) e.target.step = "any"; };
+document.addEventListener("focusout", anyStep);
+document.addEventListener("keydown", e => { if (e.key === "Enter") anyStep(e); });
+
 const loraRows = () => [...document.querySelectorAll(".lora")];
 const fits = row => ["unbekannt", familyOf($("model").value)].includes(row.dataset.family);
 const readable = family => ({ krea2: "Krea 2", flux3: "FLUX 3", zimage: "Z-Image", chroma: "Chroma", qwen21: "Qwen Image 2.1" })[family] ?? family;
