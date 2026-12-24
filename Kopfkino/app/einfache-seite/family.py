@@ -4,6 +4,8 @@ import re
 
 # Structure is checked before metadata: every file has it, and it decides whether ComfyUI can use the file at all
 STRUCTURE = [
+    ("Chroma Radiance", r"nerf_(blocks|image_embedder|final_layer)"),  # works on pixels and needs another setup
+    ("chroma", r"distilled_guidance_layer"),
     ("krea2", r"txt_?fusion|text_?fusion|(^|_)blocks_\d+_attn_(w[qkvo]|gate|to_gate)(_|$)"),
     # Diffusers names: ComfyUI has no mapping for them and would silently ignore the LoRA
     ("FLUX 3, aber in einem Format, das ComfyUI nicht liest", r"mode_blocks_(\w+_)?\d+_(attn_to|ff_linear)"),
@@ -12,7 +14,7 @@ STRUCTURE = [
     ("flux3", r"mode_blocks_|(^|_)single_blocks_\d+_(q_proj|k_proj|v_proj|qkv|mlp_in|mlp_out|attn_out)(_|$)"),
     ("zimage", r"noise_refiner_|context_refiner_|(^|_)layers_\d+_(attention|feed_forward|adaLN)"),
 ]
-NAMES = [("krea", "krea2"), ("flux3", "flux3"), ("zimage", "zimage"), ("sdxl|stablediffusionxl", "SDXL"), ("flux2", "FLUX 2"), ("flux1", "FLUX 1"),
+NAMES = [("krea", "krea2"), ("chroma", "chroma"), ("flux3", "flux3"), ("zimage", "zimage"), ("sdxl|stablediffusionxl", "SDXL"), ("flux2", "FLUX 2"), ("flux1", "FLUX 1"),
          ("minimaxh3", "MiniMax H3"), ("qwen", "Qwen-Image"), ("wan", "Wan"), ("sdv1|sd1|stablediffusionv1", "SD 1.5")]
 LORA = re.compile(r"lora|lokr|hada|dora|\.diff(_b)?$|\.alpha$")
 

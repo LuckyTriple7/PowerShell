@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.6.0.0] - 2026-12-24
+### Chroma1-HD
+- Neues Modell Chroma1-HD für Bilder aus Text, mit negativem Prompt und passenden LoRAs. Der Installer lädt es auf Wunsch (`-Chroma`).
+
 ## [0.5.2.0] - 2026-12-24
 ### Prüfsumme anzeigen
 - „Quelle suchen“ zeigt die Prüfsumme (SHA256) der Datei an und speichert sie, auch wenn Civitai nichts findet.

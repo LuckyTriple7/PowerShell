@@ -11,6 +11,8 @@
   Eigener Ordner für die fertigen Bilder. Steht danach in kopfkino.ini.
 .PARAMETER ZImage
   Installiert zusätzlich Z-Image-Turbo (10 GB).
+.PARAMETER Chroma
+  Installiert zusätzlich Chroma1-HD (14 GB).
 .PARAMETER SDXL
   Installiert zusätzlich SDXL 1.0 (6,5 GB).
 .PARAMETER Yes
@@ -19,10 +21,10 @@
   Legt kein Desktop-Symbol an.
 #>
 [CmdletBinding()]
-param([string]$Target, [string]$Modelle, [string]$Bilder, [switch]$ZImage, [switch]$SDXL, [switch]$Yes, [switch]$NoShortcut)
+param([string]$Target, [string]$Modelle, [string]$Bilder, [switch]$ZImage, [switch]$Chroma, [switch]$SDXL, [switch]$Yes, [switch]$NoShortcut)
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue' # the progress bar of Expand-Archive slows it down
-$version = '0.5.2.0'
+$version = '0.6.0.0'
 . "$PSScriptRoot\app\einstellungen.ps1"
 
 # Fixed revisions with checksums, so everyone gets the tested files
@@ -31,6 +33,7 @@ $comfy = @{ Name = 'ComfyUI 0.49.0'; Size = 2061674932; Hash = 'e9b0c0ca2cb17108
 $hf = 'https://huggingface.co'
 $krea = "$hf/Comfy-Org/Krea-2/resolve/588feaf955b08b9ac4723eeb751752ab045dba71"
 $zimg = "$hf/Comfy-Org/z_image_turbo/resolve/6fc90a3b1b653e935a0d175e260736de25b84df5/split_files"
+$chromaHd = "$hf/Comfy-Org/Chroma1-HD/resolve/595f6c4194ea076c87f2d88f753f331edc221644/split_files"
 $models = @(
   @{ Set = 'Krea'; Path = 'diffusion_models\krea2_turbo_nvfp4.safetensors'; Size = 7673668448; Url = "$krea/diffusion_models/krea2_turbo_nvfp4.safetensors"; Hash = '61527003b2d537055494d01bc8efe51d6e86e64192ba23e3721a5647231fe394' }
   @{ Set = 'Krea'; Path = 'text_encoders\qwen3vl_4b_fp8_scaled.safetensors'; Size = 5242467968; Url = "$krea/text_encoders/qwen3vl_4b_fp8_scaled.safetensors"; Hash = '54bd5144df0bbc25dd6ccadfcb826b521445a1b06ae5a42570bdd2974ca87094' }
@@ -39,7 +42,9 @@ $models = @(
   @{ Set = 'Krea'; Path = 'upscale_models\RealESRGAN_x4plus.safetensors'; Size = 66857836; Url = "$hf/Comfy-Org/Real-ESRGAN_repackaged/resolve/5fd49b7b278836f48af63ecd314d0f98ab336105/RealESRGAN_x4plus.safetensors"; Hash = '37f9a931c215f040aa6d50f711f2cb115f713c46df1d0d6469a8bd7bfe9a60bb' }
   @{ Set = 'ZImage'; Path = 'diffusion_models\z_image_turbo_nvfp4.safetensors'; Size = 4509509600; Url = "$zimg/diffusion_models/z_image_turbo_nvfp4.safetensors"; Hash = 'a553c889dbcb910de4c98293237573219a37007c1074a3f04576646a088bd5c8' }
   @{ Set = 'ZImage'; Path = 'text_encoders\qwen_3_4b_fp8_mixed.safetensors'; Size = 5631994051; Url = "$zimg/text_encoders/qwen_3_4b_fp8_mixed.safetensors"; Hash = '72450b19758172c5a7273cf7de729d1c17e7f434a104a00167624cba94f68f15' }
-  @{ Set = 'ZImage'; Path = 'vae\z_image_ae.safetensors'; Size = 335304388; Url = "$zimg/vae/ae.safetensors"; Hash = 'afc8e28272cd15db3919bacdb6918ce9c1ed22e96cb12c4d5ed0fba823529e38' }
+  @{ Set = 'ZImage', 'Chroma'; Path = 'vae\z_image_ae.safetensors'; Size = 335304388; Url = "$zimg/vae/ae.safetensors"; Hash = 'afc8e28272cd15db3919bacdb6918ce9c1ed22e96cb12c4d5ed0fba823529e38' }
+  @{ Set = 'Chroma'; Path = 'diffusion_models\Chroma1-HD-fp8mixed.safetensors'; Size = 9193379316; Url = "$chromaHd/diffusion_models/Chroma1-HD-fp8mixed.safetensors"; Hash = 'a2928ca6075f308f4d5e2182e2b96120fa8ad270ec6ea9b1b5c724c85c49a575' }
+  @{ Set = 'Chroma'; Path = 'text_encoders\t5xxl_fp8_e4m3fn_scaled.safetensors'; Size = 5157348688; Url = "$hf/comfyanonymous/flux_text_encoders/resolve/6af2a98e3f615bdfa612fbd85da93d1ed5f69ef5/t5xxl_fp8_e4m3fn_scaled.safetensors"; Hash = 'a498f0485dc9536735258018417c3fd7758dc3bccc0a645feaa472b34955557a' }
   @{ Set = 'SDXL'; Path = 'checkpoints\sd_xl_base_1.0.safetensors'; Size = 6938078334; Url = "$hf/stabilityai/stable-diffusion-xl-base-1.0/resolve/462165984030d82259a11f4367a4eed129e94a7b/sd_xl_base_1.0.safetensors"; Hash = '31e35c80fc4829d14f90153f4c74cd59c90b779f6afe05a74cd6120b893f7e5b' }
 )
 $preview = @{ Size = 22642902; Hash = '04766eac0221b5390b985ae3fdcca652cbb4b1e8b82b28ea7ff89dfad1b1a93f'
@@ -113,11 +118,12 @@ function Install-Kopfkino {
   if (-not $Yes) {
     Write-Host "`nKrea 2 wird immer installiert (Bilder aus Text und aus Fotos). Zusätzlich möglich:"
     if (-not $ZImage) { $ZImage = Test-Answer '  Z-Image-Turbo, nur aus Text, 10 GB?' }
+    if (-not $Chroma) { $Chroma = Test-Answer '  Chroma1-HD, nur aus Text, langsamer, 14 GB?' }
     if (-not $SDXL) { $SDXL = Test-Answer '  SDXL 1.0, älter, viele LoRAs, 6,5 GB?' }
   }
-  $sets = @('Krea') + @(if ($ZImage) { 'ZImage' }) + @(if ($SDXL) { 'SDXL' })
+  $sets = @('Krea') + @(if ($ZImage) { 'ZImage' }) + @(if ($Chroma) { 'Chroma' }) + @(if ($SDXL) { 'SDXL' })
   $root = $chosen.Modelle.TrimEnd('\')
-  $todo = @($models | Where-Object { $_.Set -in $sets -and -not (Test-Path -LiteralPath "$root\$($_.Path)", "$Target\ComfyUI\models\$($_.Path)" | Where-Object { $_ }) })
+  $todo = @($models | Where-Object { (@($_.Set) -match "^($($sets -join '|'))$") -and -not (Test-Path -LiteralPath "$root\$($_.Path)", "$Target\ComfyUI\models\$($_.Path)" | Where-Object { $_ }) })
   $download = [double]($todo | ForEach-Object { $_.Size } | Measure-Object -Sum).Sum
   # What each drive needs; the models may lie on another one
   $programDrive = $Target.Substring(0, 2); $modelDrive = Split-Path $root -Qualifier -ErrorAction SilentlyContinue

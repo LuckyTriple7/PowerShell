@@ -1,6 +1,6 @@
 # Kopfkino
 
-Aktuelle Version: **0.5.2.0**. Änderungen stehen in [`CHANGELOG.md`](CHANGELOG.md).
+Aktuelle Version: **0.6.0.0**. Änderungen stehen in [`CHANGELOG.md`](CHANGELOG.md).
 
 Bilder mit KI auf dem eigenen Windows-Rechner erstellen, ohne Konto und ohne Cloud. Kopfkino ist eine einfache deutsche Oberfläche für [ComfyUI](https://github.com/Comfy-Org/ComfyUI). Der Installer richtet alles ein: ComfyUI, die Bildmodelle, die Seite und ein Desktop-Symbol.
 
@@ -11,7 +11,7 @@ Bilder mit KI auf dem eigenen Windows-Rechner erstellen, ohne Konto und ohne Clo
 | Windows | 10 oder 11, 64 Bit |
 | Grafikkarte | NVIDIA mit mindestens 8 GB Speicher, Treiber 580 oder neuer |
 | Arbeitsspeicher | 32 GB empfohlen |
-| Freier Platz | etwa 25 GB, mit allen Modellen etwa 42 GB |
+| Freier Platz | etwa 25 GB, mit allen Modellen etwa 57 GB |
 | Internet | nur für die Installation (etwa 15 GB Download) und für **Quelle suchen** |
 
 ## Installation
@@ -26,7 +26,7 @@ Administratorrechte sind nicht nötig. Bricht ein Download ab, `Install.cmd` noc
 Ohne Rückfragen, zum Beispiel auf Laufwerk D und mit allen Modellen:
 
 ```powershell
-.\Install.cmd -Target D:\Kopfkino -ZImage -SDXL -Yes
+.\Install.cmd -Target D:\Kopfkino -ZImage -Chroma -SDXL -Yes
 ```
 
 ### Eigene Ordner für Modelle und Bilder
@@ -67,6 +67,7 @@ Modelle=C:\Kopfkino\ComfyUI\models
 |---|---|---|
 | Krea 2 Turbo mit Identity Edit | immer dabei: Bilder aus Text und aus Fotos | 13 GB |
 | Z-Image-Turbo | Bilder aus Text | 10 GB |
+| Chroma1-HD | Bilder aus Text, viele Stile, langsamer | 14 GB |
 | SDXL 1.0 | älter, dafür gibt es sehr viele LoRAs | 6,5 GB |
 
 **FLUX 3 Klein** verlangt eine Anmeldung bei Hugging Face, deshalb lädt der Installer es nicht.
@@ -124,6 +125,8 @@ Das Repo enthält nur die Seite und die Skripte. Alles andere lädt der Installe
 | [Krea 2 Identity Edit](https://huggingface.co/conradlocke/krea2-identity-edit) | eigene Lizenz, siehe Seite |
 | [comfyui-krea2edit](https://github.com/lbouaraba/comfyui-krea2edit) | Apache-2.0 |
 | [Z-Image-Turbo](https://huggingface.co/Comfy-Org/z_image_turbo) | Apache-2.0 |
+| [Chroma1-HD](https://huggingface.co/Comfy-Org/Chroma1-HD) | Apache-2.0 |
+| [T5-XXL](https://huggingface.co/comfyanonymous/flux_text_encoders) (Textmodell für Chroma) | Apache-2.0 |
 | [SDXL 1.0](https://huggingface.co/stabilityai/stable-diffusion-xl-base-1.0) | OpenRAIL++ |
 | [Real-ESRGAN](https://huggingface.co/Comfy-Org/Real-ESRGAN_repackaged) | BSD-3-Clause |
 | [taehv](https://github.com/madebyollin/taehv) (Live-Vorschau) | MIT |
