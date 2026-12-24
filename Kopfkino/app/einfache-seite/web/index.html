@@ -159,7 +159,8 @@ dialog::backdrop { background: #0009; }
 #tagEditor h2 { overflow-wrap: anywhere; }
 #nameForm, #tagForm, #linkForm { display: grid; grid-template-columns: 1fr auto; gap: 0 8px; margin-bottom: 24px; }
 #tagForm label, #nameForm label, #nameInfo, #linkForm label, #linkInfo, #findHelp { grid-column: 1 / -1; margin-top: 12px; }
-#findSource { justify-self: start; margin-top: 8px; }
+#sourceTools { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; margin-top: 8px; }
+#openSource { color: inherit; }
 #painter { width: min(1100px, 96vw); max-width: none; max-height: 96vh; }
 #paintBox { position: relative; width: fit-content; margin: 16px auto; }
 #paintBox img { max-height: 56vh; border-radius: 0; }
@@ -375,7 +376,7 @@ dialog::backdrop { background: #0009; }
     <label for="linkUrl">Link zur Quelle</label>
     <input id="linkUrl" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://…">
     <button class="primary">Speichern</button>
-    <button type="button" id="findSource" aria-describedby="findHelp">Quelle suchen</button>
+    <div id="sourceTools"><button type="button" id="findSource" aria-describedby="findHelp">Quelle suchen</button><button type="button" id="takeSource" hidden>Link übernehmen</button><a id="openSource" target="_blank" rel="noopener noreferrer" hidden>Quellseite öffnen</a></div>
     <p id="findHelp">Fragt bei Civitai mit der Prüfsumme der Datei nach. Die Datei selbst wird nicht übertragen.</p>
     <p id="linkInfo" role="status"></p>
   </form>
@@ -870,6 +871,7 @@ function openEditor(file, isModel) {
   $("linkUrl").value = (isModel ? modelLinks : loraLinks).all[file] ?? "";
   $("tagNew").value = $("nameInfo").textContent = $("linkInfo").textContent = "";
   $("fileInfo").textContent = "Datei: " + file;
+  showSource();
   showChoices();
   $("tagEditor").showModal();
 }
@@ -979,6 +981,22 @@ $("tagForm").onsubmit = async e => {
   if (tag && await changeTag(tag, true)) $("tagNew").value = "";
 };
 $("linkForm").onsubmit = e => { e.preventDefault(); saveLink(); };
+// Opens what was found, else what is in the field; a found page can be looked at before it replaces a link
+let foundSource = null;
+function showSource(found = null) {
+  const address = found?.url ?? webAddress($("linkUrl").value.trim());
+  foundSource = found;
+  $("takeSource").hidden = !found;
+  $("openSource").hidden = !address;
+  $("openSource").href = address;
+}
+$("linkUrl").oninput = () => showSource();
+$("takeSource").onclick = async () => {
+  const { url, title } = foundSource;
+  $("linkUrl").value = url;
+  showSource();
+  if (await saveLink()) $("linkInfo").textContent = `Gespeichert: „${title}“`;
+};
 $("findSource").onclick = async () => {
   const file = taggedLora, isModel = editsModel, info = $("linkInfo");
   $("findSource").disabled = true;
@@ -999,11 +1017,13 @@ $("findSource").onclick = async () => {
     return;
   }
   const old = $("linkUrl").value.trim();
-  if (old && old !== found.url && !confirm(`Gefunden: „${found.title}“\n${found.url}\n\nDen vorhandenen Link ersetzen?`)) {
-    info.textContent = `Gefunden: „${found.title}“. Der bisherige Link bleibt.`;
+  if (old && old !== found.url) {
+    showSource(found);
+    info.textContent = `Gefunden: „${found.title}“. Dein bisheriger Link bleibt, bis du auf „Link übernehmen“ klickst.`;
     return;
   }
   $("linkUrl").value = found.url;
+  showSource();
   if (await saveLink()) info.textContent = `Gefunden und gespeichert: „${found.title}“`;
 };
 $("nameForm").onsubmit = e => { e.preventDefault(); saveName(); };

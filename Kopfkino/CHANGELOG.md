@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.5.1.0] - 2026-12-24
+### Quellseite öffnen
+- „Quellseite öffnen“ direkt im Fenster für Name, Tags und Link. Eine gefundene Seite lässt sich ansehen, bevor sie einen vorhandenen Link ersetzt.
+
 ## [0.5.0.0] - 2026-12-24
 ### Quelle suchen
 - Neuer Knopf beim Link zur Quelle von Modellen und LoRAs: findet über die Prüfsumme der Datei die passende Seite bei Civitai und speichert den Link. Gesucht wird nur auf Klick.
