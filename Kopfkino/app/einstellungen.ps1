@@ -16,7 +16,7 @@ function Get-Setting([string]$ini, [string]$name) {
 # The file always exists and always shows the folders in use; own changes and comments stay
 function Set-Setting([string]$ini, [hashtable]$values) {
   $lines = @(if ((Test-Path -LiteralPath $ini) -and (Get-Item -LiteralPath $ini).Length) { Get-Content -LiteralPath $ini -Encoding UTF8 } else {
-    '; Ordner von Kopfkino. Einfach den Pfad hinter dem = ändern, speichern und Kopfkino neu starten.'
+    '; Ordner von Kopfkino. Ändern geht in Kopfkino über das Zahnrad oder hier: Pfad hinter dem = ändern, speichern, Kopfkino neu starten.'
     ''
     '; Hier landen die fertigen Bilder.'
     'Bilder='
@@ -36,6 +36,9 @@ function Set-Setting([string]$ini, [hashtable]$values) {
   }
   if (-not ($lines -match '^\s*Branch\s*=')) {
     $lines += '', '; Woher neue Versionen von Kopfkino kommen: main (stabil) oder dev (das Neueste, weniger getestet).', "Branch=$(if ($values.Branch) { $values.Branch } else { 'main' })"
+  }
+  if (-not ($lines -match '^\s*Verschlüsselung\s*=')) {
+    $lines += '', '; Neue Bilder verschlüsselt speichern: an oder aus. Bitte über das Zahnrad in Kopfkino ändern,', '; dort gibt es auch den Schlüssel für ein Backup.', 'Verschlüsselung=aus'
   }
   [IO.File]::WriteAllLines($ini, [string[]]$lines, (New-Object Text.UTF8Encoding $true)) # with BOM, so every editor shows the umlauts
 }

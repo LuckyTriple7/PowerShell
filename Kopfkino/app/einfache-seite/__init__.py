@@ -11,6 +11,7 @@ import sys
 import tempfile
 import threading
 from ctypes import wintypes
+from io import BytesIO
 
 import folder_paths
 import psutil
@@ -20,6 +21,8 @@ from PIL import Image
 from server import PromptServer
 
 from .family import detect_file
+from .schutz import tresor
+from .tresor import TresorError, key_id
 
 NODE_CLASS_MAPPINGS = {}
 WEB_DIRECTORY = "./web"
@@ -128,7 +131,7 @@ async def delete_picture(request):
 
 def clean_copy(source, target):
     """Saves the picture again without the stored prompt."""
-    with Image.open(source) as image:
+    with Image.open(BytesIO(tresor.read(source))) as image:
         copy = image.convert("RGB")
     copy.info = {}
     copy.save(target)
@@ -167,7 +170,7 @@ async def post_training(request):
         return web.json_response({}, status=404)
     except FileExistsError:
         return web.json_response({}, status=409)
-    except OSError:
+    except (OSError, TresorError):
         return web.json_response({}, status=500)
 
 
@@ -261,11 +264,16 @@ def share(names, password, expires, downloads, keep):
         raise LookupError
     with tempfile.TemporaryDirectory(prefix="kopfkino-") as folder:
         files = [os.path.join(source, name) for name in names]
-        if not keep:
-            for number, path in enumerate(files):
+        for number, path in enumerate(files):
+            if not keep or key_id(path):
                 os.mkdir(os.path.join(folder, str(number)))  # a.png and a.jpg would both become a.png
-                files[number] = os.path.join(folder, str(number), os.path.splitext(os.path.basename(path))[0] + ".png")
-                clean_copy(path, files[number])
+                if keep:
+                    files[number] = os.path.join(folder, str(number), os.path.basename(path))
+                    with open(files[number], "wb") as file:
+                        file.write(tresor.read(path))
+                else:
+                    files[number] = os.path.join(folder, str(number), os.path.splitext(os.path.basename(path))[0] + ".png")
+                    clean_copy(path, files[number])
         stop_sharing()  # one that still waits for a login nobody finished
         # shortcut: other programs of this Windows user can read the password while the upload runs, until SkySend takes it another way
         job = sharing = subprocess.Popen([skysend(), "upload", *files, "--json", "--server", SKYSEND, f"--password={password}", "--expires", f"{expires}s", "--downloads", str(downloads)],
@@ -314,7 +322,7 @@ async def post_share(request):
         found = await asyncio.to_thread(share, names, password, expires, downloads, data.get("keep") is True)
     except LookupError:
         return web.json_response({}, status=404)
-    except OSError:
+    except (OSError, TresorError):
         return web.json_response({}, status=500)
     return web.json_response(found, status=502 if "error" in found else 200)
 

@@ -28,38 +28,39 @@ function Open-Page {
 if (Test-Page) { Open-Page; exit }
 Write-Host 'Kopfkino startet, bitte etwa eine halbe Minute warten ...'
 Write-Host 'Dieses Fenster offen lassen. Schliessen beendet das Programm.' -ForegroundColor Yellow
-try {
-  . "$PSScriptRoot\einstellungen.ps1"
-  $ini = "$PSScriptRoot\kopfkino.ini"; $ownModels = "$PSScriptRoot\ComfyUI\models"
-  $pictures = Get-Setting $ini 'Bilder'; $models = Get-Setting $ini 'Modelle'
-  $missing = @{}
-  if (-not $pictures) { $missing.Bilder = $pictures = "$PSScriptRoot\Bilder" }
-  if (-not $models) { $missing.Modelle = $models = $ownModels }
-  if ($missing.Count -or @('SkySend', 'Branch' | Where-Object { -not (Select-String -LiteralPath $ini -Pattern "^\s*$_\s*=" -Quiet) }).Count) { Set-Setting $ini $missing }
-  # Optional, so a wrong address must not keep Kopfkino from starting
-  $share = "$(Get-Entry $ini 'SkySend')".TrimEnd('/')
-  if ($share -and $share -notmatch '^https://[^\s"/?#]+(/[^\s"?#]*)?$') { Write-Host "kopfkino.ini: SkySend braucht eine Adresse mit https:// (nicht $share). Teilen ist aus." -ForegroundColor Yellow; $share = '' }
-  $env:KOPFKINO_SKYSEND = $share
-  $branch = "$(Get-Entry $ini 'Branch')".ToLower()
-  if ($branch -notin '', 'main', 'dev') { Write-Host "kopfkino.ini: Branch kann nur main oder dev sein (nicht $branch). Es gilt main." -ForegroundColor Yellow }
-  $env:KOPFKINO_BRANCH = if ($branch -eq 'dev') { 'dev' } else { 'main' }
-  [void](New-Item -ItemType Directory -Force $pictures -ErrorAction Stop)
-  $extra = ''
-  if ($models -ne $ownModels) {
-    if (-not (Test-Path -LiteralPath $models)) { throw "Der Modellordner aus kopfkino.ini fehlt: $models" }
-    # ComfyUI reads further model folders from such a file; its own folder stays in use
-    $yaml = "$PSScriptRoot\modellordner.yaml"
-    $kinds = 'background_removal', 'checkpoints', 'diffusion_models', 'loras', 'text_encoders', 'upscale_models', 'vae', 'vae_approx'
-    [IO.File]::WriteAllText($yaml, "kopfkino:`n  base_path: '$($models.Replace("'", "''"))'`n" + (($kinds | ForEach-Object { "  ${_}: $_`n" }) -join ''))
-    $extra = " --extra-model-paths-config `"$yaml`""
-  }
-} catch {
-  Write-Host $_.Exception.Message -ForegroundColor Red
-  Read-Host 'Eingabetaste zum Schliessen'
-  exit 1
-}
 $opened = $false
 while ($true) {
+  # Also after a restart from the page, which may have changed them
+  try {
+    . "$PSScriptRoot\einstellungen.ps1"
+    $ini = "$PSScriptRoot\kopfkino.ini"; $ownModels = "$PSScriptRoot\ComfyUI\models"
+    $pictures = Get-Setting $ini 'Bilder'; $models = Get-Setting $ini 'Modelle'
+    $missing = @{}
+    if (-not $pictures) { $missing.Bilder = $pictures = "$PSScriptRoot\Bilder" }
+    if (-not $models) { $missing.Modelle = $models = $ownModels }
+    if ($missing.Count -or @('SkySend', 'Branch', 'Verschl\S*' | Where-Object { -not (Select-String -LiteralPath $ini -Pattern "^\s*$_\s*=" -Quiet) }).Count) { Set-Setting $ini $missing }
+    # Optional, so a wrong address must not keep Kopfkino from starting
+    $share = "$(Get-Entry $ini 'SkySend')".TrimEnd('/')
+    if ($share -and $share -notmatch '^https://[^\s"/?#]+(/[^\s"?#]*)?$') { Write-Host "kopfkino.ini: SkySend braucht eine Adresse mit https:// (nicht $share). Teilen ist aus." -ForegroundColor Yellow; $share = '' }
+    $env:KOPFKINO_SKYSEND = $share
+    $branch = "$(Get-Entry $ini 'Branch')".ToLower()
+    if ($branch -notin '', 'main', 'dev') { Write-Host "kopfkino.ini: Branch kann nur main oder dev sein (nicht $branch). Es gilt main." -ForegroundColor Yellow }
+    $env:KOPFKINO_BRANCH = if ($branch -eq 'dev') { 'dev' } else { 'main' }
+    [void](New-Item -ItemType Directory -Force $pictures -ErrorAction Stop)
+    $extra = ''
+    if ($models -ne $ownModels) {
+      if (-not (Test-Path -LiteralPath $models)) { throw "Der Modellordner aus kopfkino.ini fehlt: $models" }
+      # ComfyUI reads further model folders from such a file; its own folder stays in use
+      $yaml = "$PSScriptRoot\modellordner.yaml"
+      $kinds = 'background_removal', 'checkpoints', 'diffusion_models', 'loras', 'text_encoders', 'upscale_models', 'vae', 'vae_approx'
+      [IO.File]::WriteAllText($yaml, "kopfkino:`n  base_path: '$($models.Replace("'", "''"))'`n" + (($kinds | ForEach-Object { "  ${_}: $_`n" }) -join ''))
+      $extra = " --extra-model-paths-config `"$yaml`""
+    }
+  } catch {
+    Write-Host $_.Exception.Message -ForegroundColor Red
+    Read-Host 'Eingabetaste zum Schliessen'
+    exit 1
+  }
   # Messages and progress bars go straight to this window
   $p = Start-Process "$PSScriptRoot\python_embeded\python.exe" -WorkingDirectory $PSScriptRoot -NoNewWindow -PassThru -ArgumentList "-s ComfyUI\main.py --windows-standalone-build --disable-auto-launch --offline --listen 127.0.0.1 --port 8188 --output-directory `"$pictures`"$extra"
   $null = $p.Handle # keeps the exit code readable after the end
@@ -76,6 +77,7 @@ while ($true) {
   Write-Host 'Bereit.' -ForegroundColor Green
   if (-not $opened) { Open-Page; $opened = $true }
   $p.WaitForExit()
+  if ($p.ExitCode -eq 76) { Write-Host 'Kopfkino startet neu ...'; continue } # the restart button of the page
   # 75 comes from einfache-seite/__init__.py; the page is still open and works again after the restart
   if ($p.ExitCode -ne 75) { break }
   Write-Host 'Kopfkino ist abgestuerzt, meist weil der Speicher der Grafikkarte nicht gereicht hat. Es startet jetzt neu ...' -ForegroundColor Yellow

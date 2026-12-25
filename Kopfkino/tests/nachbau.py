@@ -10,6 +10,7 @@ from urllib.parse import parse_qs, unquote, urlsplit
 from playwright.sync_api import sync_playwright
 
 APP = Path(__file__).resolve().parents[1] / "app" / "einfache-seite"
+CODE = "ABCD-EFGH-JKMN-PQRS-TVWX-YZ01-2345"
 SITE = "http://127.0.0.1:8999"
 KREA, FLUX, ZIMAGE, CHROMA, SDXL = ("krea2_turbo_nvfp4.safetensors", "flux3_klein_fp8_scaled.safetensors", "z_image_turbo_nvfp4.safetensors",
                                     "Chroma1-HD-fp8mixed.safetensors", "sd_xl_base_1.0.safetensors")
@@ -45,11 +46,15 @@ class Kopfkino:
         self.jobs, self.pictures, self.stored, self.uploads, self.errors = [], {}, {}, {}, []
         self.deleted, self.posts = [], []
         self.failure = None  # what the next job reports instead of a picture
+        self.settings = {"Bilder": "D:\\Bilder", "Modelle": "D:\\Modelle", "SkySend": "", "Branch": ""}
+        self.vault = {"on": False, "ready": False, "has_key": False, "encrypted": 0, "total": 3, "missing": False, "password": False,
+                      "job": {"running": False, "encrypt": True, "done": 0, "total": 0, "failed": 0, "error": ""}}
+        self.password = ""
         self.running = False  # jobs never finish while this is set
 
     def answer(self, route):
         request, url = route.request, urlsplit(route.request.url)
-        path, query = unquote(url.path), {k: v[0] for k, v in parse_qs(url.query).items()}
+        path, query = unquote(url.path), {k: v[0] for k, v in parse_qs(url.query, keep_blank_values=True).items()}
 
         def reply(data, status=200):
             route.fulfill(status=status, json=data)
@@ -66,6 +71,8 @@ class Kopfkino:
             return reply({"comfy": "0.50.0", "branch": "dev"})
         if path == "/einfache-seite/share":
             return reply({"server": ""})
+        if path in ("/einfache-seite/settings", "/einfache-seite/vault", "/einfache-seite/password", "/einfache-seite/restart"):
+            return self.behind_the_cog(path.rsplit("/", 1)[1], request, query, reply)
         if path == "/einfache-seite/delete":
             name = request.post_data_json["name"]
             self.deleted.append(name)
@@ -108,6 +115,46 @@ class Kopfkino:
             return route.fulfill(status=404)
         self.errors.append(f"unknown address: {request.method} {path}")
         route.fulfill(status=404)
+
+    def behind_the_cog(self, what, request, query, reply):
+        """Like schutz.py, which echt.py tests with the real program."""
+        vault, job = self.vault, self.vault["job"]
+        if request.method == "GET":
+            if what == "settings":
+                return reply(self.settings)
+            if "job" in query and job["running"]:
+                job["done"] += 1
+                if job["done"] >= job["total"]:
+                    job["running"], vault["encrypted"] = False, vault["total"] if job["encrypt"] else 0
+            return reply(job if "job" in query else vault)
+        data = request.post_data_json
+        self.posts.append((what, data))
+        if what == "settings":
+            if data["Bilder"] == "falsch":
+                return reply({"error": "Diesen Ordner gibt es nicht."}, 400)
+            self.settings = data
+        elif what == "password":
+            if data["old"] != self.password:
+                return reply({"error": "Das bisherige Passwort stimmt nicht."}, 400)
+            self.password, vault["password"] = data["new"], bool(data["new"])
+        elif what == "vault":
+            action = data["action"]
+            if action in ("create", "code"):
+                if action == "code" and data.get("password", "") != self.password:
+                    return reply({"error": "Das Passwort stimmt nicht."}, 400)
+                vault["has_key"] = vault["ready"] = True
+                return reply({"code": CODE})
+            if action == "recover":
+                if data["code"] != CODE:
+                    return reply({"error": "Da ist ein Tippfehler im Schlüssel."}, 400)
+                vault["missing"] = False
+            if action in ("on", "off", "encrypt", "decrypt"):
+                vault["on"] = action in ("on", "encrypt")
+            if action in ("encrypt", "decrypt"):
+                job.update(running=True, encrypt=action == "encrypt", done=0, total=vault["total"])
+            if action == "stop":
+                job["running"], vault["encrypted"] = False, 1
+        return reply({})
 
     def history(self, number):
         if self.running or self.failure == "gone":

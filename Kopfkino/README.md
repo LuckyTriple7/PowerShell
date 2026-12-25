@@ -1,6 +1,6 @@
 # Kopfkino
 
-Aktuelle Version: **0.7.27.0**. Änderungen stehen in [`CHANGELOG.md`](CHANGELOG.md).
+Aktuelle Version: **0.8.0.0**. Änderungen stehen in [`CHANGELOG.md`](CHANGELOG.md).
 
 Bilder mit KI auf dem eigenen Windows-Rechner erstellen, ohne Konto und ohne Cloud. Kopfkino ist eine einfache deutsche Oberfläche für [ComfyUI](https://github.com/Comfy-Org/ComfyUI). Der Installer richtet alles ein: ComfyUI, die Bildmodelle, die Seite und ein Desktop-Symbol.
 
@@ -39,7 +39,7 @@ Sollen Modelle oder Bilder woanders liegen, zum Beispiel auf einer zweiten Festp
 .\Install.cmd -Target C:\Kopfkino -Modelle D:\KI\Modelle -Bilder D:\Bilder\Kopfkino
 ```
 
-**Später:** Die Datei `kopfkino.ini` im Installationsordner mit dem Editor öffnen, den Pfad hinter dem `=` ändern und speichern. Die Datei ist immer da, und beide Ordner sind schon eingetragen:
+**Später:** In Kopfkino auf das **Zahnrad** oben rechts klicken, die Ordner ändern, **Speichern** und **Jetzt neu starten**. Startet Kopfkino nicht, geht es auch von Hand: die Datei `kopfkino.ini` im Installationsordner mit dem Editor öffnen, den Pfad hinter dem `=` ändern und speichern. Die Datei ist immer da, und beide Ordner sind schon eingetragen:
 
 ```ini
 ; Hier landen die fertigen Bilder.
@@ -53,6 +53,9 @@ SkySend=
 
 ; Woher neue Versionen von Kopfkino kommen: main oder dev.
 Branch=main
+
+; Neue Bilder verschlüsselt speichern: an oder aus.
+Verschlüsselung=aus
 ```
 
 | Eintrag | Bedeutung | Voreinstellung |
@@ -61,6 +64,7 @@ Branch=main
 | `Modelle` | Modellordner mit den Unterordnern `background_removal`, `checkpoints`, `diffusion_models`, `loras`, `text_encoders`, `upscale_models`, `vae` und `vae_approx` | `ComfyUI\models` im Installationsordner |
 | `SkySend` | optional, siehe [Bilder per Link teilen](#bilder-per-link-teilen-optional) | leer, also aus |
 | `Branch` | Zweig auf GitHub, nach dem sich die Suche nach neuen Versionen und die Links in der Hilfe richten: `main` (stabil) oder `dev` (das Neueste) | wie die geladene ZIP-Datei, sonst `main` |
+| `Verschlüsselung` | `an` oder `aus`, bitte über das Zahnrad ändern, siehe [Bilder verschlüsseln](#bilder-verschlüsseln-optional) | `aus` |
 
 - Änderungen gelten ab dem nächsten Start: das dunkle Textfenster schließen und Kopfkino neu starten.
 - Bei den Ordnern sind vollständige Pfade nötig. Leerzeichen und Umlaute sind erlaubt, Anführungszeichen nicht nötig, Angaben wie `%USERPROFILE%\Pictures\Kopfkino` gehen auch.
@@ -99,6 +103,7 @@ Kopfkino öffnet sich in einem eigenen Fenster ohne Adressleiste (Chrome oder Ed
 - **Bild größer machen:** Doppelte oder vierfache Größe, oder gleich groß und nur schärfer. Das Verfahren **Gründlich** (SeedVR2) holt auch aus alten und unscharfen Fotos Einzelheiten heraus und bleibt näher am Original als **Foto auffrischen**. Fehlende Einzelheiten errät es. In **Meine Bilder** geht es direkt aus dem geöffneten Bild.
 - **Bild groß ansehen:** Ein Klick auf ein fertiges oder geöffnetes Bild zeigt es über die ganze Seite, ein weiterer Klick in voller Auflösung. Esc schließt. Mit Strg+Klick öffnet es sich in einem neuen Tab.
 - **JPG und PNG umwandeln:** Beliebige Bilder umwandeln, auch mehrere auf einmal. In **Meine Bilder** geht es direkt mit **Als JPG speichern**. Die neuen Dateien landen im Ordner „Downloads“, ohne Prompt und Aufnahmeort.
+- **Kopieren nach …:** Legt ein geöffnetes oder mehrere angehakte Bilder aus **Meine Bilder** in einen Ordner deiner Wahl, immer unverschlüsselt und mit Prompt in der Datei. Vorhandene Dateien werden nicht überschrieben. Direkt auf dem Desktop oder in „Dokumente“ erlaubt der Browser das nicht, in einem Unterordner dort schon.
 - **Zwei Figuren in ein Bild (Krea 2, FLUX 3 und Qwen Image 2.1):** In **Meine Bilder** zwei Bilder anhaken und auf **Beide als Vorlage nehmen** klicken, das zuerst angehakte ist Bild 1. Einzeln geht es im geöffneten Bild mit **Bild bearbeiten** und **Als zweites Bild nehmen**. Im Text steht, was beide tun, zum Beispiel „Beide gehen Hand in Hand durch den Wald“. Das geht nur mit Bildern, die hier aus Text entstanden sind, nicht mit Fotos.
 - **Meine Bilder:** Filtern nach Modell, LoRA, Datum, Text und Favoriten, senden, löschen (Papierkorb von Windows), Einstellungen ins Formular übernehmen, ganze Bilder bearbeiten und einzelne Bereiche ändern.
 - **Bereich ändern:** Die Stelle anmalen oder ein Wort eingeben, zum Beispiel „Jacke“, und auf **Markieren** klicken. Danach beschreiben, was dort zu sehen sein soll. Bei freigestellten Bildern muss das Original noch in **Meine Bilder** liegen.
@@ -120,18 +125,40 @@ Die Leiste oben bleibt beim Scrollen stehen und springt zu den Bereichen. Mit de
 | **Alt+R** | Zurücksetzen, leert das ganze Formular |
 | **←**, **→**, **Entf** | im geöffneten Bild: neueres, älteres, löschen |
 
-Das Fragezeichen oben rechts öffnet die Hilfe mit Version, Tastenkürzeln und Tipps. Daneben lässt sich zwischen heller und dunkler Ansicht wechseln. Ohne Auswahl gilt die Einstellung von Windows.
+Das Zahnrad oben rechts öffnet die Einstellungen: Ordner, Verschlüsselung und Passwort. Das Fragezeichen öffnet die Hilfe mit Version, Tastenkürzeln und Tipps. Daneben lässt sich zwischen heller und dunkler Ansicht wechseln. Ohne Auswahl gilt die Einstellung von Windows.
 
 Unter dem Bild stehen Auslastung und Temperatur. Der CPU-Wert kommt von dem Sensor, den Windows ohne Administratorrechte liefert. Er sitzt in der Nähe der CPU, im Kern ist es wärmer. Fehlt der Sensor, fehlt die Angabe.
 
 Die fertigen Bilder liegen im Installationsordner unter `Bilder` oder im Ordner aus `kopfkino.ini`. In jeder PNG-Datei stehen Prompt, Modell und LoRAs. Das ist beim Weitergeben zu bedenken.
 
+### Bilder verschlüsseln (optional)
+
+Ausgeschaltet, bis man es einschaltet. Verschlüsselte Bilder kann nur Kopfkino öffnen, mit demselben Windows-Konto am selben PC. Zusätzliche Programme sind nicht nötig, verschlüsselt wird mit Windows (AES-256).
+
+1. **Zahnrad → Einschalten**. Kopfkino zeigt den **Wiederherstellungsschlüssel**.
+2. Den Schlüssel außerhalb des PCs aufbewahren, zum Beispiel im Passwort-Safe, und zur Bestätigung die letzten 4 Zeichen eingeben. Ab jetzt werden neue Bilder verschlüsselt.
+3. Mit **Vorhandene Bilder verschlüsseln** kommen die alten dazu. **Alle Bilder entschlüsseln** macht alles rückgängig. Beides lässt sich abbrechen und später fortsetzen.
+
+**Backup und neuer PC:** Die Bilder im Backup bleiben verschlüsselt. Auf einem anderen PC oder nach einer neuen Windows-Installation fragt Kopfkino nach dem Wiederherstellungsschlüssel. **Ohne ihn sind die Bilder verloren.** Ältere Backups enthalten die Bilder noch offen, also nach dem Verschlüsseln ein neues machen.
+
+Das bleibt offen lesbar:
+
+- Bilder, die Kopfkino verlassen: Downloads, **Kopieren nach …**, **Als JPG speichern**, geteilte Kopien und Trainingsbilder
+- Szenenlisten, Favoriten, Ordnernamen und Dateinamen
+- möglicherweise Reste früherer Dateien, etwa in der Miniaturansicht von Windows, im Zwischenspeicher des Browsers oder auf der SSD
+
+Wer am angemeldeten PC sitzt, kann Kopfkino öffnen und alles sehen. Dagegen hilft das Passwort.
+
+**Passwort beim Start:** Lässt sich im Zahnrad getrennt davon festlegen. Kopfkino fragt nach jedem Start danach und bleibt dann offen, bis das Programm beendet wird. Bei vergessenem Passwort öffnet der Wiederherstellungsschlüssel Kopfkino und entfernt es. Ohne Verschlüsselung schützt das Passwort nur die Seite, die Bilddateien im Ordner kann weiterhin jeder öffnen.
+
+Schlüssel und Passwort stehen geschützt in `kopfkino-tresor.json` im Installationsordner. Die Datei nicht löschen, auf einem anderen PC ist sie wertlos.
+
 ### Bilder per Link teilen (optional)
 
-Wer einen eigenen [SkySend](https://github.com/Skyfay/SkySend)-Server hat, kann Bilder aus **Meine Bilder** verschlüsselt per Link teilen. Ohne Eintrag in `kopfkino.ini` ist die Funktion aus und nicht zu sehen.
+Wer einen eigenen [SkySend](https://github.com/Skyfay/SkySend)-Server hat, kann Bilder aus **Meine Bilder** verschlüsselt per Link teilen. Ohne Adresse in den Einstellungen ist die Funktion aus und nicht zu sehen.
 
 1. Das Programm SkySend installieren, in PowerShell: `irm https://skysend.app/install.ps1 | iex`
-2. In `kopfkino.ini` die Adresse eintragen, zum Beispiel `SkySend=https://share.example.com`, und Kopfkino neu starten.
+2. Im Zahnrad die Adresse eintragen, zum Beispiel `https://share.example.com`, speichern und Kopfkino neu starten.
 3. In **Meine Bilder** ein Bild öffnen oder mehrere ankreuzen und auf **Link erstellen** klicken.
 
 - Verlangt der Server eine Anmeldung, öffnet sich dafür der Browser. SkySend merkt sie sich, bis sie abläuft.
@@ -146,9 +173,9 @@ Bei hochgeladenen Fotos sind LoRAs, Rebalance und umgebaute Modelle gesperrt, we
 ## Aktualisieren und entfernen
 
 - **Nach neuer Version suchen:** Der Knopf in der Hilfe (Fragezeichen oben rechts) fragt bei GitHub nach neuen Versionen von Kopfkino und ComfyUI. Von allein sucht Kopfkino nicht, und installiert wird dabei nichts.
-- **Aktualisieren:** Neue Version herunterladen, Kopfkino schließen, `Install.cmd` starten und denselben Ordner angeben. Bilder, Modelle, Listen, Favoriten und `kopfkino.ini` bleiben erhalten.
+- **Aktualisieren:** Neue Version herunterladen, Kopfkino schließen, `Install.cmd` starten und denselben Ordner angeben. Bilder, Modelle, Listen, Favoriten, `kopfkino.ini` und der Schlüssel bleiben erhalten.
 - **Vorhandenes ComfyUI:** Wird der Ordner einer portablen ComfyUI-Installation angegeben (mit `ComfyUI` und `python_embeded` darin), benutzt der Installer sie weiter. Getestet ist ComfyUI 0.50.0.
-- **Entfernen:** Eigene Bilder aus `Bilder` sichern, dann den Installationsordner und das Desktop-Symbol löschen, dazu einen eigenen Modell- oder Bilderordner, falls eingestellt. Mehr legt der Installer nicht an.
+- **Entfernen:** Verschlüsselte Bilder zuerst im Zahnrad entschlüsseln. Eigene Bilder aus `Bilder` sichern, dann den Installationsordner und das Desktop-Symbol löschen, dazu einen eigenen Modell- oder Bilderordner, falls eingestellt. Mehr legt der Installer nicht an.
 
 ## Hilfe
 
@@ -158,6 +185,7 @@ Bei hochgeladenen Fotos sind LoRAs, Rebalance und umgebaute Modelle gesperrt, we
 | Fehlermeldung zu CUDA oder zum Treiber | NVIDIA-Treiber aktualisieren |
 | „Speicher voll“ oder sehr langsam | Bildgröße „Normal“ wählen, andere Programme schließen, **Speicher freigeben** anklicken |
 | „Der Modellordner aus kopfkino.ini fehlt“ | Laufwerk anschließen oder den Pfad in `kopfkino.ini` korrigieren |
+| „Für deine verschlüsselten Bilder fehlt der Schlüssel“ | **Schlüssel eingeben** anklicken und den Wiederherstellungsschlüssel eintippen |
 | Seite sieht nach einer Aktualisierung alt aus | Strg+Umschalt+R drücken |
 
 Kopfkino ist nur auf dem eigenen Rechner erreichbar (`127.0.0.1`, Port 8188), nicht im Netzwerk.

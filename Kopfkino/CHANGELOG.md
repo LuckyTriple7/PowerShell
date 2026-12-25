@@ -2,6 +2,24 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.8.0.0] - 2026-12-25
+### Einstellungen
+- Neues **Zahnrad** oben rechts: Bilderordner, Modellordner, SkySend und Zweig lassen sich in der Seite ändern, mit Knopf zum Neustarten. Gespeichert wird weiter in `kopfkino.ini`.
+
+### Bilder verschlüsseln (optional, ausgeschaltet)
+- Neue Bilder werden auf Wunsch verschlüsselt gespeichert. Öffnen kann sie nur Kopfkino, mit demselben Windows-Konto am selben PC.
+- Vorhandene Bilder lassen sich nachträglich verschlüsseln und wieder entschlüsseln, mit Fortschrittsanzeige und Abbrechen.
+- Ein Wiederherstellungsschlüssel öffnet die Bilder nach einem Wechsel des PCs oder aus einem Backup.
+- Es wird nichts zusätzlich heruntergeladen, verschlüsselt wird mit Windows (AES-256).
+
+### Meine Bilder
+- Neuer Knopf **Kopieren nach …** legt ein geöffnetes oder mehrere angehakte Bilder unverschlüsselt in einen Ordner deiner Wahl.
+
+### Passwort beim Start (optional, ausgeschaltet)
+- Kopfkino fragt nach jedem Start danach. Bei vergessenem Passwort hilft der Wiederherstellungsschlüssel.
+
+Nach der Aktualisierung das schwarze Fenster schließen und Kopfkino neu starten.
+
 ## [0.7.27.0] - 2026-12-25
 ### JPG und PNG umwandeln
 - Die ausgewählten Bilder werden angezeigt und lassen sich einzeln mit **✕** entfernen.

@@ -9,7 +9,7 @@ import traceback
 from multiprocessing import Pool
 from pathlib import Path
 
-from nachbau import APP, CHROMA, FLUX, KREA, POSE_LORA, QWEN, REBUILT, SDXL, ZIMAGE, file, kopfkino, png
+from nachbau import APP, CHROMA, CODE, FLUX, KREA, POSE_LORA, QWEN, REBUILT, SDXL, ZIMAGE, file, kopfkino, png
 
 ROOT = APP.parents[1]
 
@@ -315,6 +315,33 @@ def test_bilder():
         assert k.deleted == [tree]
 
 
+def test_kopieren():
+    with kopfkino() as k:
+        k.create("Ein Baum")
+        k.create("Ein Haus")
+        one, two = k.pictures
+        # The browser's own private folder stands in for the one a person would choose
+        k.page.evaluate("() => { window.showDirectoryPicker = () => navigator.storage.getDirectory(); }")
+
+        def files():
+            return k.page.evaluate("""async () => { const found = {}; for await (const [name, x] of await navigator.storage.getDirectory()) found[name] = [...new Uint8Array(await (await x.getFile()).arrayBuffer())]; return found; }""")
+        k.gallery()
+        for name in (one, two):
+            k.page.hover(f'#thumbs > div[data-name="{name}"]')
+            k.page.check(f'#thumbs > div[data-name="{name}"] [type=checkbox]')
+        k.page.click("#copySelected")
+        k.wait_text("#deleteInfo", "2 Bilder sind unverschlüsselt")
+        assert {x: bytes(y) for x, y in files().items()} == k.pictures
+        k.gallery(one)
+        k.page.click("#copyShown")
+        k.wait_text("#viewerInfo", "1 Bild ist")
+        assert set(files()) == {one, two, one.replace(".png", " (2).png")}, "nothing is overwritten"
+        k.page.evaluate("() => { window.showDirectoryPicker = async () => { throw new DOMException('', 'AbortError'); }; }")
+        k.page.evaluate("document.querySelector('#viewerInfo').hidden = true")
+        k.page.click("#copyShown")
+        assert k.page.is_hidden("#viewerInfo") and k.page.is_enabled("#copyShown")
+
+
 def test_bereich():
     with kopfkino() as k:
         k.create("Ein Mann im Park")
@@ -461,6 +488,124 @@ def test_aufteilung():
         for width in (1010, 390):
             page.set_viewport_size({"width": width, "height": 800})
             assert fits() and page.is_visible("#divider") == (width > 1000), width
+
+
+def test_zahnrad():
+    with kopfkino() as k:
+        page = k.page
+        assert page.is_hidden("#keyHint")
+        page.click("#settingsOpen")
+        page.wait_for_function("document.querySelector('#iniBilder').value")
+        assert k.value("#iniBranch") == "main" and page.is_hidden("#restart")
+        page.fill("#iniBilder", "falsch")
+        page.click("#iniSave")
+        k.wait_text("#iniInfo", "gibt es nicht")
+        assert page.is_hidden("#restart")
+        page.fill("#iniBilder", " E:\\Neu ")
+        page.click("#iniSave")
+        k.wait_text("#iniInfo", "Gespeichert")
+        assert k.settings == {"Bilder": "E:\\Neu", "Modelle": "D:\\Modelle", "SkySend": "", "Branch": "main"}, k.settings
+        with page.expect_navigation():
+            page.click("#restart")
+        k.ready()
+        assert ("restart", {}) in k.posts
+
+
+def test_verschluesseln():
+    """Encryption only starts after the key was shown and its end typed in."""
+    with kopfkino() as k:
+        page = k.page
+
+        def buttons():
+            return page.evaluate("[...document.querySelectorAll('#vaultButtons button')].filter(x => x.offsetParent).map(x => x.id)")
+
+        def actions():
+            return [x[1]["action"] for x in k.posts if x[0] == "vault"]
+        page.click("#settingsOpen")
+        k.wait_text("#vaultState", "0 von 3")
+        assert buttons() == ["vaultOn"]
+        page.click("#vaultOn")
+        page.wait_for_selector("#codeBox", state="visible")
+        assert k.text("#code") == CODE and not k.vault["on"]
+        page.fill("#codeEnd", "2346")
+        page.click("#confirmForm button")
+        k.wait_text("#vaultInfo", "nicht die letzten")
+        assert actions() == ["create"]
+        page.fill("#codeEnd", "2345")
+        page.click("#confirmForm button")
+        k.wait_text("#vaultInfo", "Eingeschaltet")
+        assert k.vault["on"] and k.text("#code") == "" and buttons() == ["vaultAll", "vaultOff", "codeShow"], buttons()
+
+        # Progress, stopping and going on
+        k.vault["total"] = 500
+        page.click("#vaultAll")
+        k.wait_text("#vaultCount", "von 500")
+        assert not buttons() and page.is_visible("#vaultBar")
+        page.click("#vaultStop")
+        k.wait_text("#vaultInfo", "Abgebrochen")
+        k.vault["total"] = 2
+        page.click("#vaultAll")
+        k.wait_text("#vaultInfo", "alle Bilder sind verschlüsselt")
+        assert buttons() == ["vaultNone", "vaultOff", "codeShow"], buttons()
+        k.vault["total"] = 500
+        page.click("#vaultNone")
+        k.wait_text("#vaultCount", "Entschlüsselt")
+        k.open()  # goes on without the page, which picks it up again
+        k.vault["job"]["total"] = 2
+        page.click("#settingsOpen")
+        k.wait_text("#vaultState", "aus. 0 von")
+        assert buttons() == ["vaultOn", "codeShow"]
+
+
+def test_passwort():
+    with kopfkino() as k:
+        page = k.page
+        k.vault.update(on=True, has_key=True, ready=True)
+        page.click("#settingsOpen")
+        k.wait_text("#vaultState", "0 von 3")
+        assert page.is_hidden("#oldPassword") and page.is_hidden("#passwordRemove")
+        page.fill("#newPassword", "abc")
+        page.keyboard.press("End")
+        page.keyboard.type("d")
+        page.click("#passwordSave")
+        k.wait_text("#passwordInfo", "Gespeichert")
+        assert k.password == "abcd" and k.value("#newPassword") == ""
+        page.click("#codeShow")
+        page.fill("#askPassword", "falsch")
+        page.click("#askForm button")
+        k.wait_text("#vaultInfo", "stimmt nicht")
+        assert page.is_hidden("#codeBox")
+        page.fill("#askPassword", "abcd")
+        page.click("#askForm button")
+        page.wait_for_selector("#codeBox", state="visible")
+        assert page.is_hidden("#confirmForm")
+        page.click("#settingsClose")
+        assert k.text("#code") == "", "not left in a closed window"
+        page.click("#settingsOpen")
+        page.click("#passwordRemove")
+        k.wait_text("#passwordInfo", "stimmt nicht")
+        page.fill("#oldPassword", "abcd")
+        page.click("#passwordRemove")
+        k.wait_text("#passwordInfo", "entfernt")
+        assert k.password == "" and page.is_hidden("#oldPassword")
+
+        # On another computer
+        k.vault["missing"] = True
+        k.open()
+        page.click("#keyHintOpen")
+        page.wait_for_selector("#recoverCode", state="visible")
+        page.fill("#recoverCode", "x")
+        page.click("#recoverForm button")
+        k.wait_text("#vaultInfo", "Tippfehler")
+        page.fill("#recoverCode", CODE)
+        page.click("#recoverForm button")
+        k.wait_text("#vaultInfo", "Der Schlüssel passt")
+        assert page.is_hidden("#keyHint") and page.is_hidden("#recoverForm")
+
+
+def test_tresor():
+    from tresor_test import check
+    check()
 
 
 def test_dateien():

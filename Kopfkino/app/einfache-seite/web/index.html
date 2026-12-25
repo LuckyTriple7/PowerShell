@@ -124,7 +124,7 @@ img { display: block; max-width: 100%; border-radius: 4px; }
 form:has(#secondBox[hidden], #second:disabled) .picked:has(> #secondShown) { display: none; }
 #restore { display: block; margin-top: 12px; }
 #restore[hidden] { display: none; }
-#refineInfo, #listInfo, #freeInfo, #notifyInfo, #compareInfo, #painterInfo, #scenesInfo, #randomInfo, #poseInfo, #secondInfo, #convertInfo, #origin, #modelInfo, #loraInfo, #loraOther, #filterInfo, #galleryInfo, #tagInfo, #fileInfo, #modelFilterInfo { font-size: 13px; color: var(--second); overflow-wrap: anywhere; }
+#refineInfo, #listInfo, #freeInfo, #notifyInfo, #compareInfo, #painterInfo, #scenesInfo, #randomInfo, #poseInfo, #secondInfo, #convertInfo, #settings p, #origin, #modelInfo, #loraInfo, #loraOther, #filterInfo, #galleryInfo, #tagInfo, #fileInfo, #modelFilterInfo { font-size: 13px; color: var(--second); overflow-wrap: anywhere; }
 #notes { margin: 12px 0 0; padding: 12px 12px 12px 32px; background: var(--raised); border-radius: 8px; overflow-wrap: anywhere; }
 #notes .info { min-height: 24px; padding: 4px; line-height: 0; vertical-align: middle; background: none; color: var(--second); }
 #notes .info:hover { color: var(--text); }
@@ -247,6 +247,21 @@ dialog::backdrop { background: #0009; }
 #enlarge { display: flex; gap: 8px; }
 #enlarge button { flex: 1; padding: 8px; }
 #facts { grid-row: 4; }
+#settings { width: min(560px, calc(100% - 32px)); outline: none; }
+#settings h3 { margin: 32px 0 8px; font-size: 15px; font-weight: 600; }
+#settings h2 + form label:first-child { margin-top: 16px; }
+#settings .buttons { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+#settings progress { display: block; width: 100%; height: 8px; margin-bottom: 8px; accent-color: var(--accent); }
+#settings [role=status]:empty { display: none; }
+#settings [role=status], #settings #keyMissing { color: var(--text); }
+#codeBox { margin-top: 16px; padding: 16px; background: var(--raised); border-radius: 8px; }
+#code { display: block; font: 600 16px/24px Consolas, monospace; user-select: all; overflow-wrap: anywhere; }
+#codeBox button:not(.primary) { background: var(--field); }
+#confirmForm label { margin-top: 20px; }
+#vaultJob { margin-top: 20px; }
+#settingsClose { margin-top: 32px; }
+#keyHint { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; margin: 0 0 16px; padding: 12px; background: var(--raised); border-radius: 8px; }
+#keyHint button { background: var(--field); }
 #help { outline: none; } /* gets the focus itself, so it opens at the top */
 #help p { margin: 4px 0 0; color: var(--second); }
 #help h3 { margin: 24px 0 8px; font-size: 15px; font-weight: 600; }
@@ -285,7 +300,8 @@ dialog::backdrop { background: #0009; }
   <button type="button" data-to="formatbox" title="Alt+4">Bildformat</button>
   <button type="button" data-to="bigTitle" title="Alt+5">Größer machen</button>
   <button type="button" data-to="galleryTitle" title="Alt+6">Meine Bilder</button>
-</nav><div id="tools"><button type="button" id="helpOpen" title="Hilfe" aria-label="Hilfe"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.7 2.2c-.8.4-1.2 1-1.2 1.8M12 16.5v.01"/></svg></button><button type="button" id="theme"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path id="moon" d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z"/><path id="sun" d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></svg></button></div></header>
+</nav><div id="tools"><button type="button" id="settingsOpen" title="Einstellungen" aria-label="Einstellungen"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M10.4 5.3L10.7 2.9L13.3 2.9L13.6 5.3L15.7 6.1L17.5 4.7L19.3 6.5L17.9 8.3L18.7 10.4L21.1 10.7L21.1 13.3L18.7 13.6L17.9 15.7L19.3 17.5L17.5 19.3L15.7 17.9L13.6 18.7L13.3 21.1L10.7 21.1L10.4 18.7L8.3 17.9L6.5 19.3L4.7 17.5L6.1 15.7L5.3 13.6L2.9 13.3L2.9 10.7L5.3 10.4L6.1 8.3L4.7 6.5L6.5 4.7L8.3 6.1z"/></svg></button><button type="button" id="helpOpen" title="Hilfe" aria-label="Hilfe"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.7 2.2c-.8.4-1.2 1-1.2 1.8M12 16.5v.01"/></svg></button><button type="button" id="theme"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path id="moon" d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z"/><path id="sun" d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></svg></button></div></header>
+<p id="keyHint" role="alert" hidden>Für deine verschlüsselten Bilder fehlt der Schlüssel.<button type="button" id="keyHintOpen">Schlüssel eingeben</button></p>
 <main id="bench">
 <form id="form">
   <label for="scene">Was soll auf dem Bild zu sehen sein?</label>
@@ -477,7 +493,7 @@ dialog::backdrop { background: #0009; }
   <p id="galleryInfo" role="status"></p>
   <p id="deleteInfo" role="alert" hidden></p>
   <div id="thumbs"></div>
-  <div id="selection" hidden><span id="selected" role="status"></span><select id="moveSelected" aria-label="In Ordner legen" autocomplete="off"></select><button type="button" id="trashSelected">In den Papierkorb</button><button type="button" id="deleteSelected" class="primary">Löschen</button><button type="button" id="sendSelected">Senden an …</button><button type="button" id="jpgSelected">Als JPG speichern</button><button type="button" id="shareSelected" hidden>Link erstellen</button><button type="button" id="pairSelected" title="Zwei Figuren in ein neues Bild setzen. Das zuerst angehakte ist Bild 1" hidden>Beide als Vorlage nehmen</button><button type="button" id="trainSelected">Als Trainingsbilder speichern</button><button type="button" id="unselect">Auswahl aufheben</button></div>
+  <div id="selection" hidden><span id="selected" role="status"></span><select id="moveSelected" aria-label="In Ordner legen" autocomplete="off"></select><button type="button" id="trashSelected">In den Papierkorb</button><button type="button" id="deleteSelected" class="primary">Löschen</button><button type="button" id="sendSelected">Senden an …</button><button type="button" id="jpgSelected">Als JPG speichern</button><button type="button" id="copySelected">Kopieren nach …</button><button type="button" id="shareSelected" hidden>Link erstellen</button><button type="button" id="pairSelected" title="Zwei Figuren in ein neues Bild setzen. Das zuerst angehakte ist Bild 1" hidden>Beide als Vorlage nehmen</button><button type="button" id="trainSelected">Als Trainingsbilder speichern</button><button type="button" id="unselect">Auswahl aufheben</button></div>
 </details>
 </section>
 <dialog id="tagEditor" aria-labelledby="tagLora">
@@ -508,7 +524,7 @@ dialog::backdrop { background: #0009; }
   <button type="button" id="tagClose">Fertig</button>
 </dialog>
 <dialog id="viewer" aria-label="Bild mit Angaben">
-  <nav><button type="button" id="newer">← Neueres</button><button type="button" id="older">Älteres →</button><button type="button" id="star" class="star" aria-pressed="false">Favorit</button><select id="moveShown" aria-label="Ordner dieses Bildes" autocomplete="off"></select><button type="button" id="send">Senden an …</button><button type="button" id="toJpg">Als JPG speichern</button><button type="button" id="share" hidden>Link erstellen</button><button type="button" id="delete">Löschen</button><button type="button" id="close">Schließen</button></nav>
+  <nav><button type="button" id="newer">← Neueres</button><button type="button" id="older">Älteres →</button><button type="button" id="star" class="star" aria-pressed="false">Favorit</button><select id="moveShown" aria-label="Ordner dieses Bildes" autocomplete="off"></select><button type="button" id="send">Senden an …</button><button type="button" id="toJpg">Als JPG speichern</button><button type="button" id="copyShown">Kopieren nach …</button><button type="button" id="share" hidden>Link erstellen</button><button type="button" id="delete">Löschen</button><button type="button" id="close">Schließen</button></nav>
   <p id="viewerInfo" role="alert" hidden></p>
   <a id="bigView" target="_blank"><img id="shown" alt=""></a>
   <div id="reuseBox" hidden><button type="button" id="reuse" class="primary">Einstellungen ins Formular übernehmen</button><button type="button" id="editWhole">Bild bearbeiten</button><button type="button" id="toSecond" title="Zusammen mit dem Bild im Formular zu einem neuen Bild machen">Als zweites Bild nehmen</button><button type="button" id="cutOut" title="Nur die Person behalten, der Hintergrund wird hellgrau">Person freistellen</button><button type="button" id="repaint">Bereich ändern</button><button type="button" id="toPose" title="Ein neues Bild mit derselben Körperhaltung machen">Haltung übernehmen</button><div id="enlarge"><button type="button" data-factor="2">2× größer machen</button><button type="button" data-factor="4">4× größer machen</button></div></div>
@@ -555,9 +571,64 @@ dialog::backdrop { background: #0009; }
     <div id="shareActions"><button class="primary" id="shareGo">Link erstellen</button><button type="button" id="copyUrl" class="primary" hidden>Link kopieren</button><button type="button" id="copyPassword" hidden>Passwort kopieren</button><button type="button" id="copyBoth" hidden>Beides kopieren</button><button type="button" id="shareClose">Schließen</button></div>
   </form>
 </dialog>
+<dialog id="settings" tabindex="-1" aria-labelledby="settingsTitle">
+  <h2 id="settingsTitle">Einstellungen</h2>
+  <form id="iniForm">
+    <label for="iniBilder">Ordner für fertige Bilder</label>
+    <input id="iniBilder" required autocomplete="off" spellcheck="false">
+    <label for="iniModelle">Ordner mit Modellen und LoRAs</label>
+    <input id="iniModelle" required autocomplete="off" spellcheck="false">
+    <label for="iniSkySend">SkySend-Server zum Teilen (optional)</label>
+    <input id="iniSkySend" autocomplete="off" spellcheck="false" placeholder="https://…">
+    <label for="iniBranch">Neue Versionen von Kopfkino</label>
+    <select id="iniBranch"><option value="main">main, die fertigen</option><option value="dev">dev, die neuesten zum Ausprobieren</option></select>
+    <p>Gilt nach einem Neustart von Kopfkino. Vorhandene Dateien bleiben in ihrem alten Ordner.</p>
+    <div class="buttons"><button class="primary" id="iniSave">Speichern</button><button type="button" id="restart" hidden>Jetzt neu starten</button></div>
+    <p id="iniInfo" role="status"></p>
+  </form>
+  <h3>Bilder verschlüsseln</h3>
+  <div id="vaultBox">
+    <p>Verschlüsselte Bilder kann nur Kopfkino an diesem PC öffnen, mit deinem Windows-Konto. Andere Programme und der Explorer zeigen sie nicht mehr an.</p>
+    <p id="vaultState"></p>
+    <form id="recoverForm" hidden>
+      <p id="keyMissing">Für verschlüsselte Bilder fehlt der Schlüssel, zum Beispiel nach einem Wechsel des PCs.</p>
+      <label for="recoverCode">Wiederherstellungsschlüssel</label>
+      <input id="recoverCode" required autocomplete="off" spellcheck="false" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX">
+      <div class="buttons"><button class="primary">Schlüssel übernehmen</button></div>
+    </form>
+    <div id="vaultJob" hidden><progress id="vaultBar" aria-label="Fortschritt"></progress><p id="vaultCount"></p><button type="button" id="vaultStop">Abbrechen</button></div>
+    <div id="vaultButtons" class="buttons"><button type="button" class="primary" id="vaultOn">Einschalten</button><button type="button" id="vaultAll">Vorhandene Bilder verschlüsseln</button><button type="button" id="vaultNone">Alle Bilder entschlüsseln</button><button type="button" id="vaultOff">Ausschalten</button><button type="button" id="codeShow">Wiederherstellungsschlüssel zeigen</button></div>
+    <form id="askForm" hidden>
+      <label for="askPassword">Zuerst dein Passwort</label>
+      <input id="askPassword" type="password" required autocomplete="off">
+      <div class="buttons"><button class="primary">Weiter</button></div>
+    </form>
+    <div id="codeBox" hidden>
+      <code id="code"></code>
+      <p>Das ist dein Wiederherstellungsschlüssel. Bewahre ihn außerhalb dieses PCs auf, zum Beispiel im Passwort-Safe. Nach einem Wechsel des PCs oder einer neuen Windows-Installation sind die Bilder ohne ihn verloren.</p>
+      <div class="buttons"><button type="button" id="codeCopy">Kopieren</button><button type="button" id="codeHide">Ausblenden</button></div>
+      <form id="confirmForm">
+        <label for="codeEnd">Aufbewahrt? Dann gib die letzten 4 Zeichen ein</label>
+        <input id="codeEnd" required maxlength="4" autocomplete="off" spellcheck="false">
+        <div class="buttons"><button class="primary">Verschlüsselung einschalten</button></div>
+      </form>
+    </div>
+    <p id="vaultInfo" role="status"></p>
+  </div>
+  <h3>Passwort beim Start</h3>
+  <form id="passwordForm">
+    <p id="passwordState"></p>
+    <div id="oldBox"><label for="oldPassword">Bisheriges Passwort</label><input id="oldPassword" type="password" autocomplete="off"></div>
+    <label for="newPassword">Neues Passwort (mindestens 4 Zeichen)</label>
+    <input id="newPassword" minlength="4" maxlength="200" autocomplete="off" spellcheck="false">
+    <div class="buttons"><button class="primary" id="passwordSave">Passwort festlegen</button><button type="button" id="passwordRemove">Passwort entfernen</button></div>
+    <p id="passwordInfo" role="status"></p>
+  </form>
+  <button type="button" id="settingsClose">Schließen</button>
+</dialog>
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
-  <p>Kopfkino <span id="version">0.7.27.0</span><span id="comfyVersion"></span></p>
+  <p>Kopfkino <span id="version">0.8.0.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -576,6 +647,7 @@ dialog::backdrop { background: #0009; }
   </dl>
   <h3>Gut zu wissen</h3>
   <dl class="facts">
+    <dt>Ordner, Verschlüsselung und Passwort</dt><dd>Stehen in den Einstellungen, das ist das Zahnrad oben rechts.</dd>
     <dt>Neues Modell oder neue LoRA fehlt in der Liste</dt><dd>Datei in den passenden Unterordner des Modellordners legen, dann „Zurücksetzen“ anklicken.</dd>
     <dt>„Speicher voll“ oder sehr langsam</dt><dd>Bildgröße „Normal“ wählen, andere Programme schließen, „Speicher freigeben“ anklicken.</dd>
     <dt>Bilder weitergeben</dt><dd>In jeder PNG-Datei stehen Prompt, Modell und LoRAs.</dd>
@@ -638,6 +710,165 @@ $("divider").onkeydown = e => {
 };
 setLeft(+localStorage.left || 0);
 $("helpOpen").onclick = () => { $("help").showModal(); $("help").focus(); $("help").scrollTop = 0; };
+// Settings: kopfkino.ini, encrypted pictures and the start password. Every answer that is no success carries a text for people
+async function ask(path, data) {
+  let r;
+  try { r = await fetch("/einfache-seite/" + path, data && { method: "POST", body: JSON.stringify(data) }); } catch { throw new Error("Das Programm läuft nicht mehr. Starte es über das Desktop-Symbol neu."); }
+  const x = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(x.error ?? "Das ging nicht. Starte Kopfkino über das Desktop-Symbol neu und versuche es noch einmal.");
+  return x;
+}
+// Runs one action with its buttons off and shows what went wrong next to them
+async function attempt(info, action) {
+  const buttons = [...$("settings").querySelectorAll("button:enabled")].filter(x => x.id !== "settingsClose" && x.id !== "vaultStop");
+  buttons.forEach(x => { x.disabled = true; });
+  $(info).textContent = "";
+  try { await action(); } catch (err) { $(info).textContent = err.message; } finally { buttons.forEach(x => { x.disabled = false; }); }
+}
+const INI = ["Bilder", "Modelle", "SkySend", "Branch"];
+let vault = null, vaultWatch = false;
+function showVault() {
+  const { on, has_key, encrypted, total, missing, password, job } = vault, busy = job.running;
+  $("vaultState").textContent = `Die Verschlüsselung ist ${on ? "an, neue Bilder werden verschlüsselt gespeichert" : "aus"}. ${encrypted} von ${total === 1 ? "einem Bild ist" : `${total} Bildern sind`} verschlüsselt.`;
+  $("recoverForm").hidden = !missing;
+  $("keyHint").hidden = !missing;
+  $("vaultButtons").hidden = busy;
+  $("vaultJob").hidden = !busy;
+  $("vaultOn").hidden = on || missing;
+  $("vaultOff").hidden = !on;
+  $("vaultAll").hidden = !on || missing || encrypted === total;
+  $("vaultNone").hidden = !encrypted || missing;
+  $("codeShow").hidden = !has_key || missing;
+  $("oldBox").hidden = $("passwordRemove").hidden = !password;
+  $("passwordSave").textContent = password ? "Passwort ändern" : "Passwort festlegen";
+  $("passwordState").textContent = password ? `Kopfkino fragt bei jedem Start nach deinem Passwort. ${has_key ? "Hast du es vergessen, hilft der Wiederherstellungsschlüssel." : ""}`
+    : "Kopfkino fragt dann bei jedem Start danach und bleibt offen, bis du das Programm beendest. Deine Bilddateien schützt nur die Verschlüsselung oben.";
+}
+async function readVault() {
+  vault = await ask("vault");
+  showVault();
+  if (vault.job.running) watchVault();
+}
+async function watchVault() {
+  if (vaultWatch) return;
+  vaultWatch = true;
+  let text;
+  try {
+    let job;
+    while ((job = await ask("vault?job")).running) {
+      $("vaultBar").max = job.total || 1;
+      $("vaultBar").value = job.done;
+      $("vaultCount").textContent = `${job.encrypt ? "Verschlüsselt" : "Entschlüsselt"}: ${job.done} von ${job.total}`;
+      await sleep(400);
+    }
+    text = job.failed ? `${plural(job.failed, "Bild ging", "Bilder gingen")} nicht. ${job.error}` : job.done < job.total ? `Abgebrochen nach ${job.done} von ${job.total}. Du kannst jederzeit weitermachen.`
+      : `Fertig, ${job.encrypt ? "alle Bilder sind verschlüsselt. Erneuere jetzt dein Backup, darin liegen sie noch offen." : "alle Bilder sind entschlüsselt."}`;
+  } catch (err) { text = err.message; }
+  vaultWatch = false;
+  $("vaultStop").disabled = false;
+  await readVault().catch(() => {});
+  $("vaultInfo").textContent = text;
+}
+function hideCode() {
+  $("codeBox").hidden = $("askForm").hidden = true;
+  $("code").textContent = $("askPassword").value = $("codeEnd").value = "";
+}
+$("settingsOpen").onclick = $("keyHintOpen").onclick = async () => {
+  hideCode();
+  for (const id of ["iniInfo", "vaultInfo", "passwordInfo"]) $(id).textContent = "";
+  $("recoverCode").value = $("oldPassword").value = $("newPassword").value = "";
+  $("settings").showModal();
+  $("settings").focus();
+  $("settings").scrollTop = 0;
+  await attempt("iniInfo", async () => {
+    const values = await ask("settings");
+    for (const name of INI) $("ini" + name).value = values[name];
+    $("iniBranch").value ||= "main"; // empty means the same
+    await readVault();
+  });
+  if (vault?.missing) $("recoverCode").focus();
+};
+$("settingsClose").onclick = () => $("settings").close();
+$("settings").onclose = hideCode;
+$("iniForm").onsubmit = e => {
+  e.preventDefault();
+  attempt("iniInfo", async () => {
+    await ask("settings", Object.fromEntries(INI.map(name => [name, $("ini" + name).value.trim()])));
+    $("iniInfo").textContent = "Gespeichert.";
+    $("restart").hidden = false;
+  });
+};
+$("restart").onclick = () => attempt("iniInfo", async () => {
+  await ask("restart", {});
+  $("iniInfo").textContent = "Kopfkino startet neu, das dauert etwa eine halbe Minute …";
+  await sleep(2000);
+  for (let i = 0; i < 180; i++) {
+    if (await fetch("/einfache-seite/settings").then(r => r.ok || r.status === 423, () => false)) return location.reload(); // 423: asks for the password
+    await sleep(1000);
+  }
+  throw new Error("Kopfkino ist nicht wieder da. Schau in das schwarze Fenster.");
+});
+// Shows the key; with "turnOn" encryption starts once the end of it was typed in, so nobody skips keeping it
+let turnOn = false;
+async function showCode(password) {
+  if (vault.password && !password) {
+    $("askForm").hidden = false;
+    return $("askPassword").focus();
+  }
+  const { code } = await ask("vault", { action: vault.has_key ? "code" : "create", password });
+  hideCode();
+  $("code").textContent = code;
+  $("confirmForm").hidden = !turnOn;
+  $("codeHide").hidden = turnOn;
+  $("codeBox").hidden = false;
+  vault.has_key = true;
+  $("codeBox").scrollIntoView({ block: "nearest" });
+}
+$("vaultOn").onclick = () => { turnOn = true; hideCode(); attempt("vaultInfo", showCode); };
+$("codeShow").onclick = () => { turnOn = false; hideCode(); attempt("vaultInfo", showCode); };
+$("askForm").onsubmit = e => { e.preventDefault(); attempt("vaultInfo", () => showCode($("askPassword").value)); };
+$("codeHide").onclick = hideCode;
+$("codeCopy").onclick = async () => {
+  try { await navigator.clipboard.writeText($("code").textContent); $("vaultInfo").textContent = "Schlüssel kopiert."; }
+  catch { $("vaultInfo").textContent = "Kopieren ging nicht. Markiere den Schlüssel und drücke Strg+C."; }
+};
+$("confirmForm").onsubmit = e => {
+  e.preventDefault();
+  attempt("vaultInfo", async () => {
+    if ($("codeEnd").value.trim().toUpperCase() !== $("code").textContent.slice(-4)) throw new Error("Das sind nicht die letzten 4 Zeichen des Schlüssels.");
+    await ask("vault", { action: "on" });
+    hideCode();
+    await readVault();
+    $("vaultInfo").textContent = "Eingeschaltet." + (vault.encrypted < vault.total ? " Deine vorhandenen Bilder sind noch offen, bis du sie auch verschlüsselst." : "");
+  });
+};
+$("recoverForm").onsubmit = e => {
+  e.preventDefault();
+  attempt("vaultInfo", async () => {
+    await ask("vault", { action: "recover", code: $("recoverCode").value });
+    $("recoverCode").value = "";
+    await readVault();
+    $("vaultInfo").textContent = vault.missing ? "Der Schlüssel passt. Für andere Bilder fehlt noch einer." : "Der Schlüssel passt. Lade die Seite neu, dann sind deine Bilder wieder da.";
+  });
+};
+const vaultAction = action => attempt("vaultInfo", async () => { hideCode(); await ask("vault", { action }); await readVault(); });
+$("vaultOff").onclick = () => vaultAction("off");
+$("vaultAll").onclick = () => vaultAction("encrypt");
+$("vaultNone").onclick = () => { if (confirm("Alle Bilder entschlüsseln? Danach kann sie jeder an diesem PC öffnen, und die Verschlüsselung ist aus.")) vaultAction("decrypt"); };
+$("vaultStop").onclick = () => { $("vaultStop").disabled = true; ask("vault", { action: "stop" }).catch(() => {}); };
+const setPassword = (value, text) => attempt("passwordInfo", async () => {
+  await ask("password", { old: $("oldPassword").value, new: value });
+  $("oldPassword").value = $("newPassword").value = "";
+  await readVault();
+  $("passwordInfo").textContent = text;
+});
+$("passwordForm").onsubmit = e => {
+  e.preventDefault();
+  if (!$("newPassword").value) return $("newPassword").focus();
+  setPassword($("newPassword").value, "Gespeichert. Beim nächsten Start fragt Kopfkino danach.");
+};
+$("passwordRemove").onclick = () => setPassword("", "Das Passwort ist entfernt.");
+readVault().catch(() => {}); // for the hint at the top; missing until the program has been restarted after this update
 // Everything on GitHub follows the branch chosen in kopfkino.ini
 const REPO = "https://github.com/LuckyTriple7/PowerShell";
 async function readVersion(query = "") {
@@ -662,7 +893,7 @@ $("updateCheck").onclick = async () => {
   try {
     const { comfy, branch, newest } = await readVersion("?check"), own = $("version").textContent, from = `Zweig ${branch.toUpperCase()}`;
     $("updateInfo").replaceChildren(
-      newest.kopfkino === "" ? line(`Kopfkino: Im ${from} gibt es Kopfkino noch nicht. Ändern lässt sich das in kopfkino.ini bei „Branch“.`)
+      newest.kopfkino === "" ? line(`Kopfkino: Im ${from} gibt es Kopfkino noch nicht. Ändern lässt sich das über das Zahnrad.`)
         : !newest.kopfkino ? line("Kopfkino: Die neueste Version ließ sich nicht abfragen. Besteht eine Internetverbindung?")
         : newer(newest.kopfkino, own) ? line(`Kopfkino ${newest.kopfkino} ist da (${from}). Herunterladen, entpacken, Kopfkino schließen und „Install.cmd“ mit demselben Ordner starten.`, "Herunterladen", `${REPO}/archive/refs/heads/${branch}.zip`)
         : line(newer(own, newest.kopfkino) ? `Kopfkino: Deine Version ist neuer als die im ${from} (${newest.kopfkino}).` : `Kopfkino ist aktuell (${from}).`),
@@ -2296,7 +2527,7 @@ async function openShare(names) {
   const x = await api("/einfache-seite/share?options").catch(() => null);
   if (shared !== names) return;
   if (!x?.installed) {
-    $("shareInfo").textContent = x ? "Auf diesem Rechner fehlt das Programm SkySend. Wie du es installierst, steht in der Anleitung unter „Hilfe“." : "Der SkySend-Server antwortet nicht. Stimmt die Adresse in kopfkino.ini?";
+    $("shareInfo").textContent = x ? "Auf diesem Rechner fehlt das Programm SkySend. Wie du es installierst, steht in der Anleitung unter „Hilfe“." : "Der SkySend-Server antwortet nicht. Stimmt die Adresse in den Einstellungen (Zahnrad)?";
     return;
   }
   $("shareExpires").append(...x.expires.map(s => new Option(duration(s), s, s === x.expire, s === x.expire)));
@@ -2394,18 +2625,45 @@ $("convertForm").onsubmit = async e => {
   await convert([...$("convertFiles").files].map(file => ({ name: file.name, load: () => file })), $("convertTo").value, text => { $("convertInfo").textContent = text; });
   $("convertGo").disabled = false;
 };
+// Always readable, also if the file itself is encrypted
+async function readPicture(name) {
+  const r = await fetch(pictureUrl(name)).catch(() => null);
+  if (!r?.ok) throw new Error(!r ? "Das Programm läuft nicht mehr." : r.status === 409 ? "Der Schlüssel dafür fehlt." : "Die Datei ist nicht mehr im Ordner.");
+  return r.blob();
+}
 async function savePictures(names) {
   const box = $($("viewer").open ? "viewerInfo" : "deleteInfo");
   $("toJpg").disabled = $("jpgSelected").disabled = true;
-  await convert(names.map(name => ({ name, load: async () => {
-    const r = await fetch(pictureUrl(name)).catch(() => null);
-    if (!r?.ok) throw new Error(r ? "Die Datei ist nicht mehr im Ordner." : "Das Programm läuft nicht mehr.");
-    return r.blob();
-  } })), "image/jpeg", text => { box.textContent = text; box.hidden = false; });
+  await convert(names.map(name => ({ name, load: () => readPicture(name) })), "image/jpeg", text => { box.textContent = text; box.hidden = false; });
   $("toJpg").disabled = $("jpgSelected").disabled = false;
 }
 $("toJpg").onclick = () => savePictures([pictures[current]]);
 $("jpgSelected").onclick = () => savePictures(ticked().map(x => x.closest("div").dataset.name));
+// Unchanged copies in a folder of the user's choice; nothing there is overwritten
+async function copyPictures(names) {
+  const box = $($("viewer").open ? "viewerInfo" : "deleteInfo"), failed = [], show = text => { box.textContent = text; box.hidden = false; };
+  if (!window.showDirectoryPicker) return show("Dieser Browser kann keinen Ordner auswählen. Mit Chrome oder Edge geht es.");
+  let target;
+  try { target = await showDirectoryPicker({ id: "kopien", mode: "readwrite" }); }
+  catch (err) { return err.name === "AbortError" || show("Der Browser hat den Ordner nicht freigegeben. Wähle einen anderen."); }
+  $("copyShown").disabled = $("copySelected").disabled = true;
+  for (const [i, name] of names.entries()) {
+    if (names.length > 1) show(`${i + 1} von ${names.length} …`);
+    try {
+      const picture = await readPicture(name), dot = name.lastIndexOf(".");
+      let free = name;
+      for (let k = 2; await target.getFileHandle(free).then(() => true, err => { if (err.name === "NotFoundError") return false; throw err; }); k++) free = `${name.slice(0, dot)} (${k})${name.slice(dot)}`;
+      const file = await (await target.getFileHandle(free, { create: true })).createWritable();
+      await file.write(picture);
+      await file.close();
+    } catch (err) { failed.push(`„${name}“: ${err instanceof DOMException ? "Im Ordner ließ sich nicht schreiben." : err.message}`); }
+  }
+  $("copyShown").disabled = $("copySelected").disabled = false;
+  const done = names.length - failed.length;
+  show((done ? `${done === 1 ? "1 Bild ist" : `${done} Bilder sind`} unverschlüsselt in den Ordner „${target.name}“ kopiert. ` : "") + (failed.length ? "Nicht kopiert: " + failed.join(" ") : ""));
+}
+$("copyShown").onclick = () => copyPictures([pictures[current]]);
+$("copySelected").onclick = () => copyPictures(ticked().map(x => x.closest("div").dataset.name));
 $("sendSelected").onclick = () => sendPictures(ticked().map(x => x.closest("div").dataset.name));
 
 // Into the recycle bin, so a mistake can be undone there

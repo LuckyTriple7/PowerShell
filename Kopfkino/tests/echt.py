@@ -1,0 +1,202 @@
+"""Encryption, settings and password with the real ComfyUI, on the processor and in a folder of its own.
+
+python echt.py C:\\ComfyUI     Nothing in that folder is changed, and no picture model is loaded.
+"""
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+import urllib.error
+import urllib.request
+from pathlib import Path
+
+from nachbau import APP, png
+
+PORT = 8197
+COMFY = Path(sys.argv[1] if len(sys.argv) > 1 else r"C:\ComfyUI")
+MAGIC = b"KOPFKINO1\0"
+
+
+def ask(path, data=None, **headers):
+    """Status and body; JSON is read."""
+    if isinstance(data, (dict, list)):
+        data = json.dumps(data).encode()
+    try:
+        with urllib.request.urlopen(urllib.request.Request(f"http://127.0.0.1:{PORT}{path}", data, headers), timeout=30) as r:
+            status, body, kind = r.status, r.read(), r.headers.get("Content-Type", "")
+            ask.headers = r.headers
+    except urllib.error.HTTPError as err:
+        status, body, kind = err.code, err.read(), err.headers.get("Content-Type", "")
+    return status, json.loads(body) if "json" in kind else body
+
+
+def good(path, data=None, **headers):
+    status, body = ask(path, data, **headers)
+    assert status in (200, 206), (path, status, body)
+    return body
+
+
+def upload(name, content):
+    edge = "xxTRENNERxx"
+    parts = f'--{edge}\r\nContent-Disposition: form-data; name="image"; filename="{name}"\r\nContent-Type: image/png\r\n\r\n'.encode() + content
+    parts += f'\r\n--{edge}\r\nContent-Disposition: form-data; name="overwrite"\r\n\r\ntrue\r\n--{edge}--\r\n'.encode()
+    return ask("/upload/image", parts, **{"Content-Type": f"multipart/form-data; boundary={edge}"})
+
+
+def run(graph):
+    number = good("/prompt", {"prompt": graph}, **{"Content-Type": "application/json"})["prompt_id"]
+    for _ in range(300):
+        found = good(f"/history/{number}").get(number)
+        if found:
+            assert found["status"]["status_str"] == "success", found["status"]
+            return found["outputs"]["save"]["images"][0]["filename"]
+        time.sleep(.1)
+    raise AssertionError("no result")
+
+
+def node(kind, **inputs):
+    return {"class_type": kind, "inputs": inputs}
+
+
+def main():
+    home = Path(tempfile.mkdtemp(prefix="kopfkino-echt-"))
+    base, server = home / "ComfyUI", None
+    try:
+        for name in ("custom_nodes", "input", "output", "temp", "user", "models/checkpoints", "models/loras"):
+            (base / name).mkdir(parents=True)
+        shutil.copytree(APP, base / "custom_nodes" / "einfache-seite", ignore=shutil.ignore_patterns("__pycache__"))
+        ini, bilder = home / "kopfkino.ini", base / "output"
+        ini.write_text(f"\ufeff; Kommentar\nBilder={bilder}\nModelle={base / 'models'}\nSkySend=\nBranch=main\n", encoding="utf-8")
+
+        def start():
+            nonlocal server
+            log = open(home / "log.txt", "ab")
+            server = subprocess.Popen([COMFY / "python_embeded" / "python.exe", "-s", "-B", COMFY / "ComfyUI" / "main.py", "--cpu", "--disable-auto-launch", "--offline", "--port", str(PORT),
+                                       "--base-directory", base, "--windows-standalone-build"], stdout=log, stderr=log, creationflags=subprocess.CREATE_NO_WINDOW)
+            for _ in range(240):
+                assert server.poll() is None, (home / "log.txt").read_text(encoding="utf-8", errors="replace")[-3000:]
+                try:
+                    ask("/extensions/einfache-seite/index.html")
+                    return
+                except OSError:
+                    time.sleep(.5)
+            raise AssertionError("does not start")
+
+        def again():
+            server.kill()
+            server.wait()
+            start()
+
+        def wait_job():
+            for _ in range(200):
+                job = good("/einfache-seite/vault?job")
+                if not job["running"]:
+                    return job
+                time.sleep(.05)
+            raise AssertionError("does not end")
+
+        def vault(**data):
+            return ask("/einfache-seite/vault", data)
+
+        start()
+        make = {"image": node("EmptyImage", width=64, height=48, batch_size=1, color=0x336699), "save": node("SaveImage", images=["image", 0], filename_prefix="alt")}
+        old = run(make)
+        plain = (bilder / old).read_bytes()
+        assert plain.startswith(b"\x89PNG") and good("/view?type=output&filename=" + old) == plain
+        state = good("/einfache-seite/vault")
+        assert (state["on"], state["encrypted"], state["total"], state["missing"]) == (False, 0, 1, False), state
+        assert vault(action="on")[0] == 400, "without a key"
+
+        # Switching on
+        code = vault(action="create")[1]["code"]
+        assert vault(action="on")[0] == 200 and "Verschlüsselung=an" in ini.read_text(encoding="utf-8-sig") and "; Kommentar" in ini.read_text(encoding="utf-8-sig")
+        new = run({**make, "save": node("SaveImage", images=["image", 0], filename_prefix="neu"), "image": node("EmptyImage", width=64, height=48, batch_size=1, color=0x112233)})
+        assert (bilder / new).read_bytes().startswith(MAGIC)
+        seen = good("/view?type=output&filename=" + new)
+        assert seen.startswith(b"\x89PNG") and b"EmptyImage" in seen and ask.headers["Cache-Control"] == "no-store"
+        assert good("/api/view?type=output&filename=" + new, Range="bytes=8-107") == seen[8:108] and ask.headers["Content-Range"] == f"bytes 8-107/{len(seen)}"
+        for bad in ("../kopfkino.ini", "..\\..\\kopfkino.ini", "fehlt.png", ""):
+            assert ask("/view?type=output&filename=" + bad)[0] in (400, 403, 404), bad
+
+        # ComfyUI works with the encrypted picture, also as an upload and as a mask
+        copy = run({"photo": node("LoadImage", image=f"{new} [output]"), "save": node("SaveImage", images=["photo", 0], filename_prefix="kopie")})
+        assert upload("eingabe.png", seen)[1] == {"name": "eingabe.png", "subfolder": "", "type": "input"}
+        assert (base / "input" / "eingabe.png").read_bytes().startswith(MAGIC)
+        assert upload("fremd.png", plain)[0] == 200 and (base / "input" / "fremd.png").read_bytes() == plain, "only what the page sends"
+        assert upload("maske.png", png(64, 48, white=True))[0] == 200
+        mixed = run({"photo": node("LoadImage", image="eingabe.png"), "mask": node("LoadImageMask", image="maske.png", channel="red"), "ground": node("EmptyImage", width=64, height=48, batch_size=1, color=0),
+                     "both": node("ImageCompositeMasked", destination=["ground", 0], source=["photo", 0], x=0, y=0, resize_source=False, mask=["mask", 0]), "save": node("SaveImage", images=["both", 0], filename_prefix="misch")})
+        test = run({**make, "save": node("PreviewImage", images=["image", 0])})
+        assert (base / "temp" / test).read_bytes().startswith(MAGIC) and good("/view?type=temp&filename=" + test).startswith(b"\x89PNG")
+        from io import BytesIO
+        from PIL import Image
+        for name in (copy, mixed):
+            assert Image.open(BytesIO(good("/view?type=output&filename=" + name))).convert("RGB").getpixel((5, 5)) == (0x11, 0x22, 0x33), name
+
+        # Training pictures are readable
+        folder = Path(good("/einfache-seite/training", {"name": "t", "pictures": [{"name": new, "text": "x"}]})["folder"])
+        assert (folder / "001.png").read_bytes().startswith(b"\x89PNG") and b"EmptyImage" not in (folder / "001.png").read_bytes()
+
+        # Everything, there and back
+        assert vault(action="encrypt")[0] == 200
+        job = wait_job()
+        state = good("/einfache-seite/vault")
+        assert job["done"] == job["total"] == state["encrypted"] == state["total"] and not job["failed"], (job, state)
+        assert (bilder / old).read_bytes().startswith(MAGIC) and good("/view?type=output&filename=" + old) == plain
+        assert not [x for x in base.rglob("*.neu")] and (folder / "001.png").read_bytes().startswith(b"\x89PNG")
+
+        # Password, after a new start
+        assert ask("/einfache-seite/password", {"old": "", "new": "abc"})[0] == 400
+        assert ask("/einfache-seite/password", {"old": "", "new": "geheim1"})[0] == 200
+        assert vault(action="code")[0] == 400 and vault(action="code", password="geheim1")[1]["code"] == code
+        again()
+        assert b"Kopfkino ist gesperrt" in good("/extensions/einfache-seite/index.html")
+        for path in ("/", "/view?type=output&filename=" + old, "/api/view?type=output&filename=" + old, "/internal/files/output", "/api/internal/files/output", "/history", "/queue", "/einfache-seite/vault",
+                     "/einfache-seite/settings", "/userdata/favorites.json", "/object_info/KSampler", "/ws", "/extensions/einfache-seite/../../view", "/einfache-seite/unlock/"):
+            assert ask(path)[0] == 423, path
+        assert ask("/prompt", {"prompt": make})[0] == ask("/einfache-seite/password", {"old": "", "new": ""})[0] == ask("/einfache-seite/vault", {"action": "decrypt"})[0] == 423
+        assert ask("/einfache-seite/unlock", {"password": "falsch"})[0] == 400 and ask("/queue")[0] == 423
+        assert ask("/einfache-seite/unlock", {"password": "geheim1"})[0] == 200 and good("/view?type=output&filename=" + old) == plain
+        assert b"Kopfkino ist gesperrt" not in good("/extensions/einfache-seite/index.html")
+
+        # A backup without the small key file: nothing readable, nothing overwritten, until the key is typed in
+        (home / "kopfkino-tresor.json").unlink()
+        again()
+        state = good("/einfache-seite/vault")
+        assert state["missing"] and not state["ready"] and state["on"], state
+        assert ask("/view?type=output&filename=" + old)[0] == 409 and ask("/prompt", {"prompt": make})[0] == 409 and upload("eingabe.png", plain)[0] == 409
+        assert vault(action="create")[0] == 400, "a new key would hide that the old one is missing"
+        assert vault(action="recover", code=code[:-1] + ("A" if code[-1] != "A" else "B"))[0] == 400
+        assert vault(action="recover", code=code)[0] == 200 and good("/view?type=output&filename=" + old) == plain
+        assert not good("/einfache-seite/vault")["missing"]
+
+        assert vault(action="decrypt")[0] == 200
+        assert not wait_job()["failed"] and (bilder / old).read_bytes() == plain and "Verschlüsselung=aus" in ini.read_text(encoding="utf-8-sig")
+        assert good("/einfache-seite/vault")["encrypted"] == 0
+
+        # Settings
+        values = good("/einfache-seite/settings")
+        assert values == {"Bilder": str(bilder), "Modelle": str(base / "models"), "SkySend": "", "Branch": "main"}, values
+        for name, value in (("Bilder", "Bilder"), ("Modelle", r"C:\gibt\es\nicht"), ("SkySend", "http://x.de"), ("Branch", "test"), ("Bilder", f"{bilder}\nBranch=dev")):
+            assert ask("/einfache-seite/settings", {**values, name: value})[0] == 400, (name, value)
+        assert ask("/einfache-seite/settings", {**values, "Bilder": str(home / "Neuer Ördner"), "Branch": "dev"})[0] == 200
+        text = ini.read_text(encoding="utf-8-sig")
+        assert f"Bilder={home / 'Neuer Ördner'}\n" in text and "Branch=dev" in text and "; Kommentar" in text and (home / "Neuer Ördner").is_dir() and text.count("Bilder=") == 1
+        read = subprocess.run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", f"[Console]::OutputEncoding = [Text.Encoding]::UTF8; . '{APP.parent / 'einstellungen.ps1'}'; Get-Setting '{ini}' 'Bilder'; "
+                               f"Set-Setting '{ini}' @{{}}; Get-Entry '{ini}' 'Verschlüsselung'"], capture_output=True, encoding="utf-8", check=True).stdout.split("\n")
+        assert read[0].strip() == str(home / "Neuer Ördner") and read[1].strip() == "aus", read
+        assert ini.read_text(encoding="utf-8-sig").count("Verschlüsselung=") == 1
+        assert ask("/einfache-seite/restart", {})[0] == 200 and server.wait(10) == 76
+        print("ok")
+    finally:
+        if server:
+            server.kill()
+            server.wait()
+        shutil.rmtree(home, ignore_errors=True)
+
+
+if __name__ == "__main__":
+    main()
