@@ -150,6 +150,8 @@ img { display: block; max-width: 100%; border-radius: 4px; }
 #bigForm, #convertForm { display: grid; grid-template-columns: minmax(0, 420px) 200px auto; gap: 8px 16px; justify-content: start; margin-top: 16px; }
 #bigForm label, #convertForm label { grid-row: 1; margin: 0; align-self: end; } #bigForm > :not(label), #convertForm > :not(label) { grid-row: 2; }
 #bigResult { max-height: 70vh; }
+#bigDiscard { margin-bottom: 12px; }
+#bigDiscard:has(+ #bigLink[hidden]) { display: none; }
 #folderBox { display: flex; flex-wrap: wrap; gap: 0 24px; }
 #folders:empty { display: none; }
 #pictureFilter { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0 12px; }
@@ -394,6 +396,7 @@ dialog::backdrop { background: #0009; }
 </form>
 <p id="bigStatus" role="status"></p>
 <button type="button" id="bigCancel" hidden>Abbrechen</button>
+<button type="button" id="bigDiscard">In den Papierkorb</button>
 <a id="bigLink" target="_blank" hidden><img id="bigResult" alt="Vergrößertes Bild"></a>
 </section>
 <section>
@@ -505,7 +508,7 @@ dialog::backdrop { background: #0009; }
 </dialog>
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
-  <p>Kopfkino <span id="version">0.7.11.0</span></p>
+  <p>Kopfkino <span id="version">0.7.12.0</span></p>
   <h3>Tastenkürzel</h3>
   <dl id="keys">
     <dt>Alt+1</dt><dd>Nach oben zum Prompt</dd>
@@ -2760,13 +2763,18 @@ async function showResult(button, url, seed, note, english) {
   $("link").hidden = false;
   $("discard").hidden = new URL(url, location).searchParams.get("type") === "temp"; // a preview is not kept anyway
 }
+// Puts the picture behind a link into the own bin; returns whether that worked
+async function discard(button, link, status) {
+  button.disabled = true;
+  const done = await trashPictures([new URL(link.href).searchParams.get("filename")], true);
+  button.disabled = false;
+  status.textContent = done ? "Das Bild liegt im Papierkorb. Zurückholen kannst du es unter „Meine Bilder“." : "Der Papierkorb konnte nicht gespeichert werden. Läuft das Programm noch?";
+  return done;
+}
+$("bigDiscard").onclick = async () => { if (await discard($("bigDiscard"), $("bigLink"), $("bigStatus"))) $("bigLink").hidden = true; };
 $("discard").onclick = async () => {
-  const button = [...$("variants").children].find(x => x.ariaPressed === "true"), name = new URL($("link").href).searchParams.get("filename");
-  $("discard").disabled = true;
-  const done = await trashPictures([name], true);
-  $("discard").disabled = false;
-  $("status").textContent = done ? "Das Bild liegt im Papierkorb. Zurückholen kannst du es unter „Meine Bilder“." : "Der Papierkorb konnte nicht gespeichert werden. Läuft das Programm noch?";
-  if (!done) return;
+  const button = [...$("variants").children].find(x => x.ariaPressed === "true");
+  if (!await discard($("discard"), $("link"), $("status"))) return;
   const next = button.nextElementSibling ?? button.previousElementSibling, chosen = picked;
   button.remove();
   if (button.ariaPressed !== "true") return; // another one was picked meanwhile

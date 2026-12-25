@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.7.12.0] - 2026-12-25
+### Vergrößertes Bild gleich weglegen
+- **In den Papierkorb** gibt es jetzt auch bei „Bild größer machen“. Das Original bleibt erhalten.
+
 ## [0.7.11.0] - 2026-12-25
 ### Neues Bild gleich weglegen
 - Unter einem fertigen Bild legt **In den Papierkorb** es sofort weg. Zurückholen und endgültig löschen geht wie bisher unter „Meine Bilder“.
