@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.9.3.2] - 2026-12-25
+### Trainingsbilder für eine eigene LoRA
+- Zwei der 8 Bilder in Badeshorts sahen fast gleich aus. Eins davon zeigt jetzt eine andere Haltung an einem See.
+
 ## [0.9.3.1] - 2026-12-25
 ### Trainingsbilder für eine eigene LoRA
 - Behoben: Bei **Nur die 8 in Badeshorts** empfahl Kopfkino trotzdem, zuerst ein Porträt zu machen.
