@@ -248,7 +248,7 @@ dialog::backdrop { background: #0009; }
   <label for="scene">Was soll auf dem Bild zu sehen sein?</label>
   <textarea id="scene" required placeholder="Eine Frau mit roten Haaren sitzt in einem Café und lacht, Foto"></textarea>
   <div id="refining"><button type="button" id="refine">Prompt verfeinern</button><button type="button" id="refineCancel" hidden>Abbrechen</button><button type="button" id="refineUndo" hidden>Rückgängig</button><p id="refineInfo" role="status"></p></div>
-  <label for="scenes">Szenen, eine pro Zeile (freiwillig)</label>
+  <label for="scenes">Szenen, eine pro Zeile (optional)</label>
   <textarea id="scenes" rows="3" aria-describedby="scenesInfo" placeholder="sitzt im Café, trägt einen beigen Mantel&#10;wartet am Flughafen, Jeans und Lederjacke"></textarea>
   <p id="scenesInfo">Jede Zeile ergibt ein eigenes Bild. Sie kommt ans Ende des Textes oben oder dorthin, wo {Szene} steht.</p>
   <div id="listing"><select id="sceneLists" aria-label="Gespeicherte Szenenlisten" autocomplete="off"><option value="">Gespeicherte Szenenlisten</option></select><button type="button" id="listSave">Liste speichern</button><button type="button" id="listDelete" hidden>Liste löschen</button><label class="check"><input type="checkbox" id="withBase"> Basisprompt mitspeichern (der Text ganz oben)</label><p id="listInfo" role="status"></p></div>
@@ -260,7 +260,7 @@ dialog::backdrop { background: #0009; }
     <button type="button" popovertarget="taken" popovertargetaction="hide">Schließen</button>
   </div>
   <div id="photobox">
-    <label for="photo">Foto oder Bild bearbeiten (freiwillig)</label>
+    <label for="photo">Foto oder Bild bearbeiten (optional)</label>
     <input type="file" id="photo" accept="image/*">
   </div>
   <img id="preview" alt="Dein Bild" hidden>
@@ -445,7 +445,7 @@ dialog::backdrop { background: #0009; }
 </dialog>
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
-  <p>Kopfkino <span id="version">0.6.13.0</span></p>
+  <p>Kopfkino <span id="version">0.6.13.1</span></p>
   <h3>Tastenkürzel</h3>
   <dl id="keys">
     <dt>Alt+1</dt><dd>Nach oben zum Prompt</dd>
@@ -474,7 +474,7 @@ dialog::backdrop { background: #0009; }
   <form id="trainForm">
     <label for="trainName">Name des Ordners</label>
     <input id="trainName" required maxlength="60" autocomplete="off">
-    <label for="trainWord">Kennwort (freiwillig)</label>
+    <label for="trainWord">Kennwort (optional)</label>
     <input id="trainWord" maxlength="60" autocomplete="off" aria-describedby="trainWordHelp">
     <p id="trainWordHelp">Ein erfundenes Wort, mit dem du die fertige LoRA später im Prompt aufrufst, zum Beispiel „kinolook7“. Es steht dann am Anfang jeder Textdatei.</p>
     <p>Beschreibe bei jedem Bild, was zu sehen ist. Lass weg, was die LoRA lernen soll, dafür steht das Kennwort.</p>

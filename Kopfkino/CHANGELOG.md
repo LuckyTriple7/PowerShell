@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.6.13.1] - 2026-12-25
+### Beschriftung
+- Felder, die leer bleiben dürfen, heißen jetzt „(optional)“ statt „(freiwillig)“.
+
 ## [0.6.13.0] - 2026-12-25
 ### Bild direkt bearbeiten
 - „Meine Bilder“: Im geöffneten Bild übernimmt **Bild bearbeiten** das Bild gleich als Vorlage ins Formular.
