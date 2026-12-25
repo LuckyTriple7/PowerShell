@@ -2,6 +2,12 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.7.8.0] - 2026-12-25
+### Anderes Format beim Bearbeiten
+- Beim Bearbeiten eines Bildes lässt sich mit Krea 2 und FLUX ein neues **Bildformat** wählen. Ohne Auswahl bleibt das Format wie bisher.
+### Neustart nach einem Absturz
+- Stürzt ComfyUI ab, weil der Speicher der Grafikkarte voll ist, startet Kopfkino von selbst neu und die Seite meldet es. Bisher wartete sie endlos auf das Bild.
+
 ## [0.7.7.0] - 2026-12-25
 ### Vorschau
 - **Vorschau** neben „Bild erstellen“ macht ein kleines Probebild mit den aktuellen Einstellungen. Bei mehreren Szenen, Varianten oder Stärken entsteht nur ein Bild. Es landet nicht in „Meine Bilder“.

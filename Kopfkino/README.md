@@ -1,6 +1,6 @@
 # Kopfkino
 
-Aktuelle Version: **0.7.7.0**. Änderungen stehen in [`CHANGELOG.md`](CHANGELOG.md).
+Aktuelle Version: **0.7.8.0**. Änderungen stehen in [`CHANGELOG.md`](CHANGELOG.md).
 
 Bilder mit KI auf dem eigenen Windows-Rechner erstellen, ohne Konto und ohne Cloud. Kopfkino ist eine einfache deutsche Oberfläche für [ComfyUI](https://github.com/Comfy-Org/ComfyUI). Der Installer richtet alles ein: ComfyUI, die Bildmodelle, die Seite und ein Desktop-Symbol.
 
@@ -78,13 +78,13 @@ SkySend=
 
 ## Benutzen
 
-Kopfkino öffnet sich in einem eigenen Fenster ohne Adressleiste (Chrome oder Edge). Das dunkle Textfenster gehört zum Programm. Es muss offen bleiben; wer es schließt, beendet Kopfkino. Das erste Bild dauert länger, weil die Modelle geladen werden.
+Kopfkino öffnet sich in einem eigenen Fenster ohne Adressleiste (Chrome oder Edge). Das dunkle Textfenster gehört zum Programm. Es muss offen bleiben; wer es schließt, beendet Kopfkino. Stürzt das Programm ab, weil der Speicher der Grafikkarte voll ist, startet es dort von selbst neu. Das erste Bild dauert länger, weil die Modelle geladen werden.
 
 - **Bild erstellen:** Text eingeben, auf **Bild erstellen** klicken. Während ein Bild entsteht, lassen sich weitere Aufträge einreihen.
 - **Vorschau:** Macht ein kleines Probebild, um Prompt, Stil und LoRAs schnell zu prüfen. Es wird nicht gespeichert. Das große Bild ist wegen der anderen Größe anders aufgebaut.
 - **Szenen:** Eine Beschreibung oben, darunter pro Zeile eine Szene. Jede Zeile ergibt ein eigenes Bild. Szenenlisten lassen sich speichern.
 - **Prompt verfeinern und übersetzen:** Ein Sprachmodell auf dem eigenen Rechner schreibt den Text aus oder übersetzt ihn ins Englische.
-- **Foto oder Bild bearbeiten:** Datei auswählen oder ein Bild in **Meine Bilder** öffnen und auf **Bild bearbeiten** klicken. Dann beschreiben, was sich ändern soll, zum Beispiel „Setz Bäume auf die Wiese“.
+- **Foto oder Bild bearbeiten:** Datei auswählen oder ein Bild in **Meine Bilder** öffnen und auf **Bild bearbeiten** klicken. Dann beschreiben, was sich ändern soll, zum Beispiel „Setz Bäume auf die Wiese“. Mit Krea 2 und FLUX lässt sich auch ein anderes Bildformat wählen, das Modell ergänzt dann die Ränder.
 - **LoRAs:** Dateien in den Unterordner `loras` des Modellordners kopieren und auf **Zurücksetzen** klicken. Name, Tags und Link zur Quelle sind frei wählbar. **Quelle suchen** fragt auf Klick bei Civitai nach der passenden Seite, übertragen wird nur die Prüfsumme der Datei. Sie wird angezeigt und gespeichert, auch wenn Civitai nichts findet. Das geht auch bei Modellen. Verschiedene Stärken lassen sich direkt vergleichen. Die Liste ist durchsuchbar und lässt sich zuklappen.
 - **Fertige Prompts einfügen:** Modell, LoRAs und Werte aus kopierten Prompts werden übernommen. Heißt eine Datei hier anders als im Prompt, lässt sich der Name einmalig verknüpfen.
 - **Bild größer machen:** Doppelte oder vierfache Größe. In **Meine Bilder** geht es direkt aus dem geöffneten Bild.

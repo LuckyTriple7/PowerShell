@@ -7,7 +7,9 @@ import os
 import re
 import shutil
 import subprocess
+import sys
 import tempfile
+import threading
 from ctypes import wintypes
 
 import folder_paths
@@ -299,6 +301,24 @@ psutil.cpu_percent()  # the first call only starts the measurement
 async def get_load(request):
     # psutil measures per thread since that thread's last call, so not in the changing worker threads
     return web.json_response({"cpu": psutil.cpu_percent(), "cpu_temp": board_temperature(), **await asyncio.to_thread(load)})
+
+
+# When the graphics memory runs out, ComfyUI's only working thread can die while its server lives on: the job then
+# "runs" forever and nothing can be started any more. The driver error sticks to the process, so only a new one helps;
+# start.ps1 starts it on this exit code.
+RESTART = 75
+report_thread = threading.excepthook
+
+
+def end_without_worker(crash):
+    report_thread(crash)
+    if crash.thread and "prompt_worker" in crash.thread.name:
+        sys.stdout.flush()
+        sys.stderr.flush()
+        os._exit(RESTART)
+
+
+threading.excepthook = end_without_worker
 
 
 async def always_fresh(request, response):

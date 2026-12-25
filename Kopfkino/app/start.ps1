@@ -55,22 +55,28 @@ try {
   Read-Host 'Eingabetaste zum Schliessen'
   exit 1
 }
-# Messages and progress bars go straight to this window
-$p = Start-Process "$PSScriptRoot\python_embeded\python.exe" -WorkingDirectory $PSScriptRoot -NoNewWindow -PassThru -ArgumentList "-s ComfyUI\main.py --windows-standalone-build --disable-auto-launch --offline --listen 127.0.0.1 --port 8188 --output-directory `"$pictures`"$extra"
-$null = $p.Handle # keeps the exit code readable after the end
-$end = (Get-Date).AddMinutes(3)
-while (-not (Test-Page)) {
-  if ($p.HasExited -or (Get-Date) -gt $end) {
-    Write-Host 'Start fehlgeschlagen, siehe Meldungen oben.' -ForegroundColor Red
-    if (-not $p.HasExited) { taskkill /PID $p.Id /T /F | Out-Null }
-    Read-Host 'Eingabetaste zum Schliessen'
-    exit 1
+$opened = $false
+while ($true) {
+  # Messages and progress bars go straight to this window
+  $p = Start-Process "$PSScriptRoot\python_embeded\python.exe" -WorkingDirectory $PSScriptRoot -NoNewWindow -PassThru -ArgumentList "-s ComfyUI\main.py --windows-standalone-build --disable-auto-launch --offline --listen 127.0.0.1 --port 8188 --output-directory `"$pictures`"$extra"
+  $null = $p.Handle # keeps the exit code readable after the end
+  $end = (Get-Date).AddMinutes(3)
+  while (-not (Test-Page)) {
+    if ($p.HasExited -or (Get-Date) -gt $end) {
+      Write-Host 'Start fehlgeschlagen, siehe Meldungen oben.' -ForegroundColor Red
+      if (-not $p.HasExited) { taskkill /PID $p.Id /T /F | Out-Null }
+      Read-Host 'Eingabetaste zum Schliessen'
+      exit 1
+    }
+    Start-Sleep 1
   }
-  Start-Sleep 1
+  Write-Host 'Bereit.' -ForegroundColor Green
+  if (-not $opened) { Open-Page; $opened = $true }
+  $p.WaitForExit()
+  # 75 comes from einfache-seite/__init__.py; the page is still open and works again after the restart
+  if ($p.ExitCode -ne 75) { break }
+  Write-Host 'Kopfkino ist abgestuerzt, meist weil der Speicher der Grafikkarte nicht gereicht hat. Es startet jetzt neu ...' -ForegroundColor Yellow
 }
-Write-Host 'Bereit.' -ForegroundColor Green
-Open-Page
-$p.WaitForExit()
 if ($p.ExitCode) {
   # Otherwise the window would close together with the error message
   Write-Host 'Kopfkino wurde unerwartet beendet, siehe Meldungen oben.' -ForegroundColor Red

@@ -502,7 +502,7 @@ dialog::backdrop { background: #0009; }
 </dialog>
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
-  <p>Kopfkino <span id="version">0.7.7.0</span></p>
+  <p>Kopfkino <span id="version">0.7.8.0</span></p>
   <h3>Tastenkürzel</h3>
   <dl id="keys">
     <dt>Alt+1</dt><dd>Nach oben zum Prompt</dd>
@@ -642,7 +642,7 @@ function graph(scene, photo, strong, mode, mp, balance, loras, model, exact) {
   const family = familyOf(model), f = FAMILIES[family], rebalance = mode === "rebalance" && family === "krea2";
   if (photo && !photo.invented && !MODELS[model]) throw new Error("Dieses Modell ist bei Fotos von echten Personen gesperrt.");
   if (photo && TEXT_MODELS.includes(family)) throw new Error("Dieses Modell kann keine Fotos bearbeiten.");
-  const { width, height } = photo ?? exact.size ?? (rebalance ? fit(864, 1192, mp) : fit(1, 1, mp));
+  const { width, height } = exact.size ?? photo ?? (rebalance ? fit(864, 1192, mp) : fit(1, 1, mp));
   const g = {
     unet: n("UNETLoader", { unet_name: model, weight_dtype: "default" }),
     clip: n("CLIPLoader", { clip_name: f.clip, type: f.type, device: "default" }),
@@ -825,6 +825,7 @@ async function cancel(job) {
   await post("/interrupt", { prompt_id: job.id });
 }
 
+const TOO_BIG = "War der Speicher der Grafikkarte voll, nimm ein kleineres Modell oder eine kleinere Bildgröße.";
 async function run(prompt, job = {}) {
   await connect();
   if (job.cancelled) throw new Error("Abgebrochen.");
@@ -835,7 +836,10 @@ async function run(prompt, job = {}) {
   if (job.cancelled) await cancel(job); // clicked while the job was being sent
   for (let missing = false;;) {
     await sleep(1500);
-    const result = (await api("/history/" + prompt_id))[prompt_id];
+    const result = (await api("/history/" + prompt_id).catch(err => {
+      if (err.offline) err.message = "Das Programm läuft nicht mehr, dieser Auftrag ist verloren. Nach einem Absturz startet es von selbst neu, warte dann etwa eine halbe Minute. Tut sich im dunklen Textfenster nichts, nimm das Desktop-Symbol. " + TOO_BIG;
+      throw err;
+    }))[prompt_id];
     const out = result?.outputs?.save?.images?.[0];
     if (result?.outputs?.save?.text) return result.outputs.save.text[0];
     if (out) return "/view?" + new URLSearchParams({ filename: out.filename, subfolder: out.subfolder, type: out.type });
@@ -843,7 +847,7 @@ async function run(prompt, job = {}) {
     if (!result) {
       // A program restarted after a crash knows nothing of this job. Twice in a row, as it may finish between the two requests
       const queue = await api("/queue").catch(() => null), gone = !!queue && ![...queue.queue_running, ...queue.queue_pending].some(x => x[1] === prompt_id);
-      if (gone && missing) throw Object.assign(new Error("Das Programm wurde mittendrin beendet, vielleicht nach einem Absturz. Dieser Auftrag ist verloren. War das Modell zu groß für die Grafikkarte, nimm ein kleineres Modell oder eine kleinere Bildgröße."), { offline: true });
+      if (gone && missing) throw Object.assign(new Error("Das Programm wurde mittendrin beendet, vielleicht nach einem Absturz. Dieser Auftrag ist verloren. " + TOO_BIG), { offline: true });
       missing = gone;
       continue;
     }
@@ -1241,6 +1245,7 @@ function showFamily() {
   $("photobox").hidden = TEXT_MODELS.includes(family);
   $("negbox").hidden = $("cfgbox").hidden = $("cfg").disabled = !FAMILIES[family].cfg;
   $("likebox").hidden = !$("photo").files.length || family !== "krea2";
+  $("formatbox").hidden = $("photo").files.length > 0 && family === "qwen21"; // any other shape would shift the picture
   showFilter();
   showBalance();
   showCompare();
@@ -1653,7 +1658,9 @@ $("photo").onchange = async () => {
   const file = $("photo").files[0];
   URL.revokeObjectURL($("preview").src);
   $("preview").hidden = !file;
-  $("formatbox").hidden = $("dims").hidden = $("dims").disabled = locked = !!file; // a photo brings its own shape
+  $("dims").hidden = $("dims").disabled = locked = !!file;
+  $("format").options[0].text = file ? "Wie das Bild" : "Standard (quadratisch, bei Rebalance hoch)";
+  if (file) $("format").value = ""; // a photo brings its own shape, another one is chosen on purpose
   $("origin").hidden = true;
   showLock();
   if (!file) return;
@@ -2587,8 +2594,8 @@ $("form").onsubmit = async e => {
   const settings = [$("like").value === "strong", $("mode").value, Number($("size").value),
     { multiplier: Number($("multiplier").value), per_layer_weights: weights().map(i => i.value).join(",") }, chosenLoras(), $("model").value];
   const exact = { negative: $("negative").value.trim(), cfg: Number($("cfg").value), steps: Number($("steps").value), sampler: $("sampler").value, scheduler: $("scheduler").value,
-    size: $("width").value && $("height").value ? { width: Number($("width").value), height: Number($("height").value) }
-      : $("format").value ? fit(...$("format").value.split(":").map(Number), Number($("size").value)) : null };
+    size: !photo && $("width").value && $("height").value ? { width: Number($("width").value), height: Number($("height").value) }
+      : !$("formatbox").hidden && $("format").value ? fit(...$("format").value.split(":").map(Number), Number($("size").value)) : null };
   if (tryout) {
     // SDXL falls apart far below its trained size
     const small = familyOf(settings[5]) === "SDXL" ? .5 : .25, { size } = exact;
