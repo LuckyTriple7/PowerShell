@@ -2,6 +2,11 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.7.3.0] - 2026-12-25
+### JPG und PNG umwandeln
+- Neuer Bereich „JPG und PNG umwandeln“ für beliebige Bilder, auch mehrere auf einmal.
+- „Meine Bilder“: **Als JPG speichern** für ein oder mehrere Bilder. Prompt, Modell und LoRAs stehen nicht in der neuen Datei.
+
 ## [0.7.2.0] - 2026-12-25
 ### Ordner in „Meine Bilder“
 - Bilder lassen sich in eigene Ordner legen, einzeln oder mehrere auf einmal. Ordner lassen sich umbenennen und löschen, die Bilder bleiben dabei erhalten.

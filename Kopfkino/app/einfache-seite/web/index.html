@@ -107,7 +107,7 @@ meter::-moz-meter-bar { background: var(--accent); border-radius: 2px; }
 
 img { display: block; max-width: 100%; border-radius: 4px; }
 #preview { max-height: 240px; margin-top: 12px; }
-#refineInfo, #listInfo, #freeInfo, #notifyInfo, #compareInfo, #painterInfo, #scenesInfo, #origin, #modelInfo, #loraInfo, #loraOther, #filterInfo, #galleryInfo, #tagInfo, #fileInfo, #modelFilterInfo { font-size: 13px; color: var(--second); overflow-wrap: anywhere; }
+#refineInfo, #listInfo, #freeInfo, #notifyInfo, #compareInfo, #painterInfo, #scenesInfo, #convertInfo, #origin, #modelInfo, #loraInfo, #loraOther, #filterInfo, #galleryInfo, #tagInfo, #fileInfo, #modelFilterInfo { font-size: 13px; color: var(--second); overflow-wrap: anywhere; }
 #notes { margin: 12px 0 0; padding: 12px 12px 12px 32px; background: var(--raised); border-radius: 8px; overflow-wrap: anywhere; }
 #notes .info { min-height: 24px; padding: 4px; line-height: 0; vertical-align: middle; background: none; color: var(--second); }
 #notes .info:hover { color: var(--text); }
@@ -146,8 +146,8 @@ img { display: block; max-width: 100%; border-radius: 4px; }
 .choices button { min-height: 32px; padding: 4px 12px; font-size: 13px; font-weight: 400; overflow-wrap: anywhere; }
 .choices button[aria-pressed=true] { background: var(--accent); color: var(--on); }
 
-#bigForm { display: grid; grid-template-columns: minmax(0, 420px) 200px auto; gap: 8px 16px; justify-content: start; margin-top: 16px; }
-#bigForm label { grid-row: 1; margin: 0; align-self: end; } #bigForm > :not(label) { grid-row: 2; }
+#bigForm, #convertForm { display: grid; grid-template-columns: minmax(0, 420px) 200px auto; gap: 8px 16px; justify-content: start; margin-top: 16px; }
+#bigForm label, #convertForm label { grid-row: 1; margin: 0; align-self: end; } #bigForm > :not(label), #convertForm > :not(label) { grid-row: 2; }
 #bigResult { max-height: 70vh; }
 #folderBox { display: flex; flex-wrap: wrap; gap: 0 24px; }
 #folders:empty { display: none; }
@@ -232,9 +232,9 @@ dialog::backdrop { background: #0009; }
   #viewer[open] { grid-template-rows: none; }
   #bigView, #reuseBox, #facts { grid-area: auto; }
   #view { position: static; height: 80vh; }
-  #bigForm { display: block; }
-  #bigForm label { margin: 16px 0 8px; }
-  #bigGo { width: 100%; margin-top: 16px; }
+  #bigForm, #convertForm { display: block; }
+  #bigForm label, #convertForm label { margin: 16px 0 8px; }
+  #bigGo, #convertGo { width: 100%; margin-top: 16px; }
 }
 @media (prefers-reduced-motion: reduce) { button { transition: none; } }
 /* Must win over every display rule above */
@@ -384,6 +384,17 @@ dialog::backdrop { background: #0009; }
 <a id="bigLink" target="_blank" hidden><img id="bigResult" alt="Vergrößertes Bild"></a>
 </section>
 <section>
+<h2>JPG und PNG umwandeln</h2>
+<form id="convertForm">
+  <label for="convertFiles">Bilder auswählen (auch mehrere)</label>
+  <input type="file" id="convertFiles" accept="image/*" multiple required>
+  <label for="convertTo">Umwandeln in</label>
+  <select id="convertTo"><option value="image/jpeg">JPG (kleine Datei)</option><option value="image/png">PNG (ohne Verlust)</option></select>
+  <button id="convertGo" class="primary">Umwandeln</button>
+</form>
+<p id="convertInfo" role="status">Alles bleibt auf diesem Rechner. Die neuen Dateien liegen im Ordner „Downloads“ und enthalten keinen Prompt und keinen Aufnahmeort mehr.</p>
+</section>
+<section>
 <h2 id="galleryTitle">Meine Bilder</h2>
 <details id="gallery">
   <summary>Bilder anzeigen</summary>
@@ -402,7 +413,7 @@ dialog::backdrop { background: #0009; }
   <p id="galleryInfo" role="status"></p>
   <p id="deleteInfo" role="alert" hidden></p>
   <div id="thumbs"></div>
-  <div id="selection" hidden><span id="selected" role="status"></span><select id="moveSelected" aria-label="In Ordner legen" autocomplete="off"></select><button type="button" id="deleteSelected" class="primary">Löschen</button><button type="button" id="sendSelected">Senden an …</button><button type="button" id="shareSelected" hidden>Link erstellen</button><button type="button" id="trainSelected">Als Trainingsbilder speichern</button><button type="button" id="unselect">Auswahl aufheben</button></div>
+  <div id="selection" hidden><span id="selected" role="status"></span><select id="moveSelected" aria-label="In Ordner legen" autocomplete="off"></select><button type="button" id="deleteSelected" class="primary">Löschen</button><button type="button" id="sendSelected">Senden an …</button><button type="button" id="jpgSelected">Als JPG speichern</button><button type="button" id="shareSelected" hidden>Link erstellen</button><button type="button" id="trainSelected">Als Trainingsbilder speichern</button><button type="button" id="unselect">Auswahl aufheben</button></div>
 </details>
 </section>
 <dialog id="tagEditor" aria-labelledby="tagLora">
@@ -433,7 +444,7 @@ dialog::backdrop { background: #0009; }
   <button type="button" id="tagClose">Fertig</button>
 </dialog>
 <dialog id="viewer" aria-label="Bild mit Angaben">
-  <nav><button type="button" id="newer">← Neueres</button><button type="button" id="older">Älteres →</button><button type="button" id="star" class="star" aria-pressed="false">Favorit</button><select id="moveShown" aria-label="Ordner dieses Bildes" autocomplete="off"></select><button type="button" id="send">Senden an …</button><button type="button" id="share" hidden>Link erstellen</button><button type="button" id="delete">Löschen</button><button type="button" id="close">Schließen</button></nav>
+  <nav><button type="button" id="newer">← Neueres</button><button type="button" id="older">Älteres →</button><button type="button" id="star" class="star" aria-pressed="false">Favorit</button><select id="moveShown" aria-label="Ordner dieses Bildes" autocomplete="off"></select><button type="button" id="send">Senden an …</button><button type="button" id="toJpg">Als JPG speichern</button><button type="button" id="share" hidden>Link erstellen</button><button type="button" id="delete">Löschen</button><button type="button" id="close">Schließen</button></nav>
   <p id="viewerInfo" role="alert" hidden></p>
   <a id="bigView" target="_blank"><img id="shown" alt=""></a>
   <div id="reuseBox" hidden><button type="button" id="reuse" class="primary">Einstellungen übernehmen</button><button type="button" id="editWhole">Bild bearbeiten</button><button type="button" id="repaint">Bereich ändern</button></div>
@@ -477,7 +488,7 @@ dialog::backdrop { background: #0009; }
 </dialog>
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
-  <p>Kopfkino <span id="version">0.7.2.0</span></p>
+  <p>Kopfkino <span id="version">0.7.3.0</span></p>
   <h3>Tastenkürzel</h3>
   <dl id="keys">
     <dt>Alt+1</dt><dd>Nach oben zum Prompt</dd>
@@ -593,18 +604,21 @@ async function storedGraph(file) {
 }
 
 // Without mp the picture keeps its size
-async function toPng(file, mp) {
+async function toImage(file, mp, type = "image/png") {
   const img = new Image();
   img.src = URL.createObjectURL(file);
   try { await img.decode(); } catch { throw new Error("Dieses Bildformat kann der Browser nicht lesen. Nimm bitte JPG oder PNG."); }
   const { width, height } = mp ? fit(img.naturalWidth, img.naturalHeight, mp) : { width: img.naturalWidth, height: img.naturalHeight };
-  if (!mp && width * height > 4.5e6) throw new Error(`Das Bild ist mit ${width} × ${height} schon groß. Vergrößern geht bis etwa 4 Megapixel.`);
   const c = document.createElement("canvas");
   c.width = width;
   c.height = height;
-  c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+  const pen = c.getContext("2d");
+  if (type === "image/jpeg") { pen.fillStyle = "#fff"; pen.fillRect(0, 0, width, height); } // JPG has no transparency, it would turn black
+  pen.drawImage(img, 0, 0, width, height);
   URL.revokeObjectURL(img.src);
-  return { blob: await new Promise(r => c.toBlob(r, "image/png")), width, height };
+  const blob = await new Promise(r => c.toBlob(r, type, .95));
+  if (!blob) throw new Error("Das Bild ist zu groß.");
+  return { blob, width, height };
 }
 
 // Local time as 2026-12-31_23-59-59; colons are not allowed in Windows file names
@@ -702,7 +716,8 @@ async function api(path, options) {
 }
 
 async function upload(file, mp) {
-  const { blob, width, height } = await toPng(file, mp);
+  const { blob, width, height } = await toImage(file, mp);
+  if (!mp && width * height > 4.5e6) throw new Error(`Das Bild ist mit ${width} × ${height} schon groß. Vergrößern geht bis etwa 4 Megapixel.`);
   const form = new FormData();
   form.append("image", blob, "eingabe.png");
   form.append("overwrite", "true");
@@ -1654,6 +1669,7 @@ $("clear").onclick = () => {
     $("status").textContent = "";
   }
   $("bigForm").reset();
+  $("convertForm").reset();
   if (!$("bigGo").disabled) {
     $("bigLink").hidden = true;
     $("bigStatus").textContent = "";
@@ -1945,6 +1961,40 @@ for (const [button, what, text] of [["copyUrl", "Link", () => $("shareUrl").valu
     try { await navigator.clipboard.writeText(text()); $("shareInfo").textContent = `${what} kopiert.`; }
     catch { $("shareInfo").textContent = "Kopieren ging nicht. Markiere den Text und drücke Strg+C."; }
   };
+// Converts one after the other and hands each to the browser as a download. "load" gives the file, the result says what did not work
+async function convert(files, type, info) {
+  const failed = [];
+  for (const [i, { name, load }] of files.entries()) {
+    if (files.length > 1) info(`${i + 1} von ${files.length} …`);
+    try {
+      const { blob } = await toImage(await load(), null, type), link = document.createElement("a");
+      link.href = URL.createObjectURL(blob);
+      link.download = name.replace(/\.[^.]*$/, "") + (type === "image/jpeg" ? ".jpg" : ".png");
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+    } catch (err) { failed.push(`„${name}“: ${err.message}`); }
+  }
+  const done = files.length - failed.length;
+  info((done ? `${done === 1 ? "1 Bild liegt" : `${done} Bilder liegen`} im Ordner „Downloads“. ` : "") + (failed.length ? "Nicht umgewandelt: " + failed.join(" ") : ""));
+}
+$("convertForm").onsubmit = async e => {
+  e.preventDefault();
+  $("convertGo").disabled = true;
+  await convert([...$("convertFiles").files].map(file => ({ name: file.name, load: () => file })), $("convertTo").value, text => { $("convertInfo").textContent = text; });
+  $("convertGo").disabled = false;
+};
+async function savePictures(names) {
+  const box = $($("viewer").open ? "viewerInfo" : "deleteInfo");
+  $("toJpg").disabled = $("jpgSelected").disabled = true;
+  await convert(names.map(name => ({ name, load: async () => {
+    const r = await fetch(pictureUrl(name)).catch(() => null);
+    if (!r?.ok) throw new Error(r ? "Die Datei ist nicht mehr im Ordner." : "Das Programm läuft nicht mehr.");
+    return r.blob();
+  } })), "image/jpeg", text => { box.textContent = text; box.hidden = false; });
+  $("toJpg").disabled = $("jpgSelected").disabled = false;
+}
+$("toJpg").onclick = () => savePictures([pictures[current]]);
+$("jpgSelected").onclick = () => savePictures(ticked().map(x => x.closest("div").dataset.name));
 $("sendSelected").onclick = () => sendPictures(ticked().map(x => x.closest("div").dataset.name));
 
 // Into the recycle bin, so a mistake can be undone there
