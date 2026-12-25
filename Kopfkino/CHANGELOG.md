@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.7.23.1] - 2026-12-25
+### Zwei Figuren in ein Bild
+- Die beiden ausgewählten Bilder stehen nebeneinander statt untereinander.
+
 ## [0.7.23.0] - 2026-12-25
 ### Zwei Figuren in ein Bild
 - Neues Feld **Zweites Bild** unter „Foto oder Bild bearbeiten“: Zwei Figuren kommen zusammen in eine neue Szene. Das geht mit Krea 2, FLUX 3 und Qwen Image 2.1.

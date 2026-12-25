@@ -110,7 +110,12 @@ meter::-webkit-meter-optimum-value { background: var(--accent); border-radius: 2
 meter::-moz-meter-bar { background: var(--accent); border-radius: 2px; }
 
 img { display: block; max-width: 100%; border-radius: 4px; }
-#preview { max-height: 240px; margin-top: 12px; }
+#previews { display: flex; gap: 8px; align-items: flex-start; }
+#previews img { min-width: 0; max-width: 100%; max-height: 240px; margin-top: 12px; border-radius: 4px; }
+/* Half the row each, once there are two */
+#previews:has(#secondShown:not([hidden])) img { max-width: calc(50% - 4px); }
+/* The second one does not count then */
+form:has(#secondBox[hidden], #second:disabled) #secondShown { display: none; }
 #restore { display: block; margin-top: 12px; }
 #restore[hidden] { display: none; }
 #refineInfo, #listInfo, #freeInfo, #notifyInfo, #compareInfo, #painterInfo, #scenesInfo, #randomInfo, #poseInfo, #secondInfo, #convertInfo, #origin, #modelInfo, #loraInfo, #loraOther, #filterInfo, #galleryInfo, #tagInfo, #fileInfo, #modelFilterInfo { font-size: 13px; color: var(--second); overflow-wrap: anywhere; }
@@ -150,7 +155,7 @@ img { display: block; max-width: 100%; border-radius: 4px; }
 .tags a:hover, .tags button:hover { color: var(--text); }
 .choices { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
 #traits { margin: 0 0 8px; }
-#poseShown, #secondShown { max-width: 100%; max-height: 160px; margin-top: 8px; border-radius: 8px; }
+#poseShown { max-width: 100%; max-height: 160px; margin-top: 8px; border-radius: 8px; }
 .choices button { min-height: 32px; padding: 4px 12px; font-size: 13px; font-weight: 400; overflow-wrap: anywhere; }
 .choices button[aria-pressed=true] { background: var(--accent); color: var(--on); }
 
@@ -302,14 +307,13 @@ dialog::backdrop { background: #0009; }
     <label for="photo">Foto oder Bild bearbeiten (optional)</label>
     <input type="file" id="photo" accept="image/*">
   </div>
-  <img id="preview" alt="Dein Bild" hidden>
+  <div id="previews"><img id="preview" alt="Dein Bild" hidden><img id="secondShown" alt="Dein zweites Bild" hidden></div>
   <button type="button" id="restore" title="Trägt oben einen fertigen Text für alte oder unscharfe Fotos ein" hidden>Foto auffrischen</button>
   <p id="origin" role="status" hidden></p>
   <div id="secondBox" hidden>
     <label for="second">Zweites Bild (optional)</label>
     <input type="file" id="second" accept="image/*" aria-describedby="secondInfo">
     <p id="secondInfo" role="status"></p>
-    <img id="secondShown" alt="Dein zweites Bild" hidden>
   </div>
   <div id="likebox" hidden>
     <label for="like">Ähnlichkeit zum Bild</label>
@@ -546,7 +550,7 @@ dialog::backdrop { background: #0009; }
 </dialog>
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
-  <p>Kopfkino <span id="version">0.7.23.0</span><span id="comfyVersion"></span></p>
+  <p>Kopfkino <span id="version">0.7.23.1</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>

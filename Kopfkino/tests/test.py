@@ -183,6 +183,8 @@ def test_zweites_bild():
         k.gallery(man)
         k.page.click("#toSecond")
         k.page.wait_for_selector("#secondShown", state="visible")
+        one, two = k.page.evaluate("['#preview', '#secondShown'].map(x => document.querySelector(x).getBoundingClientRect().toJSON())")  # at once, the page still scrolls
+        assert one["y"] == two["y"] and one["x"] + one["width"] <= two["x"] and abs(two["width"] - two["height"]) < 1, (one, two)
         k.page.select_option("#format", "3:2")
         for model in (KREA, FLUX, QWEN):
             k.page.select_option("#model", model)
@@ -206,6 +208,7 @@ def test_zweites_bild():
         del half["photo2"]["_meta"]
         assert not is_locked(k, png(graph=g))
         assert is_locked(k, png(graph=half))
+        assert k.page.is_hidden("#secondShown"), "it does not count with a photo first"
 
 
 def test_uebernehmen():
