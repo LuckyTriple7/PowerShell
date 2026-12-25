@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.9.3.0] - 2026-12-25
+### Trainingsbilder für eine eigene LoRA
+- Neue Auswahl **Kleidung**: Auf Wunsch zeigen 8 der 24 Bilder einen erwachsenen Mann nur in Badeshorts, damit die LoRA auch den Körper lernt. Die 8 gibt es auch einzeln, als Ergänzung zu fertigen Trainingsbildern.
+
 ## [0.9.2.0] - 2026-12-25
 ### Meine Bilder
 - Neuer Knopf **Bilder hinzufügen**: Bilder von der Festplatte in „Meine Bilder“ kopieren, auch mehrere auf einmal. Der gespeicherte Prompt bleibt erhalten. Ist die Verschlüsselung an, wird die Kopie verschlüsselt.
