@@ -359,7 +359,7 @@ dialog::backdrop { background: #0009; }
     </fieldset>
   </details>
   <label class="check"><input type="checkbox" id="keep"> Startwert behalten (zum Vergleichen von Einstellungen)</label>
-  <div id="actions"><button id="go" class="primary" title="Strg+Enter">Bild erstellen</button><button type="button" id="clear" title="Alt+R">Zurücksetzen</button></div>
+  <div id="actions"><button id="go" class="primary" title="Strg+Enter">Bild erstellen</button><button id="tryout" title="Ein kleines Probebild, das nicht gespeichert wird">Vorschau</button><button type="button" id="clear" title="Alt+R">Zurücksetzen</button></div>
 </form>
 <section id="view" aria-label="Ergebnis">
 <figure>
@@ -502,7 +502,7 @@ dialog::backdrop { background: #0009; }
 </dialog>
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
-  <p>Kopfkino <span id="version">0.7.6.0</span></p>
+  <p>Kopfkino <span id="version">0.7.7.0</span></p>
   <h3>Tastenkürzel</h3>
   <dl id="keys">
     <dt>Alt+1</dt><dd>Nach oben zum Prompt</dd>
@@ -652,7 +652,8 @@ function graph(scene, photo, strong, mode, mp, balance, loras, model, exact) {
     sample: n("KSampler", { model: ["unet", 0], positive: ["prompt", 0], negative: ["prompt", 0], latent_image: ["latent", 0],
       seed: exact.seed, steps: exact.steps, cfg: 1, sampler_name: exact.sampler, scheduler: exact.scheduler, denoise: 1 }),
     decode: n("VAEDecode", { samples: ["sample", 0], vae: ["vae", 0] }),
-    save: n("SaveImage", { images: ["decode", 0], filename_prefix: "bild_" + timestamp() }),
+    // PreviewImage writes to the temp folder, which ComfyUI empties at every start
+    save: exact.tryout ? n("PreviewImage", { images: ["decode", 0] }) : n("SaveImage", { images: ["decode", 0], filename_prefix: "bild_" + timestamp() }),
   };
   let user = g.sample.inputs;
   if (family === "SDXL") {
@@ -1508,7 +1509,7 @@ $("refine").onclick = async () => {
   const hasPhoto = $("photo").files.length > 0, base = text.replace(/\{szene\}[\s,]*/gi, "").replace(/[\s,]+$/, ""), better = [];
   let job = {};
   const tick = () => { $("refineInfo").textContent = `${scenes.length ? `Text ${better.length + 1} von ${scenes.length + 1}` : "Text"} wird geschrieben … ${Math.round((Date.now() - start) / 1000)} s`; };
-  $("refine").disabled = $("go").disabled = $("scene").readOnly = $("scenes").readOnly = $("sceneLists").disabled = true;
+  $("refine").disabled = $("go").disabled = $("tryout").disabled = $("scene").readOnly = $("scenes").readOnly = $("sceneLists").disabled = true;
   $("refineUndo").hidden = true;
   $("refineCancel").hidden = $("refineCancel").disabled = false;
   $("refineCancel").onclick = () => { $("refineCancel").disabled = true; cancel(job); };
@@ -1532,7 +1533,7 @@ $("refine").onclick = async () => {
     $("refineInfo").textContent = err.message;
   } finally {
     clearInterval(timer);
-    $("refine").disabled = $("go").disabled = $("scene").readOnly = $("scenes").readOnly = $("sceneLists").disabled = false;
+    $("refine").disabled = $("go").disabled = $("tryout").disabled = $("scene").readOnly = $("scenes").readOnly = $("sceneLists").disabled = false;
     $("refineCancel").hidden = true;
     // Makes room in the graphics memory for the image model
     fetch("/free", { method: "POST", headers: { "Content-Type": "application/json" }, body: '{"unload_models":true}' }).catch(() => {});
@@ -2580,23 +2581,30 @@ $("form").onsubmit = async e => {
   }
   if (!$("keep").checked || !$("seed").value) $("seed").value = Math.floor(Math.random() * 2 ** 48);
   // Read once: the form can be edited while the pictures are made
-  const each = Number($("count").value), first = BigInt($("seed").value);
-  let base = $("scene").value.trim(), scenes = sceneList();
+  const tryout = e.submitter === $("tryout"), each = tryout ? 1 : Number($("count").value), first = BigInt($("seed").value);
+  let base = $("scene").value.trim(), scenes = tryout ? sceneList().slice(0, 1) : sceneList();
   const english = $("english").checked, ownScenes = scenes, count = Math.max(1, scenes.length) * each, photo = $("photo").files[0];
   const settings = [$("like").value === "strong", $("mode").value, Number($("size").value),
     { multiplier: Number($("multiplier").value), per_layer_weights: weights().map(i => i.value).join(",") }, chosenLoras(), $("model").value];
   const exact = { negative: $("negative").value.trim(), cfg: Number($("cfg").value), steps: Number($("steps").value), sampler: $("sampler").value, scheduler: $("scheduler").value,
     size: $("width").value && $("height").value ? { width: Number($("width").value), height: Number($("height").value) }
       : $("format").value ? fit(...$("format").value.split(":").map(Number), Number($("size").value)) : null };
-  const strengths = strengthList, compared = $("compare").value, k = strengths.length || 1;
+  if (tryout) {
+    // SDXL falls apart far below its trained size
+    const small = familyOf(settings[5]) === "SDXL" ? .5 : .25, { size } = exact;
+    exact.tryout = true;
+    settings[2] = small;
+    if (size) exact.size = fit(size.width, size.height, Math.min(small, size.width * size.height / 2 ** 20));
+  }
+  const strengths = tryout ? [] : strengthList, compared = $("compare").value, k = strengths.length || 1;
   enqueue({
-    label: ownScenes.length ? `${base} (${ownScenes.length} Szenen)` : base, count: count * k, german: english ? [base, FAMILIES[familyOf(settings[5])].cfg ? exact.negative : "", ...scenes] : null,
+    label: (tryout ? "Vorschau, " : "") + (ownScenes.length ? `${base} (${ownScenes.length} Szenen)` : base), count: count * k, german: english ? [base, FAMILIES[familyOf(settings[5])].cfg ? exact.negative : "", ...scenes] : null,
     async picture(i, job, texts) {
       if (texts) [base, exact.negative, ...scenes] = texts;
       // Every scene starts from the same seeds, so the pictures stay alike; so do the strengths of one variant
       const at = Math.floor(i / k), seed = String(BigInt.asUintN(64, first + BigInt(at % each))), scene = scenes[Math.floor(at / each)] ?? "", text = withScene(base, scene), chosen = [...settings];
       if (strengths.length) chosen[4] = settings[4].map(x => x.name === compared ? { ...x, strength: strengths[i % k] } : x);
-      const note = [strengths.length && `${shownName(compared)} ${strengths[i % k].toLocaleString("de-DE")}`, ownScenes[Math.floor(at / each)]].filter(Boolean).join(" · ");
+      const note = [tryout && "Vorschau, nicht gespeichert", strengths.length && `${shownName(compared)} ${strengths[i % k].toLocaleString("de-DE")}`, ownScenes[Math.floor(at / each)]].filter(Boolean).join(" · ");
       return { url: await create(photo, text, ...chosen, { ...exact, seed }, job), seed, note, english: texts ? text : "" };
     },
   });

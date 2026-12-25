@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.7.7.0] - 2026-12-25
+### Vorschau
+- **Vorschau** neben „Bild erstellen“ macht ein kleines Probebild mit den aktuellen Einstellungen. Bei mehreren Szenen, Varianten oder Stärken entsteht nur ein Bild. Es landet nicht in „Meine Bilder“.
+
 ## [0.7.6.0] - 2026-12-25
 ### Bilder groß ansehen ohne neuen Tab
 - Ein Klick auf ein Bild zeigt es groß in der Seite selbst, ein weiterer Klick in voller Auflösung an der angeklickten Stelle. Mit Strg+Klick öffnet sich weiter ein neuer Tab.
