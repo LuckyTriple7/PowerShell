@@ -17,3 +17,17 @@ Ideen für Kopfkino, die noch nicht umgesetzt sind.
 - [ ] README: Voraussetzungen und Fehlerhilfe ergänzen.
 
 **Offen:** Tempo und Stabilität sind unbekannt. Getestet werden kann nur auf einem Rechner mit AMD-Karte.
+
+## Adressen auf `/api` umstellen
+
+**Stand 25.12.2026:** ComfyUI 0.50.0 warnt im Textfenster, dass Aufrufe ohne `/api` davor veraltet sind und irgendwann entfernt werden. Kopfkino läuft damit noch ohne Einschränkung.
+
+- [ ] `app/einfache-seite/web/index.html`: alle Aufrufe wie `/queue`, `/prompt`, `/userdata/…` und `/einfache-seite/…` auf `/api/…` umstellen.
+- [ ] Prüfen, dass das auch mit ComfyUI 0.49.0 geht.
+
+## Installer auf ComfyUI 0.50.0 umstellen
+
+**Stand 25.12.2026:** Der Installer lädt ComfyUI 0.49.0. Mit 0.50.0 geprüft sind Start, Seite, Bausteine aller Modelle, Vergrößern ohne Grafikkarte und Neustart nach einem Absturz.
+
+- [ ] Bilder auf der Grafikkarte mit 0.50.0 prüfen.
+- [ ] `Install-Kopfkino.ps1`: Adresse, Größe und Prüfsumme anpassen, README nachziehen.
