@@ -1,6 +1,6 @@
 # Kopfkino
 
-Aktuelle Version: **0.9.4.1**. Änderungen stehen in [`CHANGELOG.md`](CHANGELOG.md).
+Aktuelle Version: **0.9.4.2**. Änderungen stehen in [`CHANGELOG.md`](CHANGELOG.md).
 
 Bilder mit KI auf dem eigenen Windows-Rechner erstellen, ohne Konto und ohne Cloud. Kopfkino ist eine einfache deutsche Oberfläche für [ComfyUI](https://github.com/Comfy-Org/ComfyUI). Der Installer richtet alles ein: ComfyUI, die Bildmodelle, die Seite und ein Desktop-Symbol.
 
@@ -134,7 +134,7 @@ Die fertigen Bilder liegen im Installationsordner unter `Bilder` oder im Ordner 
 
 ### Aus einem Bild eine eigene LoRA
 
-Mit einer LoRA erscheint eine erfundene Figur in jedem neuen Bild wieder gleich. Ein einziges Bild reicht als Ausgangspunkt, wenn es in Kopfkino aus Text entstanden ist. Freigestellt ist gut, aber nicht nötig. Mit Fotos geht es nicht.
+Mit einer LoRA erscheint eine erfundene Figur in jedem neuen Bild wieder gleich. Ein einziges Bild reicht als Ausgangspunkt, wenn es in Kopfkino aus Text entstanden ist. Freigestellt ist gut, aber nicht nötig. Tattoos vorher mit **Bild bearbeiten** entfernen, sie wandern sonst leicht an andere Stellen. Mit Fotos geht es nicht.
 
 1. In **Meine Bilder** das Bild öffnen und auf **Trainingsbilder für LoRA machen** klicken. Kopfkino prüft, wie groß das Gesicht ist.
 2. Ist es klein, etwa bei einer ganzen Figur: **Zuerst ein Porträt machen** wählen und die 4 Varianten erstellen. Das beste Porträt in **Meine Bilder** öffnen und dort wieder auf **Trainingsbilder für LoRA machen** klicken. So werden Augen und Gesicht scharf, und die Haltung wechselt von Bild zu Bild.

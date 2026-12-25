@@ -655,7 +655,7 @@ dialog::backdrop { background: #0009; }
 </dialog>
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
-  <p>Kopfkino <span id="version">0.9.4.1</span><span id="comfyVersion"></span></p>
+  <p>Kopfkino <span id="version">0.9.4.2</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -3268,10 +3268,10 @@ $("seriesForm").onsubmit = async e => {
   // On a portrait nobody can see what the figure wears below
   const scenes = portrait ? lines.map(x => x.replace("the original outfit", "a plain white T-shirt and blue shorts")) : lines;
   // The build is not part of the captions, so the LoRA learns it as part of the figure
-  if (await fillSeries(`One single picture of only one person, alone, shown once and centered. It is exactly the person from the picture, with the same face${own ? ", hair and body" : " and hair"}, in the same style, but in a new pose and place. ${own ? "" : `The person has ${body}. `}${outfit === "dressed" ? "" : "The person is an adult man. "}Plain clothes without logos. New picture: {Szene}. Pose, viewing direction, framing, clothes and background are exactly as described here and different from the original picture.`, scenes.join("\n"), "1", null,
+  if (await fillSeries(`One single picture of only one person, alone, shown once and centered. It is exactly the person from the picture, with the same face${own ? ", hair and body" : " and hair"}, in the same style, but in a new pose and place. The skin of the face looks exactly as in the original picture, with nothing added to it. ${own ? "" : `The person has ${body}. `}${outfit === "dressed" ? "" : "The person is an adult man. "}Plain clothes without logos. New picture: {Szene}. Pose, viewing direction, framing, clothes and background are exactly as described here and different from the original picture.`, scenes.join("\n"), "1", null,
     // "strong" lays the original onto the new picture: good for a face, but a whole figure keeps its pose. "normal" shows the figure twice now and then
     region ? "normal" : "strong"))
-    showNotes(`Alles ist eingetragen: ${scenes.length} verschiedene Bilder deiner Figur, mit Beschreibungen fürs Training.`, "Mit „Vorschau“ siehst du vorab ein kleines Probebild.",
+    showNotes(`Alles ist eingetragen: ${scenes.length} verschiedene Bilder deiner Figur, mit Beschreibungen fürs Training.`, "Hat die Figur ein Tattoo, wandert es leicht an andere Stellen. Entferne es am besten vorher mit „Bild bearbeiten“.", "Mit „Vorschau“ siehst du vorab ein kleines Probebild.",
       "Dann auf den Knopf zum Erstellen klicken. Danach erscheint unter den Bildern „Prüfen und als Trainingsbilder speichern“.", "Zeilen darfst du ändern oder löschen, am besten auf Englisch.");
 };
 $("toSecond").onclick = async () => {

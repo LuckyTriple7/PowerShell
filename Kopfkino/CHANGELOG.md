@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.9.4.2] - 2026-12-25
+### Trainingsbilder für eine eigene LoRA
+- Ein Tattoo auf dem Körper der Vorlage konnte im Gesicht landen. Der Prompt verlangt jetzt ein unverändertes Gesicht, und Kopfkino rät, Tattoos vorher zu entfernen.
+
 ## [0.9.4.1] - 2026-12-25
 ### Mehrere Bilder erstellen
 - Behoben: Nach einem Klick auf ein fertiges Bild blieb die Vorschau der folgenden Bilder aus. Beim nächsten Bild erscheint sie jetzt wieder, mit **Zurück zur Vorschau** auch sofort.
