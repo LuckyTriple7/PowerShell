@@ -437,6 +437,7 @@ dialog::backdrop { background: #0009; }
   </div>
   <button id="bigGo" class="primary">Größer machen</button>
 </form>
+<div class="picked"><img id="bigShown" alt="Ausgewähltes Bild" hidden><button type="button" data-field="bigPhoto" title="Bild entfernen" aria-label="Bild entfernen"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
 <p id="bigStatus" role="status"></p>
 <button type="button" id="bigCancel" hidden>Abbrechen</button>
 <button type="button" id="bigDiscard">In den Papierkorb</button>
@@ -552,7 +553,7 @@ dialog::backdrop { background: #0009; }
 </dialog>
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
-  <p>Kopfkino <span id="version">0.7.25.0</span><span id="comfyVersion"></span></p>
+  <p>Kopfkino <span id="version">0.7.26.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -1963,6 +1964,13 @@ $("pose").onchange = () => {
   if (file) $("poseShown").src = URL.createObjectURL(file);
 };
 
+$("bigPhoto").onchange = () => {
+  const file = $("bigPhoto").files[0];
+  URL.revokeObjectURL($("bigShown").src);
+  $("bigShown").hidden = !file;
+  if (file) $("bigShown").src = URL.createObjectURL(file);
+};
+addEventListener("pageshow", () => $("bigPhoto").onchange()); // the browser may have restored the field
 for (const button of document.querySelectorAll(".picked button")) button.onclick = async () => {
   const field = $(button.dataset.field), next = secondFile();
   field.value = "";
@@ -2016,6 +2024,7 @@ $("clear").onclick = () => {
     $("status").textContent = "";
   }
   $("bigForm").reset();
+  $("bigPhoto").onchange();
   $("convertFiles").value = "";
   $("convertFiles").onchange(); // first, as a reset skips a locked choice
   $("convertForm").reset();
@@ -2762,6 +2771,7 @@ for (const button of $("enlarge").children) button.onclick = async () => {
     return;
   }
   if (!await handOver("bigPhoto")) return;
+  $("bigPhoto").onchange();
   $("factor").value = button.dataset.factor;
   jumpTo("bigTitle");
   $("bigForm").requestSubmit();

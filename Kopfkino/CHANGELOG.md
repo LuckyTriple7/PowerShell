@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.7.26.0] - 2026-12-25
+### Bild größer machen
+- Das ausgewählte Bild wird angezeigt und lässt sich mit **✕** entfernen.
+
 ## [0.7.25.0] - 2026-12-25
 ### Ausgewählte Bilder entfernen
 - Jedes ausgewählte Bild im Formular hat ein **✕** zum Entfernen, auch die Vorlage für die Körperhaltung. Text und Einstellungen bleiben stehen.

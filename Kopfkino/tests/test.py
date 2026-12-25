@@ -356,6 +356,17 @@ def test_groesser():
             k.page.click("#bigGo")
             k.wait_text("#bigStatus", "Fertig")
             assert len(k.jobs) == before + 1 and kind in kinds(k.jobs[-1]), kinds(k.jobs[-1])
+        assert k.page.is_visible("#bigShown")
+        k.page.click('.picked button[data-field="bigPhoto"]')
+        assert k.page.is_hidden("#bigShown") and k.page.evaluate("document.querySelector('#bigPhoto').files.length") == 0
+        assert k.page.is_visible("#bigResult") and k.value("#way") == "good", "the result and the choices stay"
+        k.create("Ein Baum")
+        k.gallery(list(k.pictures)[-1])
+        k.page.click("#enlarge button >> nth=0")
+        k.page.wait_for_selector("#bigShown", state="visible")
+        k.wait_text("#bigStatus", "Fertig")
+        k.clear()
+        assert k.page.is_hidden("#bigShown")
 
 
 def test_umwandeln():
