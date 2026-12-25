@@ -163,6 +163,8 @@ img { display: block; max-width: 100%; border-radius: 4px; }
 #thumbs .star { position: absolute; bottom: 4px; left: 4px; min-height: 32px; padding: 8px; line-height: 0; color: #fff; background: none; filter: drop-shadow(0 0 2px #000) drop-shadow(0 0 1px #000); }
 .star[aria-pressed=true] path { fill: currentColor; }
 #star[aria-pressed=true] { background: var(--accent); color: var(--on); }
+#thumbs .restore { top: auto; bottom: 4px; }
+#thumbs:not(.trash) .restore { display: none; }
 #thumbs label { position: absolute; top: 0; left: 0; margin: 0; padding: 12px; cursor: pointer; }
 #thumbs [type=checkbox] { display: block; width: 20px; height: 20px; cursor: pointer; }
 #thumbs > div:has(:checked) .open { outline: 3px solid var(--accent); outline-offset: 2px; }
@@ -402,7 +404,7 @@ dialog::backdrop { background: #0009; }
   <summary>Bilder anzeigen</summary>
   <div id="folderBox" hidden>
     <div id="folders" class="choices" role="group" aria-label="Ordner"></div>
-    <div id="folderTools" class="choices"><button type="button" id="folderNew">Neuer Ordner</button><button type="button" id="folderRename" hidden>Umbenennen</button><button type="button" id="folderDelete" hidden>Ordner löschen</button></div>
+    <div id="folderTools" class="choices"><button type="button" id="folderNew">Neuer Ordner</button><button type="button" id="folderRename" hidden>Umbenennen</button><button type="button" id="folderDelete" hidden>Ordner löschen</button><button type="button" id="trashEmpty" hidden>Papierkorb leeren</button></div>
   </div>
   <div id="pictureFilter" role="group" aria-label="Bilder filtern" hidden>
     <div><label for="byModel">Modell</label><select id="byModel" autocomplete="off"><option value="">Alle</option></select></div>
@@ -415,7 +417,7 @@ dialog::backdrop { background: #0009; }
   <p id="galleryInfo" role="status"></p>
   <p id="deleteInfo" role="alert" hidden></p>
   <div id="thumbs"></div>
-  <div id="selection" hidden><span id="selected" role="status"></span><select id="moveSelected" aria-label="In Ordner legen" autocomplete="off"></select><button type="button" id="deleteSelected" class="primary">Löschen</button><button type="button" id="sendSelected">Senden an …</button><button type="button" id="jpgSelected">Als JPG speichern</button><button type="button" id="shareSelected" hidden>Link erstellen</button><button type="button" id="trainSelected">Als Trainingsbilder speichern</button><button type="button" id="unselect">Auswahl aufheben</button></div>
+  <div id="selection" hidden><span id="selected" role="status"></span><select id="moveSelected" aria-label="In Ordner legen" autocomplete="off"></select><button type="button" id="trashSelected">In den Papierkorb</button><button type="button" id="deleteSelected" class="primary">Löschen</button><button type="button" id="sendSelected">Senden an …</button><button type="button" id="jpgSelected">Als JPG speichern</button><button type="button" id="shareSelected" hidden>Link erstellen</button><button type="button" id="trainSelected">Als Trainingsbilder speichern</button><button type="button" id="unselect">Auswahl aufheben</button></div>
 </details>
 </section>
 <dialog id="tagEditor" aria-labelledby="tagLora">
@@ -490,7 +492,7 @@ dialog::backdrop { background: #0009; }
 </dialog>
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
-  <p>Kopfkino <span id="version">0.7.4.0</span></p>
+  <p>Kopfkino <span id="version">0.7.5.0</span></p>
   <h3>Tastenkürzel</h3>
   <dl id="keys">
     <dt>Alt+1</dt><dd>Nach oben zum Prompt</dd>
@@ -2001,16 +2003,17 @@ $("sendSelected").onclick = () => sendPictures(ticked().map(x => x.closest("div"
 
 // Into the recycle bin, so a mistake can be undone there
 async function removePictures(names) {
-  if (!confirm(`${names.length === 1 ? `„${names[0]}“` : `${names.length} Bilder`} in den Papierkorb verschieben?`)) return;
+  if (!confirm(`${names.length === 1 ? `„${names[0]}“` : `${names.length} Bilder`} löschen? ${names.length === 1 ? "Die Datei kommt" : "Die Dateien kommen"} in den Papierkorb von Windows.`)) return;
   const info = $($("viewer").open ? "viewerInfo" : "deleteInfo");
   let failed = 0, reason = "";
+  const gone = [];
   info.hidden = true;
   $("delete").disabled = $("deleteSelected").disabled = true;
   for (const [i, name] of names.entries()) {
     if (names.length > 1) $("selected").textContent = `Lösche ${i + 1} von ${names.length} …`;
     let status = 0;
     try { status = (await fetch("/einfache-seite/delete", { method: "POST", body: JSON.stringify({ name }) })).status; } catch { /* reported below */ }
-    if (status === 200) { dropPicture(name); continue; }
+    if (status === 200) { gone.push(name); dropPicture(name); continue; }
     failed++;
     // 405 comes from a program that was started before this page could delete
     reason = status === 405 ? "„Kopfkino“ muss einmal neu gestartet werden: das dunkle Textfenster schließen, dann das Desktop-Symbol starten."
@@ -2020,7 +2023,27 @@ async function removePictures(names) {
   showSelection();
   if (failed) info.textContent = (names.length === 1 ? "Nicht gelöscht. " : `${failed} von ${names.length} Bildern nicht gelöscht. `) + reason;
   info.hidden = !failed;
+  if (gone.some(isTrashed)) trashPictures(gone, false, info.hidden); // nothing is left to hide
 }
+
+// The own bin only hides pictures, the files stay where they are; Windows gets them when they are really deleted
+const trash = loraStore("picture-trash.json"), isTrashed = name => Object.hasOwn(trash.all, name);
+let trashQueue = Promise.resolve();
+function trashPictures(names, on, hideInfo = true) {
+  const info = $("deleteInfo");
+  return trashQueue = trashQueue.then(async () => {
+    try {
+      await trash.change(all => { for (const name of names) if (on) all[name] = true; else delete all[name]; });
+      if (hideInfo) info.hidden = true;
+    } catch {
+      info.textContent = "Der Papierkorb konnte nicht gespeichert werden. Läuft das Programm noch?";
+      info.hidden = false;
+    }
+    filterPictures();
+  });
+}
+$("trashSelected").onclick = () => trashPictures(ticked().map(x => x.closest("div").dataset.name), folder !== "trash");
+$("trashEmpty").onclick = () => removePictures(pictures.filter(isTrashed));
 
 // Takes a deleted picture out of the page; the large view moves on to the next one
 function dropPicture(name) {
@@ -2289,14 +2312,14 @@ document.onkeydown = e => {
 };
 
 // Folders exist only here: the files stay where they are, because changed parts refer to their original by its name.
-// Kept as folder name -> file names. Keys: "all", "none" and "f:" + name, so any name is possible
+// Kept as folder name -> file names. Keys: "all", "none", "trash" and "f:" + name, so any name is possible
 const folders = loraStore("picture-folders.json");
 let folder = "all", placed = new Map(), folderQueue = Promise.resolve();
 const folderOf = name => placed.has(name) ? "f:" + placed.get(name) : "none";
 const folderNames = () => Object.keys(folders.all).sort((a, b) => a.localeCompare(b, "de", { numeric: true }));
 function readFolders() {
   placed = new Map(folderNames().flatMap(x => folders.all[x].map(name => [name, x])));
-  if (folder.startsWith("f:") && !Object.hasOwn(folders.all, folder.slice(2)) || !folderNames().length) folder = "all";
+  if (folder.startsWith("f:") && !Object.hasOwn(folders.all, folder.slice(2)) || folder === "none" && !folderNames().length) folder = "all";
   const known = folderNames().map(x => new Option(x, "f:" + x)), more = () => new Option("Neuer Ordner …", "new");
   $("moveSelected").replaceChildren(new Option("In Ordner legen …", ""), ...known, new Option("Aus dem Ordner nehmen", "none"), more());
   $("moveShown").replaceChildren(new Option("Kein Ordner", "none"), ...known.map(o => o.cloneNode(true)), more());
@@ -2304,11 +2327,15 @@ function readFolders() {
 }
 const showFolder = () => { $("moveShown").value = folderOf(pictures[current]); };
 function showFolders() {
-  const counts = Map.groupBy(pictures, folderOf), names = folderNames(), own = folder.startsWith("f:");
+  const shown = pictures.filter(name => !isTrashed(name)), counts = Map.groupBy(shown, folderOf), names = folderNames(), own = folder.startsWith("f:"), inTrash = folder === "trash", hidden = pictures.length - shown.length;
+  $("thumbs").classList.toggle("trash", inTrash);
+  $("trashEmpty").hidden = !inTrash || !hidden;
+  $("folderNew").hidden = $("moveSelected").hidden = inTrash;
+  $("trashSelected").textContent = inTrash ? "Wiederherstellen" : "In den Papierkorb";
   $("folderBox").hidden = !pictures.length;
   $("folderRename").hidden = $("folderDelete").hidden = !own;
-  tagButtons($("folders"), names.length ? ["all", "none", ...names.map(x => "f:" + x)] : [], x => x === folder, openFolder,
-    x => `${x === "all" ? "Alle" : x === "none" ? "Ohne Ordner" : x.slice(2)} (${x === "all" ? pictures.length : counts.get(x)?.length ?? 0})`);
+  tagButtons($("folders"), names.length || hidden || inTrash ? ["all", ...names.length ? ["none", ...names.map(x => "f:" + x)] : [], ...hidden || inTrash ? ["trash"] : []] : [], x => x === folder, openFolder,
+    x => `${x === "all" ? "Alle" : x === "none" ? "Ohne Ordner" : x === "trash" ? "Papierkorb" : x.slice(2)} (${x === "all" ? shown.length : x === "trash" ? hidden : counts.get(x)?.length ?? 0})`);
 }
 function openFolder(key) {
   folder = key;
@@ -2376,7 +2403,7 @@ $("folderDelete").onclick = async () => {
 // Day, model, LoRAs and searchable text of each picture
 const details = new Map(), filtering = () => $("byModel").value || $("byLora").value || $("byFrom").value || $("byTo").value || $("byText").value.trim() || $("byStar").checked;
 function passes(name) {
-  if (folder !== "all" && folderOf(name) !== folder) return false;
+  if (isTrashed(name) !== (folder === "trash") || !["all", "trash"].includes(folder) && folderOf(name) !== folder) return false;
   if (!filtering()) return true;
   const x = details.get(name), model = $("byModel").value, lora = $("byLora").value;
   let from = $("byFrom").value, to = $("byTo").value;
@@ -2411,6 +2438,7 @@ function showFilterChoices() {
 function filterPictures() {
   for (const box of $("thumbs").children) {
     box.hidden = !passes(box.dataset.name);
+    nameBin(box.querySelector(".bin"), box.dataset.name);
     // Nothing invisible may be deleted or sent
     const tick = box.querySelector(":checked");
     if (box.hidden && tick) { tick.checked = false; showSelection(); }
@@ -2420,19 +2448,25 @@ function filterPictures() {
 }
 $("byModel").onchange = $("byLora").onchange = $("byFrom").onchange = $("byTo").onchange = $("byText").oninput = $("byStar").onchange = filterPictures;
 
-const countPictures = () => { showFolders(); $("pictureFilter").hidden = !pictures.length; $("galleryInfo").textContent = pictures.length && !filtering() && folder !== "all" ?
-  pictures.some(passes) ? "Neueste zuerst." : folder === "none" ? "Alle Bilder liegen in Ordnern." : "Dieser Ordner ist leer. Kreuze unter „Alle“ Bilder an und wähle unten „In Ordner legen“."
-  : pictures.length && filtering() ? `${pictures.filter(passes).length} von ${pictures.length} Bildern passen.` : pictures.length ? `${pictures.length} Bilder, neueste zuerst. Klick auf ein Bild zeigt Prompt, Modell und LoRAs. Ist eins angehakt, wählt der Klick weitere aus.` : "Noch keine Bilder."; };
+const countPictures = () => { const all = pictures.filter(name => isTrashed(name) === (folder === "trash")).length; showFolders(); $("pictureFilter").hidden = !pictures.length; $("galleryInfo").textContent = pictures.length && !filtering() && folder !== "all" ?
+  folder === "trash" ? all ? "Diese Bilder sind nur ausgeblendet, die Dateien liegen noch im Bilderordner. Der Pfeil auf einem Bild holt es zurück, der Mülleimer löscht es endgültig." : "Der Papierkorb ist leer." : pictures.some(passes) ? "Neueste zuerst." : folder === "none" ? "Alle Bilder liegen in Ordnern." : "Dieser Ordner ist leer. Kreuze unter „Alle“ Bilder an und wähle unten „In Ordner legen“."
+  : pictures.length && filtering() ? `${pictures.filter(passes).length} von ${all} Bildern passen.` : all ? `${all} Bilder, neueste zuerst. Klick auf ein Bild zeigt Prompt, Modell und LoRAs. Ist eins angehakt, wählt der Klick weitere aus.` : pictures.length ? "Alle Bilder liegen im Papierkorb." : "Noch keine Bilder."; };
 // Newest first; each entry ends with " [output]"
 const listPictures = async () => (await api("/internal/files/output", { cache: "no-store" })).map(x => x.replace(/ \[output\]$/, "")).filter(x => /\.(png|jpe?g|webp)$/i.test(x));
+// In the bin view the same symbol really deletes, after a question
+const nameBin = (bin, name) => { bin.title = folder === "trash" ? "Endgültig löschen" : "In den Papierkorb"; bin.ariaLabel = `${name}: ${bin.title}`; };
 function pictureBox(name) {
-  const box = document.createElement("div"), button = document.createElement("button"), img = document.createElement("img"), bin = document.createElement("button");
+  const box = document.createElement("div"), button = document.createElement("button"), img = document.createElement("img"), bin = document.createElement("button"), back = document.createElement("button");
   box.dataset.name = name;
-  button.type = bin.type = "button";
+  button.type = bin.type = back.type = "button";
   button.className = "open";
   // Once something is ticked, a click anywhere on a picture ticks it too
   button.onclick = () => ticked().length ? tick.click() : showPicture(pictures.indexOf(name));
-  Object.assign(bin, { className: "delete", title: "Löschen", ariaLabel: name + " löschen", onclick: () => removePictures([name]) });
+  Object.assign(bin, { className: "delete bin", onclick: () => folder === "trash" ? removePictures([name]) : trashPictures([name], true) });
+  nameBin(bin, name);
+  box.hidden = !passes(name); // before the details are read, so nothing from the bin shows up meanwhile
+  Object.assign(back, { className: "delete restore", title: "Wiederherstellen", ariaLabel: name + " wiederherstellen", onclick: () => trashPictures([name], false) });
+  back.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5L4 10l5 5M4 10h10a6 6 0 0 1 0 12h-3"/></svg>';
   bin.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M5 6l1 15h12l1-15M10 11v6M14 11v6"/></svg>';
   const star = Object.assign(document.createElement("button"), { type: "button", className: "star", title: "Favorit", ariaLabel: name + " als Favorit", ariaPressed: String(isStar(name)), onclick: () => toggleStar(name) });
   star.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.8 5.8 6.2.9-4.5 4.4 1.1 6.3L12 17.4l-5.6 3 1.1-6.3L3 9.7l6.2-.9z"/></svg>';
@@ -2443,7 +2477,7 @@ function pictureBox(name) {
   button.append(img);
   const label = document.createElement("label"), tick = Object.assign(document.createElement("input"), { type: "checkbox", autocomplete: "off", ariaLabel: name + " auswählen", onchange: showSelection });
   label.append(tick);
-  box.append(button, label, bin, star);
+  box.append(button, label, bin, back, star);
   return box;
 }
 
@@ -2474,7 +2508,7 @@ $("gallery").ontoggle = async () => {
   if (!$("gallery").open) return;
   $("galleryInfo").textContent = "Wird geladen …";
   try {
-    await Promise.allSettled([favourites.load(), folders.load()]); // saving reports it
+    await Promise.allSettled([favourites.load(), folders.load(), trash.load()]); // saving reports it
     readFolders();
     pictures = await listPictures();
     countPictures();
