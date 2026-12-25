@@ -1,6 +1,6 @@
 # Kopfkino
 
-Aktuelle Version: **0.7.18.1**. Änderungen stehen in [`CHANGELOG.md`](CHANGELOG.md).
+Aktuelle Version: **0.7.19.0**. Änderungen stehen in [`CHANGELOG.md`](CHANGELOG.md).
 
 Bilder mit KI auf dem eigenen Windows-Rechner erstellen, ohne Konto und ohne Cloud. Kopfkino ist eine einfache deutsche Oberfläche für [ComfyUI](https://github.com/Comfy-Org/ComfyUI). Der Installer richtet alles ein: ComfyUI, die Bildmodelle, die Seite und ein Desktop-Symbol.
 
@@ -98,7 +98,7 @@ Kopfkino öffnet sich in einem eigenen Fenster ohne Adressleiste (Chrome oder Ed
 - **Bild groß ansehen:** Ein Klick auf ein fertiges oder geöffnetes Bild zeigt es über die ganze Seite, ein weiterer Klick in voller Auflösung. Esc schließt. Mit Strg+Klick öffnet es sich in einem neuen Tab.
 - **JPG und PNG umwandeln:** Beliebige Bilder umwandeln, auch mehrere auf einmal. In **Meine Bilder** geht es direkt mit **Als JPG speichern**. Die neuen Dateien landen im Ordner „Downloads“, ohne Prompt und Aufnahmeort.
 - **Meine Bilder:** Filtern nach Modell, LoRA, Datum, Text und Favoriten, senden, löschen (Papierkorb von Windows), Einstellungen ins Formular übernehmen, ganze Bilder bearbeiten und einzelne Bereiche ändern.
-- **Bereich ändern:** Die Stelle anmalen oder ein Wort eingeben, zum Beispiel „Jacke“, und auf **Markieren** klicken. Danach beschreiben, was dort zu sehen sein soll.
+- **Bereich ändern:** Die Stelle anmalen oder ein Wort eingeben, zum Beispiel „Jacke“, und auf **Markieren** klicken. Danach beschreiben, was dort zu sehen sein soll. Bei freigestellten Bildern muss das Original noch in **Meine Bilder** liegen.
 - **Papierkorb in Meine Bilder:** Der Mülleimer auf einem Bild blendet es sofort aus, ohne Rückfrage. Die Datei bleibt im Bilderordner. Unter **Papierkorb** holt der Pfeil ein Bild zurück, der Mülleimer löscht es nach einer Rückfrage endgültig, **Papierkorb leeren** alle zusammen. Gelöschte Dateien liegen dann noch im Papierkorb von Windows.
 - **Ordner in Meine Bilder:** **Neuer Ordner** anklicken, Bilder ankreuzen und unten **In Ordner legen** wählen. Im geöffneten Bild geht es über die Auswahl neben **Favorit**. Die Ordner gibt es nur in Kopfkino, auf der Festplatte bleiben alle Bilder zusammen im Bilderordner. Wird ein Ordner gelöscht, bleiben seine Bilder erhalten. Gespeichert ist die Zuordnung in `ComfyUI\user\default\picture-folders.json`, nicht in den Bildern.
 - **Trainingsbilder für eine eigene LoRA:** Unter **Meine Bilder** Bilder ankreuzen und **Als Trainingsbilder speichern** wählen. Kopfkino legt Kopien und zu jedem Bild eine Textdatei unter `Training` im Bilderordner ab, ohne den gespeicherten Prompt in der Bilddatei. Das Training selbst übernimmt ein anderes Programm.

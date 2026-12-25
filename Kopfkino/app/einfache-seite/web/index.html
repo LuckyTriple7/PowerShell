@@ -523,7 +523,7 @@ dialog::backdrop { background: #0009; }
 </dialog>
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
-  <p>Kopfkino <span id="version">0.7.18.1</span><span id="comfyVersion"></span></p>
+  <p>Kopfkino <span id="version">0.7.19.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -1807,6 +1807,8 @@ $("clear").onclick = () => {
     $("status").textContent = "";
   }
   $("bigForm").reset();
+  $("convertFiles").value = "";
+  $("convertFiles").onchange(); // first, as a reset skips a locked choice
   $("convertForm").reset();
   if (!$("bigGo").disabled) {
     $("bigLink").hidden = true;
@@ -1954,7 +1956,16 @@ async function reuse(x) {
   showNotes("Einstellungen aus dem Bild übernommen. Für eine neue Variante den Haken bei „Startwert behalten“ entfernen.", ...notes);
 }
 
-let pictures = [], current = 0, shownSettings = null;
+let pictures = [], current = 0, shownSettings = null, shownCut = null;
+const isCut = g => Object.values(g ?? {}).some(x => x?.class_type === "RemoveBackground");
+// A cut-out picture does not tell its model; the original it was cut from does
+async function originalSettings(g) {
+  for (let depth = 0; isCut(g) && depth < 50; depth++) {
+    const r = await fetch(pictureUrl(sourceOf(g)));
+    g = r.ok ? await storedGraph(await r.blob()) : null;
+  }
+  return settingsOf(g);
+}
 const pictureUrl = name => "/view?" + new URLSearchParams({ filename: name, type: "output" });
 async function showPicture(i) {
   const name = pictures[current = i], url = pictureUrl(name);
@@ -1966,21 +1977,23 @@ async function showPicture(i) {
   $("reuseBox").hidden = $("viewerInfo").hidden = true;
   showStar();
   if (!$("viewer").open) $("viewer").showModal();
-  let rows, settings = null, read = false;
+  let rows, settings = null, cut = null, read = false;
   try {
     const r = await fetch(url);
     if (!r.ok) throw new Error();
     const g = await storedGraph(await r.blob());
     read = true;
     settings = settingsOf(g);
+    cut = isCut(g) ? g : null;
     rows = facts(g, settings);
   } catch { rows = [["Angaben", "Das Bild konnte nicht gelesen werden."]]; }
   await $("shown").decode().catch(() => {});
   // Someone may have moved on to the next picture meanwhile
   if (name !== pictures[current]) return;
-  shownSettings = settings;
+  [shownSettings, shownCut] = [settings, cut];
   $("reuseBox").hidden = !read;
-  $("reuse").hidden = $("repaint").hidden = !settings;
+  $("reuse").hidden = !settings;
+  $("repaint").hidden = !settings && !cut;
   $("cutOut").hidden = !cutModel;
   const { naturalWidth: width, naturalHeight: height } = $("shown");
   // Counted like the choice "Bildgröße", so a normal picture has 1.0
@@ -2126,6 +2139,12 @@ async function convert(files, type, info) {
   const done = files.length - failed.length;
   info((done ? `${done === 1 ? "1 Bild liegt" : `${done} Bilder liegen`} im Ordner „Downloads“. ` : "") + (failed.length ? "Nicht umgewandelt: " + failed.join(" ") : ""));
 }
+// Only JPGs chosen: the other format is the only useful target, and the other way round. A mixture leaves the choice
+$("convertFiles").onchange = () => {
+  const files = [...$("convertFiles").files], options = [...$("convertTo").options];
+  for (const o of options) o.disabled = files.length > 0 && files.every(x => x.type === o.value);
+  if ($("convertTo").selectedOptions[0].disabled) $("convertTo").value = options.find(o => !o.disabled).value;
+};
 $("convertForm").onsubmit = async e => {
   e.preventDefault();
   $("convertGo").disabled = true;
@@ -2293,8 +2312,8 @@ $("trainClose").onclick = () => $("trainer").close();
 
 let painted = "", paintedSettings = null, strokes = [];
 $("repaint").onclick = async () => {
-  const name = pictures[current], x = shownSettings, info = $("viewerInfo");
-  const allowed = await inventedPicture(name).catch(() => false), known = [...$("model").options].some(o => o.value === x.model);
+  const name = pictures[current], cut = shownCut, x = shownSettings ?? await originalSettings(cut).catch(() => null), info = $("viewerInfo");
+  const allowed = !!x && await inventedPicture(name).catch(() => false), known = !x || [...$("model").options].some(o => o.value === x.model);
   if (name !== pictures[current] || !$("viewer").open) return;
   info.hidden = allowed && known;
   info.textContent = known ? "Das geht nur bei Bildern, die hier ganz aus Text entstanden sind. Bei geänderten Bildern muss auch das Original noch in „Meine Bilder“ liegen."
@@ -2302,7 +2321,7 @@ $("repaint").onclick = async () => {
   if (!info.hidden) return;
   if (painted !== name) {
     strokes = [];
-    $("paintText").value = x.prompt ?? "";
+    $("paintText").value = cut ? "" : x.prompt ?? ""; // the old text would bring the background back
   }
   [painted, paintedSettings] = [name, x];
   $("paintImage").src = $("shown").src;

@@ -2,6 +2,12 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.7.19.0] - 2026-12-25
+### Freigestellte Bilder ändern
+- **Bereich ändern** geht jetzt auch bei freigestellten Bildern. Modell, LoRAs und Werte kommen vom Original, das dafür noch in „Meine Bilder“ liegen muss.
+### Umwandeln
+- Sind nur JPGs ausgewählt, stellt sich das Ziel von selbst auf PNG und umgekehrt. Das eigene Format ist dann nicht wählbar.
+
 ## [0.7.18.1] - 2026-12-25
 ### Behoben
 - „Bild größer machen“: Das Feld **Verfahren** steht jetzt in einer Reihe mit den anderen.
