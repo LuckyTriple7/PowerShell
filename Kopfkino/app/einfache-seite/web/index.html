@@ -195,7 +195,8 @@ dialog::backdrop { background: #0009; }
 #paintTools { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; }
 #paintTools label { margin: 0; }
 #brush { width: 200px; min-height: 0; padding: 0; accent-color: var(--accent); }
-#paintForm { margin-top: 20px; }
+#paintForm, #findForm { margin-top: 20px; }
+#findForm div { display: flex; gap: 8px; }
 #painterInfo { min-height: 20px; }
 #paintText { min-height: 88px; }
 #trainer { width: min(760px, 96vw); max-height: 96vh; }
@@ -394,10 +395,14 @@ dialog::backdrop { background: #0009; }
 <section>
 <h2 id="bigTitle">Bild größer machen</h2>
 <form id="bigForm">
-  <label for="bigPhoto">Bild auswählen (bleibt gleich, wird nur größer und schärfer)</label>
+  <label for="bigPhoto">Bild auswählen (bleibt gleich, wird nur größer oder schärfer)</label>
   <input type="file" id="bigPhoto" accept="image/*" required>
   <label for="factor">Größe</label>
-  <select id="factor"><option value="2">Doppelt (2×)</option><option value="4">Vierfach (4×)</option></select>
+  <select id="factor"><option value="2">Doppelt (2×)</option><option value="4">Vierfach (4×)</option><option value="1">Gleich groß, nur schärfer</option></select>
+  <div id="wayBox" hidden>
+    <label for="way">Verfahren</label>
+    <select id="way"><option value="fast">Schnell (Real-ESRGAN)</option><option value="good">Gründlich, auch für alte und unscharfe Fotos (SeedVR2)</option></select>
+  </div>
   <button id="bigGo" class="primary">Größer machen</button>
 </form>
 <p id="bigStatus" role="status"></p>
@@ -481,6 +486,7 @@ dialog::backdrop { background: #0009; }
   <p>Male die Stelle an, die neu entstehen soll. Alles andere bleibt, wie es ist.</p>
   <div id="paintBox"><img id="paintImage" alt="Bild zum Anmalen"><canvas id="paint"></canvas></div>
   <div id="paintTools"><label for="brush">Pinselgröße</label><input type="range" id="brush" min="2" max="30" value="8"><button type="button" id="paintUndo">Rückgängig</button><button type="button" id="paintClear">Alles löschen</button></div>
+  <form id="findForm" hidden><label for="findText">Stelle suchen statt malen</label><div><input id="findText" placeholder="zum Beispiel: Jacke, Hände" autocomplete="off" required><button id="findGo">Markieren</button></div></form>
   <form id="paintForm">
     <label for="paintText">Was soll dort zu sehen sein?</label>
     <textarea id="paintText" required></textarea>
@@ -514,7 +520,7 @@ dialog::backdrop { background: #0009; }
 </dialog>
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
-  <p>Kopfkino <span id="version">0.7.17.0</span><span id="comfyVersion"></span></p>
+  <p>Kopfkino <span id="version">0.7.18.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -808,9 +814,44 @@ function bigger(photo, factor) {
     save: n("SaveImage", { images: ["big", 0], filename_prefix: "upscaled_" + timestamp() }),
   };
   // The model always enlarges 4x
-  if (factor === 2) {
-    g.half = n("ImageScaleBy", { image: ["big", 0], upscale_method: "lanczos", scale_by: 0.5 });
+  if (factor < 4) {
+    g.half = n("ImageScaleBy", { image: ["big", 0], upscale_method: "lanczos", scale_by: factor / 4 });
     g.save.inputs.images = ["half", 0];
+  }
+  return g;
+}
+
+// The files ComfyUI finds for one kind of model; none if it is too old for that kind
+async function installed(node, field) {
+  try {
+    const [type, extra] = (await api("/object_info/" + node))[node].input.required[field];
+    return Array.isArray(type) ? type : extra.options;
+  } catch { return []; }
+}
+const SEED_MODEL = "seedvr2_3b_int8_convrot.safetensors", SEED_VAE = "seedvr2_ema_vae_fp16.safetensors";
+Promise.all([installed("UNETLoader", "unet_name"), installed("VAELoader", "vae_name")]).then(([models, vaes]) => { $("wayBox").hidden = !models.includes(SEED_MODEL) || !vaes.includes(SEED_VAE); });
+// Its memory grows with the picture, about 0.5 GB per megapixel. So above 4.5 megapixels Real-ESRGAN does the rest
+function restored(photo, factor) {
+  const first = Math.min(factor, Math.max(1, Math.sqrt(4.5e6 / (photo.width * photo.height)))), size = by => ({ width: Math.round(photo.width * by), height: Math.round(photo.height * by) });
+  const scale = (image, by) => n("ImageScale", { image: [image, 0], upscale_method: "lanczos", ...size(by), crop: "disabled" });
+  const g = {
+    unet: n("UNETLoader", { unet_name: SEED_MODEL, weight_dtype: "default" }),
+    vae: n("VAELoader", { vae_name: SEED_VAE }),
+    photo: n("LoadImage", { image: photo.name }),
+    sized: scale("photo", first),
+    padded: n("SeedVR2Preprocess", { resized_images: ["sized", 0] }),
+    source: n("VAEEncode", { pixels: ["padded", 0], vae: ["vae", 0] }),
+    guide: n("SeedVR2Conditioning", { model: ["unet", 0], vae_conditioning: ["source", 0] }),
+    sample: n("KSampler", { model: ["unet", 0], positive: ["guide", 0], negative: ["guide", 1], latent_image: ["source", 0], seed: String(Math.floor(Math.random() * 2 ** 48)), steps: 1, cfg: 1, sampler_name: "euler", scheduler: "simple", denoise: 1 }),
+    decode: n("VAEDecode", { samples: ["sample", 0], vae: ["vae", 0] }),
+    whole: n("SeedVR2PostProcessing", { images: ["decode", 0], original_resized_images: ["sized", 0], color_correction_method: "lab" }),
+    save: n("SaveImage", { images: ["whole", 0], filename_prefix: "upscaled_" + timestamp() }),
+  };
+  if (first < factor) {
+    g.model = n("UpscaleModelLoader", { model_name: "RealESRGAN_x4plus.safetensors" });
+    g.big = n("ImageUpscaleWithModel", { upscale_model: ["model", 0], image: ["whole", 0] });
+    g.end = scale("big", factor);
+    g.save.inputs.images = ["end", 0];
   }
   return g;
 }
@@ -1779,7 +1820,7 @@ $("clear").onclick = () => {
 function settingsOf(g) {
   const nodes = Object.values(g ?? {}), find = type => nodes.find(x => x.class_type === type)?.inputs;
   const sample = find("KSampler");
-  if (!sample) return null;
+  if (!sample || find("SeedVR2Conditioning")) return null; // only enlarged, there is no prompt
   // Rebalance and photo nodes sit between the sampler and the text
   let text = g[sample.positive[0]]?.inputs;
   while (text?.conditioning) text = g[text.conditioning[0]]?.inputs;
@@ -1840,7 +1881,7 @@ const sourceOf = g => Object.values(g).find(x => x?.class_type === "LoadImage")?
 // Label and value of everything the graph tells about a picture
 const factList = rows => rows.flatMap(row => row.map((x, k) => Object.assign(document.createElement(k ? "dd" : "dt"), { textContent: x })));
 function facts(g, x) {
-  if (!x) return [["Angaben", Object.values(g ?? {}).some(y => y.class_type === "ImageUpscaleWithModel") ? "Vergrößertes Bild, der Prompt steht nur im Original." : Object.values(g ?? {}).some(y => y.class_type === "RemoveBackground") ? `Freigestellt aus ${sourceOf(g)}, der Prompt steht nur im Original.` : "In dieser Datei stehen keine Angaben."]];
+  if (!x) return [["Angaben", Object.values(g ?? {}).some(y => ["ImageUpscaleWithModel", "SeedVR2Conditioning"].includes(y.class_type)) ? "Vergrößertes Bild, der Prompt steht nur im Original." : Object.values(g ?? {}).some(y => y.class_type === "RemoveBackground") ? `Freigestellt aus ${sourceOf(g)}, der Prompt steht nur im Original.` : "In dieser Datei stehen keine Angaben."]];
   return [
     ["Prompt", x.prompt], ["Nicht zu sehen", x.negative], ["Modell", modelNames.all[x.model] ? `${shownModel(x.model)} (Datei ${plainName(x.model)})` : plainName(x.model)],
     ["LoRAs", x.loras.map(l => `${shownName(l.name)} (Stärke ${l.strength}${loraNames.all[l.name] ? `, Datei ${plainName(l.name)}` : ""})`).join("\n") || "keine"],
@@ -2276,7 +2317,16 @@ function drawStrokes(canvas, color) {
   c.clearRect(0, 0, canvas.width, canvas.height);
   c.strokeStyle = color;
   c.lineCap = c.lineJoin = "round";
-  for (const { size, points } of strokes) {
+  for (const { size, points, found } of strokes) {
+    if (found) {
+      const area = Object.assign(document.createElement("canvas"), { width: canvas.width, height: canvas.height }), a = area.getContext("2d");
+      a.drawImage(found, 0, 0);
+      a.globalCompositeOperation = "source-in";
+      a.fillStyle = color;
+      a.fillRect(0, 0, area.width, area.height);
+      c.drawImage(area, 0, 0);
+      continue;
+    }
     c.lineWidth = size;
     c.beginPath();
     c.moveTo(...points[0]);
@@ -2299,6 +2349,50 @@ $("paint").onpointerdown = e => {
 $("paintUndo").onclick = () => { strokes.pop(); redraw(); };
 $("paintClear").onclick = () => { strokes = []; redraw(); };
 $("paintClose").onclick = () => $("painter").close();
+
+const FIND_MODEL = "sam3.1_multiplex_fp16.safetensors";
+installed("CheckpointLoaderSimple", "ckpt_name").then(names => { $("findForm").hidden = !names.includes(FIND_MODEL); });
+// It only understands English words. ":20" marks up to 20 of a kind, otherwise only one hand would be found
+const findGraph = (name, text, grow) => ({
+  checkpoint: n("CheckpointLoaderSimple", { ckpt_name: FIND_MODEL }),
+  photo: n("LoadImage", { image: `${name} [output]` }),
+  words: n("CLIPTextEncode", { clip: ["checkpoint", 1], text: text.split(/[,;\n]/).map(x => x.replace(/[.:()"]/g, "").trim()).filter(Boolean).map(x => x + ":20").join(", ") }),
+  // Things that are not in the picture still reached 0.72 in a test, things that are at least 0.79
+  find: n("SAM3_Detect", { model: ["checkpoint", 0], image: ["photo", 0], conditioning: ["words", 0], threshold: 0.75, refine_iterations: 2, individual_masks: false }),
+  // Up to the very edge, or a rim of the old jacket would stay
+  grown: n("GrowMask", { mask: ["find", 0], expand: grow, tapered_corners: true }),
+  picture: n("MaskToImage", { mask: ["grown", 0] }),
+  save: n("PreviewImage", { images: ["picture", 0] }),
+});
+let findJob = null;
+$("painter").addEventListener("close", () => { if (findJob) cancel(findJob); });
+$("findForm").onsubmit = async e => {
+  e.preventDefault();
+  if (findJob) return;
+  const job = findJob = {}, name = painted, text = $("findText").value.trim(), info = $("painterInfo"), { width, height } = $("paint");
+  $("findGo").disabled = true;
+  info.textContent = working ? "Wird gesucht, sobald der laufende Auftrag fertig ist …" : "Wird gesucht …";
+  try {
+    const url = await run(findGraph(name, await translate(text, job), Math.round(Math.max(width, height) / 100)), job), picture = new Image();
+    picture.src = url;
+    await picture.decode();
+    const found = Object.assign(document.createElement("canvas"), { width, height }), c = found.getContext("2d");
+    c.drawImage(picture, 0, 0, width, height);
+    const pixels = c.getImageData(0, 0, width, height);
+    let any = false;
+    for (let i = 0; i < pixels.data.length; i += 4) any = !!(pixels.data[i + 3] = pixels.data[i]) || any;
+    if (job.cancelled) return;
+    if (any) {
+      c.putImageData(pixels, 0, 0);
+      strokes.push({ found });
+      redraw();
+    }
+    info.textContent = any ? "Markiert. Mit dem Pinsel kannst du noch etwas dazumalen." : `„${text}“ wurde nicht gefunden. Versuche ein anderes Wort oder male die Stelle an.`;
+  } catch (err) { if (!job.cancelled) info.textContent = err.message; } finally {
+    findJob = null;
+    $("findGo").disabled = false;
+  }
+};
 
 // White where the picture may change, with a soft edge so no border shows
 async function maskFile() {
@@ -2325,7 +2419,7 @@ function partGraph(name, maskName, denoise, whole) {
 }
 $("paintForm").onsubmit = async e => {
   e.preventDefault();
-  if (!strokes.length) { $("painterInfo").textContent = "Male zuerst die Stelle an, die sich ändern soll."; return; }
+  if (!strokes.length) { $("painterInfo").textContent = "Markiere zuerst die Stelle, die sich ändern soll."; return; }
   if ($("go").disabled) { $("painterInfo").textContent = "Gerade wird noch ein Prompt verfeinert. Versuche es gleich noch einmal."; return; }
   const name = painted, x = paintedSettings, text = $("paintText").value.trim(), denoise = Number($("paintStrength").value), seed = String(Math.floor(Math.random() * 2 ** 48));
   if (!text) { $("painterInfo").textContent = "Schreib hinein, was an der Stelle zu sehen sein soll."; return; }
@@ -2350,10 +2444,7 @@ $("paintForm").onsubmit = async e => {
 };
 // Without its model, which older installations do not have, there is no button
 let cutModel = "";
-api("/object_info/LoadBackgroundRemovalModel").then(x => {
-  const [type, extra] = x.LoadBackgroundRemovalModel.input.required.bg_removal_name, names = Array.isArray(type) ? type : extra.options;
-  cutModel = names.find(x => x === "birefnet.safetensors") ?? names[0] ?? "";
-}).catch(() => {});
+installed("LoadBackgroundRemovalModel", "bg_removal_name").then(names => { cutModel = names.find(x => x === "birefnet.safetensors") ?? names[0] ?? ""; });
 function cutGraph(name, size) {
   return {
     photo: n("LoadImage", { image: `${name} [output]` }),
@@ -2684,7 +2775,7 @@ $("bigForm").onsubmit = async e => {
   $("bigCancel").hidden = $("bigCancel").disabled = false;
   $("bigCancel").onclick = () => { $("bigCancel").disabled = true; cancel(job); };
   try {
-    $("bigResult").src = $("bigLink").href = await run(bigger(await upload($("bigPhoto").files[0]), Number($("factor").value)), job);
+    $("bigResult").src = $("bigLink").href = await run((!$("wayBox").hidden && $("way").value === "good" ? restored : bigger)(await upload($("bigPhoto").files[0]), Number($("factor").value)), job);
     $("bigLink").hidden = false;
     $("bigStatus").textContent = "Fertig. Klick auf das Bild für die volle Größe.";
     notify("Das vergrößerte Bild ist fertig.");

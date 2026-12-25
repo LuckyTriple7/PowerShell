@@ -1,6 +1,6 @@
 # Kopfkino
 
-Aktuelle Version: **0.7.17.0**. Änderungen stehen in [`CHANGELOG.md`](CHANGELOG.md).
+Aktuelle Version: **0.7.18.0**. Änderungen stehen in [`CHANGELOG.md`](CHANGELOG.md).
 
 Bilder mit KI auf dem eigenen Windows-Rechner erstellen, ohne Konto und ohne Cloud. Kopfkino ist eine einfache deutsche Oberfläche für [ComfyUI](https://github.com/Comfy-Org/ComfyUI). Der Installer richtet alles ein: ComfyUI, die Bildmodelle, die Seite und ein Desktop-Symbol.
 
@@ -11,7 +11,7 @@ Bilder mit KI auf dem eigenen Windows-Rechner erstellen, ohne Konto und ohne Clo
 | Windows | 10 oder 11, 64 Bit |
 | Grafikkarte | NVIDIA mit mindestens 8 GB Speicher, Treiber 580 oder neuer |
 | Arbeitsspeicher | 32 GB empfohlen |
-| Freier Platz | etwa 25 GB, mit allen Modellen etwa 57 GB |
+| Freier Platz | etwa 25 GB, mit allen Modellen etwa 62 GB |
 | Internet | nur für die Installation (etwa 15 GB Download) sowie für **Quelle suchen** und **Nach neuer Version suchen** |
 
 ## Installation
@@ -26,7 +26,7 @@ Administratorrechte sind nicht nötig. Bricht ein Download ab, `Install.cmd` noc
 Ohne Rückfragen, zum Beispiel auf Laufwerk D und mit allen Modellen:
 
 ```powershell
-.\Install.cmd -Target D:\Kopfkino -ZImage -Chroma -SDXL -Yes
+.\Install.cmd -Target D:\Kopfkino -ZImage -Chroma -SDXL -Extras -Yes
 ```
 
 ### Eigene Ordner für Modelle und Bilder
@@ -77,6 +77,7 @@ Branch=main
 | Z-Image-Turbo | Bilder aus Text | 10 GB |
 | Chroma1-HD | Bilder aus Text, viele Stile, langsamer | 14 GB |
 | SDXL 1.0 | älter, dafür gibt es sehr viele LoRAs | 6,5 GB |
+| SeedVR2 und SAM 3.1 | alte und unscharfe Fotos schärfen, Stellen im Bild suchen | 5,3 GB |
 
 **FLUX 3 Klein** verlangt eine Anmeldung bei Hugging Face, deshalb lädt der Installer es nicht.
 
@@ -93,10 +94,11 @@ Kopfkino öffnet sich in einem eigenen Fenster ohne Adressleiste (Chrome oder Ed
 - **LoRAs:** Dateien in den Unterordner `loras` des Modellordners kopieren und auf **Zurücksetzen** klicken. Name, Tags und Link zur Quelle sind frei wählbar. **Quelle suchen** fragt auf Klick bei Civitai nach der passenden Seite, übertragen wird nur die Prüfsumme der Datei. Sie wird angezeigt und gespeichert, auch wenn Civitai nichts findet. Das geht auch bei Modellen. Verschiedene Stärken lassen sich direkt vergleichen. Die Liste ist durchsuchbar und lässt sich zuklappen.
 - **Fertige Prompts einfügen:** Modell, LoRAs und Werte aus kopierten Prompts werden übernommen. Heißt eine Datei hier anders als im Prompt, lässt sich der Name einmalig verknüpfen.
 - **Person freistellen:** Schneidet im geöffneten Bild unter **Meine Bilder** den Vordergrund aus und setzt ihn auf hellgrauen Hintergrund, zum Beispiel als Vorlage für neue Szenen. Gesicht und Pose bleiben dabei genau gleich. Fehlt der Knopf, `Install.cmd` noch einmal starten, dann wird das nötige Modell geladen.
-- **Bild größer machen:** Doppelte oder vierfache Größe. In **Meine Bilder** geht es direkt aus dem geöffneten Bild.
+- **Bild größer machen:** Doppelte oder vierfache Größe, oder gleich groß und nur schärfer. Das Verfahren **Gründlich** (SeedVR2) holt auch aus alten und unscharfen Fotos Einzelheiten heraus und bleibt näher am Original als **Foto auffrischen**. Fehlende Einzelheiten errät es. In **Meine Bilder** geht es direkt aus dem geöffneten Bild.
 - **Bild groß ansehen:** Ein Klick auf ein fertiges oder geöffnetes Bild zeigt es über die ganze Seite, ein weiterer Klick in voller Auflösung. Esc schließt. Mit Strg+Klick öffnet es sich in einem neuen Tab.
 - **JPG und PNG umwandeln:** Beliebige Bilder umwandeln, auch mehrere auf einmal. In **Meine Bilder** geht es direkt mit **Als JPG speichern**. Die neuen Dateien landen im Ordner „Downloads“, ohne Prompt und Aufnahmeort.
 - **Meine Bilder:** Filtern nach Modell, LoRA, Datum, Text und Favoriten, senden, löschen (Papierkorb von Windows), Einstellungen ins Formular übernehmen, ganze Bilder bearbeiten und einzelne Bereiche ändern.
+- **Bereich ändern:** Die Stelle anmalen oder ein Wort eingeben, zum Beispiel „Jacke“, und auf **Markieren** klicken. Danach beschreiben, was dort zu sehen sein soll.
 - **Papierkorb in Meine Bilder:** Der Mülleimer auf einem Bild blendet es sofort aus, ohne Rückfrage. Die Datei bleibt im Bilderordner. Unter **Papierkorb** holt der Pfeil ein Bild zurück, der Mülleimer löscht es nach einer Rückfrage endgültig, **Papierkorb leeren** alle zusammen. Gelöschte Dateien liegen dann noch im Papierkorb von Windows.
 - **Ordner in Meine Bilder:** **Neuer Ordner** anklicken, Bilder ankreuzen und unten **In Ordner legen** wählen. Im geöffneten Bild geht es über die Auswahl neben **Favorit**. Die Ordner gibt es nur in Kopfkino, auf der Festplatte bleiben alle Bilder zusammen im Bilderordner. Wird ein Ordner gelöscht, bleiben seine Bilder erhalten. Gespeichert ist die Zuordnung in `ComfyUI\user\default\picture-folders.json`, nicht in den Bildern.
 - **Trainingsbilder für eine eigene LoRA:** Unter **Meine Bilder** Bilder ankreuzen und **Als Trainingsbilder speichern** wählen. Kopfkino legt Kopien und zu jedem Bild eine Textdatei unter `Training` im Bilderordner ab, ohne den gespeicherten Prompt in der Bilddatei. Das Training selbst übernimmt ein anderes Programm.
@@ -173,4 +175,6 @@ Das Repo enthält nur die Seite und die Skripte. Alles andere lädt der Installe
 | [SDXL 1.0](https://huggingface.co/stabilityai/stable-diffusion-xl-base-1.0) | OpenRAIL++ |
 | [Real-ESRGAN](https://huggingface.co/Comfy-Org/Real-ESRGAN_repackaged) | BSD-3-Clause |
 | [taehv](https://github.com/madebyollin/taehv) (Live-Vorschau) | MIT |
+| [SeedVR2](https://huggingface.co/Comfy-Org/SeedVR2) (Fotos schärfen) | Apache-2.0 |
+| [SAM 3.1](https://huggingface.co/Comfy-Org/sam3.1) (Stelle suchen) | SAM License |
 | [BiRefNet](https://huggingface.co/Comfy-Org/BiRefNet) (Person freistellen) | MIT |

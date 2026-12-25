@@ -31,3 +31,15 @@ Ideen für Kopfkino, die noch nicht umgesetzt sind.
 
 - [ ] Bilder auf der Grafikkarte mit 0.50.0 prüfen.
 - [ ] `Install-Kopfkino.ps1`: Adresse, Größe und Prüfsumme anpassen, README nachziehen.
+
+## Kurze Videos aus Bildern (Wan 2.2)
+
+**Stand 25.12.2026:** ComfyUI kann Wan 2.2 von Haus aus. Aus einem Bild und einem Text entsteht ein kurzes Video.
+
+**Zuerst prüfen:** Läuft es auf 8 GB Grafikspeicher und 32 GB Arbeitsspeicher, und wie lange dauert ein Video? Das Modell für Bild zu Video besteht aus zwei Dateien mit je 14,3 GB (FP8), dazu kommen Textmodell und VAE. ComfyUI müsste viel auslagern. Vorher ansehen, ob das kleinere Modell mit 5 Milliarden Parametern reicht.
+
+**Zu tun:**
+- [ ] Knopf „Video daraus machen“ im geöffneten Bild unter „Meine Bilder“, dazu Länge und Größe.
+- [ ] Videos in „Meine Bilder“ anzeigen, löschen und senden. Bisher kennt die Liste nur Bilder.
+- [ ] Festlegen, was bei hochgeladenen Fotos erlaubt ist. Die Sperre für echte Personen muss auch hier gelten.
+- [ ] Installer: Modelle als eigene Auswahl anbieten.

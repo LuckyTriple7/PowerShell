@@ -2,6 +2,13 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.7.18.0] - 2026-12-25
+### Fotos schärfen und Stellen suchen
+- „Bild größer machen“: Neues Verfahren **Gründlich** mit SeedVR2, auch für alte und unscharfe Fotos. Über etwa 4,5 Megapixel übernimmt Real-ESRGAN den Rest, damit der Grafikspeicher reicht.
+- „Bild größer machen“: Neue Größe **Gleich groß, nur schärfer**.
+- „Bereich ändern“: Statt zu malen lässt sich ein Wort wie „Jacke“ eingeben, **Markieren** sucht die Stelle mit SAM 3.1.
+- Der Installer bietet beide Modelle zusammen an (5,3 GB, `-Extras`). Wer schon installiert hat, startet `Install.cmd` noch einmal.
+
 ## [0.7.17.0] - 2026-12-25
 ### Person freistellen
 - „Meine Bilder“: Im geöffneten Bild schneidet **Person freistellen** die Person aus und setzt sie auf hellgrauen Hintergrund. Nichts wird neu gemalt.
