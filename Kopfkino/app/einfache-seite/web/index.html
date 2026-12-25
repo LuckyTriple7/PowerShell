@@ -654,7 +654,7 @@ dialog::backdrop { background: #0009; }
 </dialog>
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
-  <p>Kopfkino <span id="version">0.9.3.2</span><span id="comfyVersion"></span></p>
+  <p>Kopfkino <span id="version">0.9.3.3</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -3143,30 +3143,30 @@ const SERIES = ["close-up portrait, facing the camera, neutral expression, weari
   "close-up portrait, laughing, wearing a red checked shirt, in a cafe, warm light",
   "close-up portrait, serious expression, looking slightly upwards, wearing a navy coat over a gray sweater, evening light",
   "upper body, facing the camera, arms crossed, wearing a black T-shirt and jeans, in front of a brick wall",
-  "upper body, sitting at a wooden table with a cup, wearing a beige knitted sweater and jeans, in a kitchen, morning light",
+  "upper body, turned slightly to the left, sitting at a wooden table with a cup, wearing a beige knitted sweater and jeans, in a kitchen, morning light",
   "upper body, three-quarter view, wearing a dark blue suit and a white shirt, in an office",
-  "upper body, holding a book, wearing a light blue shirt and dark trousers, in a library, warm lamp light",
+  "upper body, turned slightly to the right, looking down at a book in the hands, wearing a light blue shirt and dark trousers, in a library, warm lamp light",
   "upper body, looking over the shoulder at the camera, wearing a leather jacket, a white T-shirt and jeans, on a street at night, city lights",
-  "upper body, wearing a closed yellow rain jacket and dark trousers, in the rain, forest in the background",
-  "upper body, facing the camera, wearing the original outfit, plain light gray background",
-  "upper body, wearing a closed winter coat, a scarf and dark trousers, snowy street, cold daylight",
+  "upper body, facing the camera, wearing a closed yellow rain jacket and dark trousers, in the rain, forest in the background",
+  "upper body, three-quarter view, hands in the pockets, wearing the original outfit, in a sunny garden",
+  "upper body, seen from the side, wearing a closed winter coat, a scarf and dark trousers, snowy street, cold daylight",
   "full body from head to feet, standing, facing the camera, wearing jeans and a white T-shirt, plain light gray background",
-  "full body from head to feet, standing, facing the camera, wearing the original outfit, plain light gray background",
-  "full body from head to feet, walking, wearing chinos and a green polo shirt, in a city square, sunny",
-  "full body from head to feet, sitting on a park bench, wearing a gray hoodie and black jeans, autumn leaves",
+  "full body from head to feet, three-quarter view, one foot on a step, wearing the original outfit, in front of a white house wall, sunny",
+  "full body from head to feet, walking towards the camera, wearing chinos and a green polo shirt, in a city square, sunny",
+  "full body from head to feet, three-quarter view, sitting on a park bench, wearing a gray hoodie and black jeans, autumn leaves",
   "full body from head to feet, seen from the side, standing, wearing a closed black coat, dark trousers and boots, on a bridge, fog",
   "full body from head to feet, seen from behind, wearing a backpack, a checked shirt and hiking trousers, on a mountain trail",
-  "full body from head to feet, jogging, wearing sportswear and running shoes, along a river, morning light",
-  "full body from head to feet, leaning against a wall, wearing a denim jacket, a white T-shirt and dark trousers, golden evening light"];
+  "full body from head to feet, seen from the side, jogging, wearing sportswear and running shoes, along a river, morning light",
+  "full body from head to feet, three-quarter view, leaning against a wall, wearing a denim jacket, a white T-shirt and dark trousers, golden evening light"];
 // Shows the body itself; replaces the lines of SERIES with these numbers, mostly thick clothes
 const BEACH = ["upper body, facing the camera, neutral expression, bare chest, wearing blue swim shorts, plain light gray background",
   "upper body, cropped at the waist, arms crossed, laughing, bare chest, wearing orange swim shorts, on a wooden pier at a lake, forest in the background",
   "upper body, three-quarter view, bare chest, wearing green swim shorts, beside a swimming pool, daylight",
-  "full body from head to feet, standing, facing the camera, bare chest, wearing blue swim shorts, barefoot, on a sandy beach, sunny",
+  "full body from head to feet, standing, facing the camera, hands on the hips, bare chest, wearing white swim shorts, barefoot, on a sandy beach, sunny",
   "full body from head to feet, seen from the side, standing, holding a surfboard under one arm, bare chest, wearing black swim shorts, barefoot, on a beach, morning light",
-  "full body from head to feet, seen from behind, standing, bare back, wearing blue swim shorts, barefoot, looking at the sea",
-  "full body from head to feet, sitting on the sand, relaxed, bare chest, wearing red swim shorts, barefoot, golden evening light",
-  "full body from head to feet, walking along the shoreline, bare chest, wearing green swim shorts, barefoot, bright daylight"];
+  "full body from head to feet, seen from behind, standing on a rock, bare back, wearing yellow swim shorts, barefoot, on a rocky coast, looking at the sea",
+  "full body from head to feet, three-quarter view, sitting on the sand, arms around the knees, bare chest, wearing red swim shorts, barefoot, golden evening light",
+  "full body from head to feet, seen from the side, walking through shallow water, bare chest, wearing gray swim shorts, at a mountain lake, bright daylight"];
 const COVERED = [8, 11, 13, 14, 15, 18, 19, 23];
 // The head on a picture of "Meine Bilder" as { x, y, width, height } in its pixels, or null
 async function findHead(name, { naturalWidth: width, naturalHeight: height }, job) {

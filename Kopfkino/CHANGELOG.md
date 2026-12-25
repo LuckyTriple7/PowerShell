@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.9.3.3] - 2026-12-25
+### Trainingsbilder für eine eigene LoRA
+- Die Vorgaben unterscheiden sich stärker: Bei Oberkörper und ganzer Figur ist jetzt immer eine Blickrichtung vorgegeben, und die Bilder in Badeshorts haben alle eine andere Haltung und Umgebung.
+
 ## [0.9.3.2] - 2026-12-25
 ### Trainingsbilder für eine eigene LoRA
 - Zwei der 8 Bilder in Badeshorts sahen fast gleich aus. Eins davon zeigt jetzt eine andere Haltung an einem See.
