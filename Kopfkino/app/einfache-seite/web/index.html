@@ -281,6 +281,8 @@ dialog::backdrop { background: #0009; }
     <dl class="facts"></dl>
     <button type="button" popovertarget="taken" popovertargetaction="hide">Schließen</button>
   </div>
+  <label for="style">Stil</label>
+  <select id="style" autocomplete="off"><option value="">Kein Stil, nur der Text oben</option><option value="realistic photo, natural light, lifelike skin and materials, fine detail">Foto, realistisch</option><option value="black and white photo, rich contrast, subtle film grain, no color">Schwarz-Weiß-Foto</option><option value="vintage analog film photo, slightly faded colors, soft film grain">Analoges Foto, wie früher</option><option value="cinematic film still, dramatic light, shallow depth of field">Kinofilm</option><option value="oil painting on canvas, visible brush strokes, rich colors">Ölgemälde</option><option value="watercolor painting, soft washes of color, visible paper texture">Aquarell</option><option value="detailed graphite pencil drawing on white paper, fine hatching, no color">Bleistiftzeichnung</option><option value="anime style, clean line art, cel shading, vivid colors">Anime</option><option value="comic book style, bold ink outlines, flat colors, halftone dots">Comic</option><option value="3D animated film style, soft light, rounded shapes, polished render">3D-Animationsfilm</option><option value="pixel art, limited color palette, crisp square pixels">Pixelgrafik</option></select>
   <div id="photobox">
     <label for="photo">Foto oder Bild bearbeiten (optional)</label>
     <input type="file" id="photo" accept="image/*">
@@ -511,7 +513,7 @@ dialog::backdrop { background: #0009; }
 </dialog>
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
-  <p>Kopfkino <span id="version">0.7.13.0</span></p>
+  <p>Kopfkino <span id="version">0.7.14.0</span></p>
   <h3>Tastenkürzel</h3>
   <dl id="keys">
     <dt>Alt+1</dt><dd>Nach oben zum Prompt</dd>
@@ -1691,7 +1693,7 @@ $("restore").onclick = () => {
   if ((text && text !== RESTORE || $("scenes").value.trim()) && !confirm("Dein Text und deine Szenen im Formular werden ersetzt. Weiter?")) return;
   imported = null;
   $("scene").value = RESTORE;
-  $("scenes").value = "";
+  $("scenes").value = $("style").value = "";
   chooseList("");
   $("english").checked = false; // it is English already
   $("notes").hidden = true;
@@ -1805,13 +1807,19 @@ function facts(g, x) {
   ].filter(([, value]) => value);
 }
 
+// The styles are English, so they are added after the translation
+function withStyle(text, style, photo) {
+  if (!style) return text;
+  return `${text}${/[.!?]$/.test(text) ? "" : "."} ${photo ? "Change the style of the whole picture to" : "Style"}: ${style}.`;
+}
+
 // Puts the settings of a picture into the form; what a selected real photo locks stays locked
 async function reuse(x) {
   await Promise.all([lorasReady, samplersReady]);
   const notes = [], hasPhoto = $("photo").files.length > 0;
   imported = null;
   $("scene").value = x.prompt ?? "";
-  $("scenes").value = ""; // the prompt of the picture already contains its scene
+  $("scenes").value = $("style").value = ""; // the prompt of the picture already contains its scene and style
   chooseList("");
   $("english").checked = false; // and is used exactly as it is
   showCount();
@@ -2636,13 +2644,13 @@ $("form").onsubmit = async e => {
     settings[2] = small;
     if (size) exact.size = fit(size.width, size.height, Math.min(small, size.width * size.height / 2 ** 20));
   }
-  const strengths = tryout ? [] : strengthList, compared = $("compare").value, k = strengths.length || 1;
+  const style = $("style").value, strengths = tryout ? [] : strengthList, compared = $("compare").value, k = strengths.length || 1;
   enqueue({
     label: (tryout ? "Vorschau, " : "") + (ownScenes.length ? `${base} (${ownScenes.length} Szenen)` : base), count: count * k, german: english ? [base, FAMILIES[familyOf(settings[5])].cfg ? exact.negative : "", ...scenes] : null,
     async picture(i, job, texts) {
       if (texts) [base, exact.negative, ...scenes] = texts;
       // Every scene starts from the same seeds, so the pictures stay alike; so do the strengths of one variant
-      const at = Math.floor(i / k), seed = String(BigInt.asUintN(64, first + BigInt(at % each))), scene = scenes[Math.floor(at / each)] ?? "", text = withScene(base, scene), chosen = [...settings];
+      const at = Math.floor(i / k), seed = String(BigInt.asUintN(64, first + BigInt(at % each))), scene = scenes[Math.floor(at / each)] ?? "", text = withStyle(withScene(base, scene), style, photo), chosen = [...settings];
       if (strengths.length) chosen[4] = settings[4].map(x => x.name === compared ? { ...x, strength: strengths[i % k] } : x);
       const note = [tryout && "Vorschau, nicht gespeichert", strengths.length && `${shownName(compared)} ${strengths[i % k].toLocaleString("de-DE")}`, ownScenes[Math.floor(at / each)]].filter(Boolean).join(" · ");
       return { url: await create(photo, text, ...chosen, { ...exact, seed }, job), seed, note, english: texts ? text : "" };

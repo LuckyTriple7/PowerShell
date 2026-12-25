@@ -1,6 +1,6 @@
 # Kopfkino
 
-Aktuelle Version: **0.7.13.0**. Änderungen stehen in [`CHANGELOG.md`](CHANGELOG.md).
+Aktuelle Version: **0.7.14.0**. Änderungen stehen in [`CHANGELOG.md`](CHANGELOG.md).
 
 Bilder mit KI auf dem eigenen Windows-Rechner erstellen, ohne Konto und ohne Cloud. Kopfkino ist eine einfache deutsche Oberfläche für [ComfyUI](https://github.com/Comfy-Org/ComfyUI). Der Installer richtet alles ein: ComfyUI, die Bildmodelle, die Seite und ein Desktop-Symbol.
 
@@ -83,6 +83,7 @@ Kopfkino öffnet sich in einem eigenen Fenster ohne Adressleiste (Chrome oder Ed
 - **Bild erstellen:** Text eingeben, auf **Bild erstellen** klicken. Während ein Bild entsteht, lassen sich weitere Aufträge einreihen. Gefällt das Ergebnis nicht, legt es **In den Papierkorb** direkt unter dem Bild weg.
 - **Vorschau:** Macht ein kleines Probebild, um Prompt, Stil und LoRAs schnell zu prüfen. Es wird nicht gespeichert. Das große Bild ist wegen der anderen Größe anders aufgebaut.
 - **Szenen:** Eine Beschreibung oben, darunter pro Zeile eine Szene. Jede Zeile ergibt ein eigenes Bild. Szenenlisten lassen sich speichern.
+- **Stil:** Foto, Schwarz-Weiß, Ölgemälde, Anime und weitere. Die Auswahl hängt eine passende englische Beschreibung an den Prompt an, das Textfeld bleibt unverändert. Mit einem ausgewählten Bild wird dessen Stil geändert.
 - **Prompt verfeinern und übersetzen:** Ein Sprachmodell auf dem eigenen Rechner schreibt den Text aus oder übersetzt ihn ins Englische.
 - **Foto oder Bild bearbeiten:** Datei auswählen oder ein Bild in **Meine Bilder** öffnen und auf **Bild bearbeiten** klicken. Dann beschreiben, was sich ändern soll, zum Beispiel „Setz Bäume auf die Wiese“. Mit Krea 2 und FLUX lässt sich auch ein anderes Bildformat wählen, das Modell ergänzt dann die Ränder. **Foto auffrischen** trägt einen fertigen Text für alte oder unscharfe Fotos ein. Das Modell malt das Foto dabei neu, Gesichter können leicht abweichen.
 - **LoRAs:** Dateien in den Unterordner `loras` des Modellordners kopieren und auf **Zurücksetzen** klicken. Name, Tags und Link zur Quelle sind frei wählbar. **Quelle suchen** fragt auf Klick bei Civitai nach der passenden Seite, übertragen wird nur die Prüfsumme der Datei. Sie wird angezeigt und gespeichert, auch wenn Civitai nichts findet. Das geht auch bei Modellen. Verschiedene Stärken lassen sich direkt vergleichen. Die Liste ist durchsuchbar und lässt sich zuklappen.
