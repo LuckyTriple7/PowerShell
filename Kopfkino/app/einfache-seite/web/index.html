@@ -194,6 +194,12 @@ form:has(#secondBox[hidden], #second:disabled) .picked:has(> #secondShown) { dis
 /* Once something is ticked, all boxes stay visible */
 @media (hover: hover) { #thumbs > div:not(:hover, :focus-within) :is(.delete, .star:not([aria-pressed=true])), #thumbs:not(:has(:checked)) > div:not(:hover, :focus-within) label { opacity: 0; } }
 #selection { position: sticky; bottom: 0; z-index: 1; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 12px; padding: 12px 0; background: var(--page); }
+/* One row: fitSelection makes it smaller until it fits, from 14px down to 11px */
+#selection { --fit: 14px; font-size: var(--fit); gap: calc(4px + (var(--fit) - 11px) * 4 / 3); }
+#selection.row { flex-wrap: nowrap; }
+#selection > * { flex: none; white-space: nowrap; }
+#selection button, #selection select { min-height: calc(28px + (var(--fit) - 11px) * 4); padding: 4px calc(6px + (var(--fit) - 11px) * 10 / 3); }
+#selection select { max-width: 13em; }
 #selected { margin-right: 8px; font-variant-numeric: tabular-nums; }
 #thumbs img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; border-radius: 8px; }
 
@@ -628,7 +634,7 @@ dialog::backdrop { background: #0009; }
 </dialog>
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
-  <p>Kopfkino <span id="version">0.8.0.0</span><span id="comfyVersion"></span></p>
+  <p>Kopfkino <span id="version">0.8.0.1</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -2478,7 +2484,20 @@ function showSelection() {
   $("pairSelected").hidden = count !== 2;
   $("selection").hidden = !count;
   $("selected").textContent = `${count} ausgewählt`;
+  fitSelection();
 }
+// In a window too narrow even for the smallest size it wraps, at the normal size
+function fitSelection() {
+  const bar = $("selection");
+  bar.classList.add("row");
+  for (let size = 14; size >= 11; size -= .5) {
+    bar.style.setProperty("--fit", size + "px");
+    if (bar.scrollWidth <= bar.clientWidth) return;
+  }
+  bar.classList.remove("row");
+  bar.style.removeProperty("--fit");
+}
+window.addEventListener("resize", fitSelection);
 $("deleteSelected").onclick = () => removePictures(ticked().map(x => x.closest("div").dataset.name));
 $("unselect").onclick = () => { for (const x of ticked()) x.checked = false; showSelection(); };
 

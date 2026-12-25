@@ -71,11 +71,16 @@ def main():
         ini, bilder = home / "kopfkino.ini", base / "output"
         ini.write_text(f"\ufeff; Kommentar\nBilder={bilder}\nModelle={base / 'models'}\nSkySend=\nBranch=main\n", encoding="utf-8")
 
+        # Stands in for the SkySend program: keeps what it would upload
+        (home / "skysend.py").write_text("import shutil, sys, pathlib\nfor x in sys.argv[2:]:\n    if x == '--json': break\n    shutil.copy(x, pathlib.Path(__file__).with_name('gesendet.png'))\nprint('{\"url\": \"https://share.example.com/x\"}')\n", encoding="utf-8")
+        (home / "skysend.cmd").write_text(f'@"{COMFY / "python_embeded" / "python.exe"}" "%~dp0skysend.py" %*\n')
+        env = {**os.environ, "USERPROFILE": str(home), "PATH": f"{home};{os.environ['PATH']}", "KOPFKINO_SKYSEND": "https://share.example.com"}
+
         def start():
             nonlocal server
             log = open(home / "log.txt", "ab")
             server = subprocess.Popen([COMFY / "python_embeded" / "python.exe", "-s", "-B", COMFY / "ComfyUI" / "main.py", "--cpu", "--disable-auto-launch", "--offline", "--port", str(PORT),
-                                       "--base-directory", base, "--windows-standalone-build"], stdout=log, stderr=log, creationflags=subprocess.CREATE_NO_WINDOW)
+                                       "--base-directory", base, "--windows-standalone-build"], stdout=log, stderr=log, env=env, creationflags=subprocess.CREATE_NO_WINDOW)
             for _ in range(240):
                 assert server.poll() is None, (home / "log.txt").read_text(encoding="utf-8", errors="replace")[-3000:]
                 try:
@@ -139,6 +144,12 @@ def main():
         # Training pictures are readable
         folder = Path(good("/einfache-seite/training", {"name": "t", "pictures": [{"name": new, "text": "x"}]})["folder"])
         assert (folder / "001.png").read_bytes().startswith(b"\x89PNG") and b"EmptyImage" not in (folder / "001.png").read_bytes()
+
+        # Links get the readable picture, with or without its prompt
+        for keep in (True, False):
+            assert good("/einfache-seite/share", {"names": [new], "password": "geheim12", "expires": 3600, "downloads": 1, "keep": keep})["url"]
+            sent = (home / "gesendet.png").read_bytes()
+            assert sent == seen if keep else sent.startswith(b"\x89PNG") and b"EmptyImage" not in sent, keep
 
         # Everything, there and back
         assert vault(action="encrypt")[0] == 200

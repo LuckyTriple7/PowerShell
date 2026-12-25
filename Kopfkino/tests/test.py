@@ -342,6 +342,31 @@ def test_kopieren():
         assert k.page.is_hidden("#viewerInfo") and k.page.is_enabled("#copyShown")
 
 
+def test_leiste():
+    with kopfkino() as k:
+        k.create("Ein Baum")
+        k.create("Ein Haus")
+        k.gallery()
+        k.page.evaluate("() => { document.querySelector('#shareSelected').hidden = false; }")  # the longest it gets
+        for name in k.pictures:
+            k.page.hover(f'#thumbs > div[data-name="{name}"]')
+            k.page.check(f'#thumbs > div[data-name="{name}"] [type=checkbox]')
+
+        def bar(width):
+            k.page.set_viewport_size({"width": width, "height": 900})
+            k.page.wait_for_timeout(100)
+            return k.page.evaluate("""() => { const bar = document.querySelector("#selection"), all = [...bar.children].filter(x => x.offsetParent), middle = all.map(x => { const r = x.getBoundingClientRect(); return Math.round((r.top + r.bottom) / 2); });
+                return [Math.max(...middle) - Math.min(...middle) < 4, parseFloat(getComputedStyle(bar).fontSize), all.at(-1).getBoundingClientRect().right <= bar.getBoundingClientRect().right + 1, document.documentElement.scrollWidth <= innerWidth]; }""")
+        sizes = []
+        for width in (1900, 1517, 1300):
+            row, size, inside, fits = bar(width)
+            assert row and inside and fits, (width, size)
+            sizes.append(size)
+        assert sizes[0] == 14 and sizes == sorted(sizes, reverse=True) and sizes[-1] < 14, sizes
+        assert bar(390)[1:] == [14, True, True]
+        assert bar(1900)[:2] == [True, 14], "grows again"
+
+
 def test_bereich():
     with kopfkino() as k:
         k.create("Ein Mann im Park")

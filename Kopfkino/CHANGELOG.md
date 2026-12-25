@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.8.0.1] - 2026-12-25
+### Meine Bilder
+- Die Leiste mit den Knöpfen für angehakte Bilder bleibt in einer Reihe. Wird es eng, werden Knöpfe und Schrift kleiner.
+
 ## [0.8.0.0] - 2026-12-25
 ### Einstellungen
 - Neues **Zahnrad** oben rechts: Bilderordner, Modellordner, SkySend und Zweig lassen sich in der Seite ändern, mit Knopf zum Neustarten. Gespeichert wird weiter in `kopfkino.ini`.
