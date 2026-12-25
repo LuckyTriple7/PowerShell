@@ -212,6 +212,8 @@ dialog::backdrop { background: #0009; }
 #shown { max-height: calc(96vh - 160px); margin: 0 auto; }
 #reuseBox, #facts { grid-column: 2; }
 #reuseBox { grid-row: 3; display: grid; gap: 8px; }
+#enlarge { display: flex; gap: 8px; }
+#enlarge button { flex: 1; padding: 8px; }
 #facts { grid-row: 4; }
 #help { outline: none; } /* gets the focus itself, so it opens at the top */
 #help p { margin: 4px 0 0; color: var(--second); }
@@ -447,7 +449,7 @@ dialog::backdrop { background: #0009; }
   <nav><button type="button" id="newer">← Neueres</button><button type="button" id="older">Älteres →</button><button type="button" id="star" class="star" aria-pressed="false">Favorit</button><select id="moveShown" aria-label="Ordner dieses Bildes" autocomplete="off"></select><button type="button" id="send">Senden an …</button><button type="button" id="toJpg">Als JPG speichern</button><button type="button" id="share" hidden>Link erstellen</button><button type="button" id="delete">Löschen</button><button type="button" id="close">Schließen</button></nav>
   <p id="viewerInfo" role="alert" hidden></p>
   <a id="bigView" target="_blank"><img id="shown" alt=""></a>
-  <div id="reuseBox" hidden><button type="button" id="reuse" class="primary">Einstellungen übernehmen</button><button type="button" id="editWhole">Bild bearbeiten</button><button type="button" id="repaint">Bereich ändern</button></div>
+  <div id="reuseBox" hidden><button type="button" id="reuse" class="primary">Einstellungen übernehmen</button><button type="button" id="editWhole">Bild bearbeiten</button><button type="button" id="repaint">Bereich ändern</button><div id="enlarge"><button type="button" data-factor="2">2× größer machen</button><button type="button" data-factor="4">4× größer machen</button></div></div>
   <dl id="facts" class="facts"></dl>
 </dialog>
 <dialog id="painter" aria-labelledby="painterTitle">
@@ -488,7 +490,7 @@ dialog::backdrop { background: #0009; }
 </dialog>
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
-  <p>Kopfkino <span id="version">0.7.3.0</span></p>
+  <p>Kopfkino <span id="version">0.7.4.0</span></p>
   <h3>Tastenkürzel</h3>
   <dl id="keys">
     <dt>Alt+1</dt><dd>Nach oben zum Prompt</dd>
@@ -2225,8 +2227,8 @@ $("reuse").onclick = async () => {
   $("scene").focus();
   $("form").scrollIntoView({ behavior: "smooth" });
 };
-// Puts the original file into the form, so the same lock applies as for a file chosen by hand
-$("editWhole").onclick = async () => {
+// Puts the original file of the open picture into a file field and closes the large view; false if that failed
+async function handOver(field) {
   const name = pictures[current], files = new DataTransfer();
   try {
     const r = await fetch(pictureUrl(name));
@@ -2235,12 +2237,27 @@ $("editWhole").onclick = async () => {
   } catch {
     $("viewerInfo").textContent = "Das Bild konnte nicht geladen werden. Läuft das Programm noch?";
     $("viewerInfo").hidden = false;
+    return false;
+  }
+  if (name !== pictures[current] || !$("viewer").open) return false;
+  $("viewer").close();
+  $(field).files = files.files;
+  return true;
+}
+for (const button of $("enlarge").children) button.onclick = async () => {
+  if ($("bigGo").disabled) {
+    $("viewerInfo").textContent = "Gerade wird noch ein Bild vergrößert. Versuche es danach noch einmal.";
+    $("viewerInfo").hidden = false;
     return;
   }
-  if (name !== pictures[current] || !$("viewer").open) return;
-  $("viewer").close();
-  $("photo").files = files.files;
-  $("photo").onchange();
+  if (!await handOver("bigPhoto")) return;
+  $("factor").value = button.dataset.factor;
+  jumpTo("bigTitle");
+  $("bigForm").requestSubmit();
+};
+$("editWhole").onclick = async () => {
+  if (!await handOver("photo")) return;
+  $("photo").onchange(); // the same lock applies as for a file chosen by hand
   $("scene").focus({ preventScroll: true });
   $("scene").select(); // the old text usually describes another picture
   $("form").scrollIntoView({ behavior: "smooth" });

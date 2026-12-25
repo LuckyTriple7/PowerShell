@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.7.4.0] - 2026-12-25
+### Direkt vergrößern
+- „Meine Bilder“: Im geöffneten Bild starten **2× größer machen** und **4× größer machen** das Vergrößern sofort.
+
 ## [0.7.3.0] - 2026-12-25
 ### JPG und PNG umwandeln
 - Neuer Bereich „JPG und PNG umwandeln“ für beliebige Bilder, auch mehrere auf einmal.
