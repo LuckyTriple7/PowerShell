@@ -196,7 +196,10 @@ dialog::backdrop { background: #0009; }
 #trainRows textarea { min-height: 120px; }
 #trainInfo { min-height: 20px; overflow-wrap: anywhere; }
 #notifyInfo:empty { display: none; }
-#paintActions, #trainActions { display: flex; gap: 8px; margin-top: 16px; }
+#sharer { width: min(520px, 96vw); }
+#sharer p { overflow-wrap: anywhere; }
+#shareActions { flex-wrap: wrap; }
+#paintActions, #trainActions, #shareActions { display: flex; gap: 8px; margin-top: 16px; }
 #viewer { width: min(1400px, 96vw); max-width: none; max-height: 96vh; }
 #viewer[open] { display: grid; grid-template-columns: minmax(0, 1fr) 360px; grid-template-rows: auto auto auto 1fr; gap: 16px 24px; }
 #viewer nav { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; }
@@ -392,7 +395,7 @@ dialog::backdrop { background: #0009; }
   <p id="galleryInfo" role="status"></p>
   <p id="deleteInfo" role="alert" hidden></p>
   <div id="thumbs"></div>
-  <div id="selection" hidden><span id="selected" role="status"></span><button type="button" id="deleteSelected" class="primary">Löschen</button><button type="button" id="sendSelected">Senden an …</button><button type="button" id="trainSelected">Als Trainingsbilder speichern</button><button type="button" id="unselect">Auswahl aufheben</button></div>
+  <div id="selection" hidden><span id="selected" role="status"></span><button type="button" id="deleteSelected" class="primary">Löschen</button><button type="button" id="sendSelected">Senden an …</button><button type="button" id="shareSelected" hidden>Link erstellen</button><button type="button" id="trainSelected">Als Trainingsbilder speichern</button><button type="button" id="unselect">Auswahl aufheben</button></div>
 </details>
 </section>
 <dialog id="tagEditor" aria-labelledby="tagLora">
@@ -423,7 +426,7 @@ dialog::backdrop { background: #0009; }
   <button type="button" id="tagClose">Fertig</button>
 </dialog>
 <dialog id="viewer" aria-label="Bild mit Angaben">
-  <nav><button type="button" id="newer">← Neueres</button><button type="button" id="older">Älteres →</button><button type="button" id="star" class="star" aria-pressed="false">Favorit</button><button type="button" id="send">Senden an …</button><button type="button" id="delete">Löschen</button><button type="button" id="close">Schließen</button></nav>
+  <nav><button type="button" id="newer">← Neueres</button><button type="button" id="older">Älteres →</button><button type="button" id="star" class="star" aria-pressed="false">Favorit</button><button type="button" id="send">Senden an …</button><button type="button" id="share" hidden>Link erstellen</button><button type="button" id="delete">Löschen</button><button type="button" id="close">Schließen</button></nav>
   <p id="viewerInfo" role="alert" hidden></p>
   <a id="bigView" target="_blank"><img id="shown" alt=""></a>
   <div id="reuseBox" hidden><button type="button" id="reuse" class="primary">Einstellungen übernehmen</button><button type="button" id="editWhole">Bild bearbeiten</button><button type="button" id="repaint">Bereich ändern</button></div>
@@ -443,9 +446,31 @@ dialog::backdrop { background: #0009; }
     <div id="paintActions"><button class="primary">Bereich ändern</button><button type="button" id="paintClose">Schließen</button></div>
   </form>
 </dialog>
+<dialog id="sharer" aria-labelledby="shareTitle">
+  <h2 id="shareTitle">Mit SkySend teilen</h2>
+  <p id="shareWhat"></p>
+  <form id="shareForm">
+    <fieldset id="shareFields">
+      <label for="sharePassword">Passwort (mindestens 8 Zeichen)</label>
+      <input id="sharePassword" required minlength="8" maxlength="200" autocomplete="off" spellcheck="false">
+      <label for="shareExpires">Link gilt</label>
+      <select id="shareExpires" required></select>
+      <label for="shareDownloads">Wie oft herunterladen?</label>
+      <select id="shareDownloads" required></select>
+      <label class="check"><input type="checkbox" id="shareKeep">Prompt, Modell und LoRAs in den Bildern lassen</label>
+    </fieldset>
+    <div id="shareResult" hidden>
+      <label for="shareUrl">Link</label>
+      <input id="shareUrl" readonly>
+      <p>Verschicke den ganzen Link und das Passwort auf getrennten Wegen. Kopiere beides, bevor du das Fenster schließt.</p>
+    </div>
+    <p id="shareInfo" role="status"></p>
+    <div id="shareActions"><button class="primary" id="shareGo">Link erstellen</button><button type="button" id="copyUrl" class="primary" hidden>Link kopieren</button><button type="button" id="copyPassword" hidden>Passwort kopieren</button><button type="button" id="shareClose">Schließen</button></div>
+  </form>
+</dialog>
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
-  <p>Kopfkino <span id="version">0.6.13.2</span></p>
+  <p>Kopfkino <span id="version">0.7.0.0</span></p>
   <h3>Tastenkürzel</h3>
   <dl id="keys">
     <dt>Alt+1</dt><dd>Nach oben zum Prompt</dd>
@@ -1831,6 +1856,82 @@ async function sendPictures(names) {
   }
 }
 $("send").onclick = () => sendPictures([pictures[current]]);
+// Links over the own SkySend server from kopfkino.ini; without one the buttons stay hidden
+let shareServer = "", shared = [], uploading = null;
+api("/einfache-seite/share").then(x => { shareServer = x.server; $("share").hidden = $("shareSelected").hidden = !shareServer; }).catch(() => {});
+const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+const duration = s => s % 86400 === 0 ? plural(s / 86400, "Tag", "Tage") : s % 3600 === 0 ? plural(s / 3600, "Stunde", "Stunden") : plural(Math.round(s / 60), "Minute", "Minuten");
+const newPassword = () => [...crypto.getRandomValues(new Uint8Array(16))].map((x, i) => (i && i % 4 === 0 ? "-" : "") + "abcdefghijkmnpqrstuvwxyz23456789"[x & 31]).join("");
+async function openShare(names) {
+  shared = names;
+  $("viewer").close(); // its keys would also react to typing here
+  $("shareWhat").textContent = `${plural(names.length, "Bild wird", "Bilder werden")} verschlüsselt auf ${new URL(shareServer).host} geladen.` + (names.length > 1 ? " Der Empfänger bekommt eine ZIP-Datei." : "");
+  $("sharePassword").value = newPassword();
+  $("shareKeep").checked = $("shareFields").disabled = false;
+  $("shareGo").hidden = false;
+  $("shareResult").hidden = $("copyUrl").hidden = $("copyPassword").hidden = $("shareGo").disabled = true;
+  $("shareExpires").replaceChildren();
+  $("shareDownloads").replaceChildren();
+  $("shareInfo").textContent = names.length > 100 ? "Es gehen höchstens 100 Bilder auf einmal." : "Server wird gefragt …";
+  $("sharer").showModal();
+  if (names.length > 100) return;
+  const x = await api("/einfache-seite/share?options").catch(() => null);
+  if (shared !== names) return;
+  if (!x?.installed) {
+    $("shareInfo").textContent = x ? "Auf diesem Rechner fehlt das Programm SkySend. Wie du es installierst, steht in der Anleitung unter „Hilfe“." : "Der SkySend-Server antwortet nicht. Stimmt die Adresse in kopfkino.ini?";
+    return;
+  }
+  $("shareExpires").append(...x.expires.map(s => new Option(duration(s), s, s === x.expire, s === x.expire)));
+  $("shareDownloads").append(...x.downloads.map(k => new Option(plural(k, "Mal", "Mal"), k, k === x.download, k === x.download)));
+  $("shareInfo").textContent = "";
+  $("shareGo").disabled = false;
+}
+$("share").onclick = () => openShare([pictures[current]]);
+$("shareSelected").onclick = () => openShare(ticked().map(x => x.closest("div").dataset.name));
+$("shareForm").onsubmit = async e => {
+  e.preventDefault();
+  if (uploading || $("shareGo").disabled || $("shareGo").hidden) return;
+  const job = uploading = new AbortController(), info = $("shareInfo");
+  $("shareGo").disabled = $("shareFields").disabled = true;
+  info.textContent = "Wird verschlüsselt und hochgeladen. Öffnet sich dein Browser, melde dich dort an. Danach geht es hier von selbst weiter.";
+  let status = 0, x = {};
+  try {
+    const r = await fetch("/einfache-seite/share", { method: "POST", signal: job.signal, body: JSON.stringify({ names: shared, password: $("sharePassword").value,
+      expires: Number($("shareExpires").value), downloads: Number($("shareDownloads").value), keep: $("shareKeep").checked }) });
+    status = r.status;
+    x = await r.json();
+  } catch { /* closed, or the program is gone */ }
+  if (job.signal.aborted) return;
+  uploading = null;
+  if (x.url) {
+    $("shareUrl").value = x.url;
+    $("shareResult").hidden = $("copyUrl").hidden = $("copyPassword").hidden = false;
+    $("shareGo").hidden = true;
+    info.textContent = "Fertig.";
+    $("copyUrl").focus();
+    return;
+  }
+  $("shareGo").disabled = $("shareFields").disabled = false;
+  info.textContent = "Kein Link erstellt. " + (status === 404 ? "Mindestens ein Bild ist nicht mehr im Ordner."
+    : status === 410 ? "Das Programm SkySend fehlt auf diesem Rechner."
+    : x.error === "timeout" ? "Es hat zu lange gedauert. Hast du dich im Browser angemeldet?"
+    : x.error ? "SkySend meldet: " + x.error
+    : status ? "Versuche es noch einmal." : "Läuft das Programm noch?");
+};
+// Closing also ends a waiting login or a running upload
+$("sharer").onclose = () => {
+  shared = [];
+  if (!uploading) return;
+  uploading.abort();
+  uploading = null;
+  fetch("/einfache-seite/share", { method: "DELETE" }).catch(() => {});
+};
+$("shareClose").onclick = () => $("sharer").close();
+for (const [button, field, what] of [["copyUrl", "shareUrl", "Link"], ["copyPassword", "sharePassword", "Passwort"]])
+  $(button).onclick = async () => {
+    try { await navigator.clipboard.writeText($(field).value); $("shareInfo").textContent = `${what} kopiert.`; }
+    catch { $("shareInfo").textContent = "Kopieren ging nicht. Markiere den Text und drücke Strg+C."; }
+  };
 $("sendSelected").onclick = () => sendPictures(ticked().map(x => x.closest("div").dataset.name));
 
 // Into the recycle bin, so a mistake can be undone there

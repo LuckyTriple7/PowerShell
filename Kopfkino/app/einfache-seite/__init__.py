@@ -2,10 +2,12 @@
 import asyncio
 import ctypes
 import hashlib
+import json
 import os
 import re
 import shutil
 import subprocess
+import tempfile
 from ctypes import wintypes
 
 import folder_paths
@@ -121,6 +123,14 @@ async def delete_picture(request):
     return web.json_response({}, status=200 if found else 404)
 
 
+def clean_copy(source, target):
+    """Saves the picture again without the stored prompt."""
+    with Image.open(source) as image:
+        copy = image.convert("RGB")
+    copy.info = {}
+    copy.save(target)
+
+
 def save_training(name, pictures):
     """Copies pictures as 001.png, 002.png, ... with a text file each into Training/<name> of the output folder and returns that folder."""
     source = os.path.abspath(folder_paths.get_output_directory())
@@ -133,10 +143,7 @@ def save_training(name, pictures):
     try:
         for number, picture in enumerate(pictures, 1):
             path = os.path.join(target, f"{number:03}")
-            with Image.open(os.path.join(source, picture["name"])) as image:
-                copy = image.convert("RGB")
-            copy.info = {}  # without the stored prompt
-            copy.save(path + ".png")
+            clean_copy(os.path.join(source, picture["name"]), path + ".png")
             with open(path + ".txt", "w", encoding="utf-8") as file:
                 file.write(" ".join(picture["text"].split()))
     except BaseException:
@@ -193,6 +200,96 @@ async def find_source(request):
         return web.json_response({"url": url, "title": str(found["model"]["name"]), "sha256": digest})
     except (ClientError, OSError, ValueError, KeyError, TypeError):  # a timeout is an OSError too
         return web.json_response({"sha256": digest}, status=502)
+
+
+# Sharing over a SkySend server is optional: without an address in kopfkino.ini the page does not offer it
+SKYSEND = os.environ.get("KOPFKINO_SKYSEND", "")
+sharing = None  # the running upload
+
+
+def skysend():
+    """The SkySend program, which encrypts and uploads, or None. Its installer uses this folder."""
+    path = os.path.expanduser(r"~\.skysend\bin\skysend.exe")
+    return path if os.path.isfile(path) else shutil.which("skysend")
+
+
+def stop_sharing():
+    if sharing and sharing.poll() is None:
+        sharing.kill()
+
+
+def share(names, password, expires, downloads, keep):
+    """Uploads pictures and returns what SkySend prints: its result, or its error. Without a valid login it opens the browser and waits."""
+    global sharing
+    source = os.path.abspath(folder_paths.get_output_directory())
+    known = set(os.listdir(source))
+    # Only names the folder really contains, so no path can lead elsewhere
+    if not all(name in known and name.lower().endswith((".png", ".jpg", ".jpeg", ".webp")) for name in names):
+        raise LookupError
+    with tempfile.TemporaryDirectory(prefix="kopfkino-") as folder:
+        files = [os.path.join(source, name) for name in names]
+        if not keep:
+            for number, path in enumerate(files):
+                os.mkdir(os.path.join(folder, str(number)))  # a.png and a.jpg would both become a.png
+                files[number] = os.path.join(folder, str(number), os.path.splitext(os.path.basename(path))[0] + ".png")
+                clean_copy(path, files[number])
+        stop_sharing()  # one that still waits for a login nobody finished
+        # shortcut: other programs of this Windows user can read the password while the upload runs, until SkySend takes it another way
+        job = sharing = subprocess.Popen([skysend(), "upload", *files, "--json", "--server", SKYSEND, f"--password={password}", "--expires", f"{expires}s", "--downloads", str(downloads)],
+                                         stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE, encoding="utf-8", errors="replace",
+                                         creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        try:
+            out, err = job.communicate(timeout=1800)
+        except subprocess.TimeoutExpired:
+            job.kill()
+            job.communicate()
+            return {"error": "timeout"}
+    for line in reversed((err if job.returncode else out).splitlines()):
+        try:
+            found = json.loads(line)
+        except ValueError:
+            continue  # the login writes plain text
+        if isinstance(found, dict):
+            return {"url": found["url"]} if "url" in found else {"error": str(found.get("error", ""))}
+    return {"error": ""}
+
+
+@PromptServer.instance.routes.get("/einfache-seite/share")
+async def get_share(request):
+    if "options" not in request.query:
+        return web.json_response({"server": SKYSEND})
+    try:
+        async with ClientSession(timeout=ClientTimeout(total=15)) as session, session.get(f"{SKYSEND}/api/config") as answer:
+            answer.raise_for_status()
+            found = await answer.json()
+        return web.json_response({"installed": bool(skysend()), "expires": [int(x) for x in found["fileExpireOptions"]], "expire": int(found["fileDefaultExpire"]),
+                                  "downloads": [int(x) for x in found["fileDownloadOptions"]], "download": int(found["fileDefaultDownload"])})
+    except (ClientError, OSError, ValueError, KeyError, TypeError):
+        return web.json_response({}, status=502)
+
+
+@PromptServer.instance.routes.post("/einfache-seite/share")
+async def post_share(request):
+    data = await request.json()
+    names, password, expires, downloads = (data.get(x) for x in ("names", "password", "expires", "downloads"))
+    if not (SKYSEND and isinstance(names, list) and 0 < len(names) <= 100 and isinstance(password, str) and 8 <= len(password) <= 200 and password.isprintable()
+            and type(expires) is int and type(downloads) is int):
+        return web.json_response({}, status=400)
+    if not skysend():
+        return web.json_response({}, status=410)
+    try:
+        found = await asyncio.to_thread(share, names, password, expires, downloads, data.get("keep") is True)
+    except LookupError:
+        return web.json_response({}, status=404)
+    except OSError:
+        return web.json_response({}, status=500)
+    return web.json_response(found, status=502 if "error" in found else 200)
+
+
+@PromptServer.instance.routes.delete("/einfache-seite/share")
+async def delete_share(request):
+    stop_sharing()
+    return web.json_response({})
 
 
 psutil.cpu_percent()  # the first call only starts the measurement

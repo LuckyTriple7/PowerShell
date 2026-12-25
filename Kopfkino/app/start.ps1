@@ -32,11 +32,14 @@ try {
   . "$PSScriptRoot\einstellungen.ps1"
   $ini = "$PSScriptRoot\kopfkino.ini"; $ownModels = "$PSScriptRoot\ComfyUI\models"
   $pictures = Get-Setting $ini 'Bilder'; $models = Get-Setting $ini 'Modelle'
-  if (-not $pictures -or -not $models) {
-    if (-not $pictures) { $pictures = "$PSScriptRoot\Bilder" }
-    if (-not $models) { $models = $ownModels }
-    Set-Setting $ini @{ Bilder = $pictures; Modelle = $models }
-  }
+  $missing = @{}
+  if (-not $pictures) { $missing.Bilder = $pictures = "$PSScriptRoot\Bilder" }
+  if (-not $models) { $missing.Modelle = $models = $ownModels }
+  if ($missing.Count -or -not (Select-String -LiteralPath $ini -Pattern '^\s*SkySend\s*=' -Quiet)) { Set-Setting $ini $missing }
+  # Optional, so a wrong address must not keep Kopfkino from starting
+  $share = "$(Get-Entry $ini 'SkySend')".TrimEnd('/')
+  if ($share -and $share -notmatch '^https://[^\s"/?#]+(/[^\s"?#]*)?$') { Write-Host "kopfkino.ini: SkySend braucht eine Adresse mit https:// (nicht $share). Teilen ist aus." -ForegroundColor Yellow; $share = '' }
+  $env:KOPFKINO_SKYSEND = $share
   [void](New-Item -ItemType Directory -Force $pictures -ErrorAction Stop)
   $extra = ''
   if ($models -ne $ownModels) {

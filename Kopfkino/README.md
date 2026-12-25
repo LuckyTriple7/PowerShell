@@ -1,6 +1,6 @@
 # Kopfkino
 
-Aktuelle Version: **0.6.13.2**. Änderungen stehen in [`CHANGELOG.md`](CHANGELOG.md).
+Aktuelle Version: **0.7.0.0**. Änderungen stehen in [`CHANGELOG.md`](CHANGELOG.md).
 
 Bilder mit KI auf dem eigenen Windows-Rechner erstellen, ohne Konto und ohne Cloud. Kopfkino ist eine einfache deutsche Oberfläche für [ComfyUI](https://github.com/Comfy-Org/ComfyUI). Der Installer richtet alles ein: ComfyUI, die Bildmodelle, die Seite und ein Desktop-Symbol.
 
@@ -47,15 +47,19 @@ Bilder=C:\Kopfkino\Bilder
 
 ; Hier liegen die Modelle.
 Modelle=C:\Kopfkino\ComfyUI\models
+
+; Optional: Adresse eines eigenen SkySend-Servers. Leer heißt aus.
+SkySend=
 ```
 
 | Eintrag | Bedeutung | Voreinstellung |
 |---|---|---|
 | `Bilder` | Ordner für die fertigen Bilder, wird bei Bedarf angelegt | `Bilder` im Installationsordner |
 | `Modelle` | Modellordner mit den Unterordnern `checkpoints`, `diffusion_models`, `loras`, `text_encoders`, `upscale_models`, `vae` und `vae_approx` | `ComfyUI\models` im Installationsordner |
+| `SkySend` | optional, siehe [Bilder per Link teilen](#bilder-per-link-teilen-optional) | leer, also aus |
 
 - Änderungen gelten ab dem nächsten Start: das dunkle Textfenster schließen und Kopfkino neu starten.
-- Nötig sind vollständige Pfade. Leerzeichen und Umlaute sind erlaubt, Anführungszeichen nicht nötig, Angaben wie `%USERPROFILE%\Pictures\Kopfkino` gehen auch.
+- Bei den Ordnern sind vollständige Pfade nötig. Leerzeichen und Umlaute sind erlaubt, Anführungszeichen nicht nötig, Angaben wie `%USERPROFILE%\Pictures\Kopfkino` gehen auch.
 - Vorhandene Dateien werden nicht verschoben. „Meine Bilder“ zeigt nur den eingestellten Ordner, ältere Bilder also bei Bedarf selbst dorthin kopieren.
 - `ComfyUI\models` wird immer mitbenutzt, Modelle dürfen auf beide Ordner verteilt sein.
 - Fehlt die Datei, legt Kopfkino sie beim nächsten Start neu an. Nach dem Verschieben des Installationsordners die Pfade anpassen.
@@ -104,6 +108,19 @@ Das Fragezeichen oben rechts öffnet die Hilfe mit Version, Tastenkürzeln und T
 Unter dem Bild stehen Auslastung und Temperatur. Der CPU-Wert kommt von dem Sensor, den Windows ohne Administratorrechte liefert. Er sitzt in der Nähe der CPU, im Kern ist es wärmer. Fehlt der Sensor, fehlt die Angabe.
 
 Die fertigen Bilder liegen im Installationsordner unter `Bilder` oder im Ordner aus `kopfkino.ini`. In jeder PNG-Datei stehen Prompt, Modell und LoRAs. Das ist beim Weitergeben zu bedenken.
+
+### Bilder per Link teilen (optional)
+
+Wer einen eigenen [SkySend](https://github.com/Skyfay/SkySend)-Server hat, kann Bilder aus **Meine Bilder** verschlüsselt per Link teilen. Ohne Eintrag in `kopfkino.ini` ist die Funktion aus und nicht zu sehen.
+
+1. Das Programm SkySend installieren, in PowerShell: `irm https://skysend.app/install.ps1 | iex`
+2. In `kopfkino.ini` die Adresse eintragen, zum Beispiel `SkySend=https://share.example.com`, und Kopfkino neu starten.
+3. In **Meine Bilder** ein Bild öffnen oder mehrere ankreuzen und auf **Link erstellen** klicken.
+
+- Verlangt der Server eine Anmeldung, öffnet sich dafür der Browser. SkySend merkt sie sich, bis sie abläuft.
+- Kopfkino schlägt ein Passwort vor. Link und Passwort am besten auf getrennten Wegen verschicken.
+- Prompt, Modell und LoRAs werden vorher aus den Kopien entfernt, außer der Haken dafür ist gesetzt.
+- Während des Hochladens können andere Programme desselben Windows-Benutzers das Passwort lesen, weil SkySend es als Startparameter bekommt.
 
 ### Fotos echter Personen
 

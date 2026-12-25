@@ -1,9 +1,14 @@
 ﻿# Reads and writes kopfkino.ini; used by start.ps1 and the installer.
-function Get-Setting([string]$ini, [string]$name) {
+function Get-Entry([string]$ini, [string]$name) {
   if (-not (Test-Path -LiteralPath $ini)) { return }
   $line = Get-Content -LiteralPath $ini -Encoding UTF8 | Where-Object { $_ -match "^\s*$name\s*=\s*\S" } | Select-Object -Last 1
-  if (-not $line) { return }
-  $path = [Environment]::ExpandEnvironmentVariables(($line -split '=', 2)[1].Trim().Trim('"')).TrimEnd('\')
+  if ($line) { ($line -split '=', 2)[1].Trim().Trim('"') }
+}
+
+function Get-Setting([string]$ini, [string]$name) {
+  $entry = Get-Entry $ini $name
+  if (-not $entry) { return }
+  $path = [Environment]::ExpandEnvironmentVariables($entry).TrimEnd('\')
   if ($path -notmatch '^([A-Za-z]:\\.|\\\\[^\\]+\\[^\\]+)') { throw "kopfkino.ini: $name braucht einen vollständigen Ordner, zum Beispiel D:\Kopfkino\$name (nicht $path)" }
   $path
 }
@@ -25,6 +30,9 @@ function Set-Setting([string]$ini, [hashtable]$values) {
     $entry = "$name=$($values[$name].TrimEnd('\'))"
     $at = @(0..($lines.Count - 1) | Where-Object { $lines[$_] -match "^\s*$name\s*=" })
     if ($at.Count) { $lines[$at[-1]] = $entry } else { $lines += $entry }
+  }
+  if (-not ($lines -match '^\s*SkySend\s*=')) {
+    $lines += '', '; Optional: Adresse eines eigenen SkySend-Servers, um Bilder verschlüsselt per Link zu teilen,', '; zum Beispiel https://share.example.com. Leer heißt aus.', 'SkySend='
   }
   [IO.File]::WriteAllLines($ini, [string[]]$lines, (New-Object Text.UTF8Encoding $true)) # with BOM, so every editor shows the umlauts
 }

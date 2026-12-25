@@ -2,6 +2,12 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.7.0.0] - 2026-12-25
+### Bilder per Link teilen (optional)
+- Mit einem eigenen SkySend-Server erstellt **Link erstellen** in „Meine Bilder“ einen verschlüsselten Link mit Passwort, Ablaufzeit und Zahl der Downloads.
+- Prompt, Modell und LoRAs werden vorher aus den Kopien entfernt, auf Wunsch bleiben sie drin.
+- Neuer Eintrag `SkySend` in `kopfkino.ini`. Leer heißt aus, dann sind die Knöpfe nicht zu sehen.
+
 ## [0.6.13.2] - 2026-12-25
 ### Beschriftung
 - „optional“ steht jetzt auch beim negativen Prompt.
