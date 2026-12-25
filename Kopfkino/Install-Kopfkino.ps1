@@ -24,7 +24,7 @@
 param([string]$Target, [string]$Modelle, [string]$Bilder, [switch]$ZImage, [switch]$Chroma, [switch]$SDXL, [switch]$Yes, [switch]$NoShortcut)
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue' # the progress bar of Expand-Archive slows it down
-$version = '0.7.16.0'
+$version = '0.7.17.0'
 . "$PSScriptRoot\app\einstellungen.ps1"
 
 # Fixed revisions with checksums, so everyone gets the tested files
@@ -40,6 +40,7 @@ $models = @(
   @{ Set = 'Krea'; Path = 'vae\qwen_image_vae.safetensors'; Size = 253806246; Url = "$krea/vae/qwen_image_vae.safetensors"; Hash = 'a70580f0213e67967ee9c95f05bb400e8fb08307e017a924bf3441223e023d1f' }
   @{ Set = 'Krea'; Path = 'loras\krea2_identity_edit_v2_r128.safetensors'; Size = 914188768; Url = "$hf/conradlocke/krea2-identity-edit/resolve/f33b26291c640e8ec50b0da420bfee3c9a660daa/krea2_identity_edit_v2_r128.safetensors"; Hash = '2082515f1eb66532f5efb5343eb15048a29e3abe9f356e35e784cc60d00b45f7' }
   @{ Set = 'Krea'; Path = 'upscale_models\RealESRGAN_x4plus.safetensors'; Size = 66857836; Url = "$hf/Comfy-Org/Real-ESRGAN_repackaged/resolve/5fd49b7b278836f48af63ecd314d0f98ab336105/RealESRGAN_x4plus.safetensors"; Hash = '37f9a931c215f040aa6d50f711f2cb115f713c46df1d0d6469a8bd7bfe9a60bb' }
+  @{ Set = 'Krea'; Path = 'background_removal\birefnet.safetensors'; Size = 444473596; Url = "$hf/Comfy-Org/BiRefNet/resolve/884af709e9b795d89dafbf97f29c8d6a2386f5c6/background_removal/birefnet.safetensors"; Hash = '9ab37426bf4de0567af6b5d21b16151357149139362e6e8992021b8ce356a154' }
   @{ Set = 'ZImage'; Path = 'diffusion_models\z_image_turbo_nvfp4.safetensors'; Size = 4509509600; Url = "$zimg/diffusion_models/z_image_turbo_nvfp4.safetensors"; Hash = 'a553c889dbcb910de4c98293237573219a37007c1074a3f04576646a088bd5c8' }
   @{ Set = 'ZImage'; Path = 'text_encoders\qwen_3_4b_fp8_mixed.safetensors'; Size = 5631994051; Url = "$zimg/text_encoders/qwen_3_4b_fp8_mixed.safetensors"; Hash = '72450b19758172c5a7273cf7de729d1c17e7f434a104a00167624cba94f68f15' }
   @{ Set = 'ZImage', 'Chroma'; Path = 'vae\z_image_ae.safetensors'; Size = 335304388; Url = "$zimg/vae/ae.safetensors"; Hash = 'afc8e28272cd15db3919bacdb6918ce9c1ed22e96cb12c4d5ed0fba823529e38' }

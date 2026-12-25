@@ -469,7 +469,7 @@ dialog::backdrop { background: #0009; }
   <nav><button type="button" id="newer">← Neueres</button><button type="button" id="older">Älteres →</button><button type="button" id="star" class="star" aria-pressed="false">Favorit</button><select id="moveShown" aria-label="Ordner dieses Bildes" autocomplete="off"></select><button type="button" id="send">Senden an …</button><button type="button" id="toJpg">Als JPG speichern</button><button type="button" id="share" hidden>Link erstellen</button><button type="button" id="delete">Löschen</button><button type="button" id="close">Schließen</button></nav>
   <p id="viewerInfo" role="alert" hidden></p>
   <a id="bigView" target="_blank"><img id="shown" alt=""></a>
-  <div id="reuseBox" hidden><button type="button" id="reuse" class="primary">Einstellungen ins Formular übernehmen</button><button type="button" id="editWhole">Bild bearbeiten</button><button type="button" id="repaint">Bereich ändern</button><div id="enlarge"><button type="button" data-factor="2">2× größer machen</button><button type="button" data-factor="4">4× größer machen</button></div></div>
+  <div id="reuseBox" hidden><button type="button" id="reuse" class="primary">Einstellungen ins Formular übernehmen</button><button type="button" id="editWhole">Bild bearbeiten</button><button type="button" id="cutOut" title="Nur die Person behalten, der Hintergrund wird hellgrau">Person freistellen</button><button type="button" id="repaint">Bereich ändern</button><div id="enlarge"><button type="button" data-factor="2">2× größer machen</button><button type="button" data-factor="4">4× größer machen</button></div></div>
   <dl id="facts" class="facts"></dl>
 </dialog>
 <dialog id="zoom" aria-label="Bild in groß">
@@ -514,7 +514,7 @@ dialog::backdrop { background: #0009; }
 </dialog>
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
-  <p>Kopfkino <span id="version">0.7.16.0</span><span id="comfyVersion"></span></p>
+  <p>Kopfkino <span id="version">0.7.17.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -642,13 +642,16 @@ const INVENTED = "Vorlage nur aus Text entstanden";
 const EDIT = new Set([...TEXT_ONLY, "LoadImage", "VAEEncode", "ReferenceLatent", "Krea2EditModelPatch", "Krea2EditGroundedEncode"]);
 // Changing a part names the original in "Meine Bilder", which is checked itself
 const PART = new Set([...TEXT_ONLY, "LoadImage", "LoadImageMask", "VAEEncode", "SetLatentNoiseMask", "DifferentialDiffusion", "ImageCompositeMasked"]);
+// Cutting out keeps the pixels of the person; its graph says itself whether the original was checked
+const CUT = new Set(["LoadImage", "LoadBackgroundRemovalModel", "RemoveBackground", "EmptyImage", "ImageCompositeMasked", "SaveImage"]);
 async function madeFromText(file, depth = 0) {
   const g = await storedGraph(file) ?? {}, nodes = Object.values(g), only = set => nodes.every(x => set.has(x?.class_type));
-  if (!nodes.some(x => x?.class_type === "KSampler")) return false;
+  const has = type => nodes.some(x => x?.class_type === type), photos = nodes.filter(x => x?.class_type === "LoadImage"), checked = photos.length === 1 && photos[0]._meta?.title === INVENTED;
+  if (checked && only(CUT) && has("RemoveBackground")) return true;
+  if (!has("KSampler")) return false;
   if (only(TEXT_ONLY)) return true;
-  const photos = nodes.filter(x => x?.class_type === "LoadImage");
   if (photos.length !== 1) return false;
-  if (only(EDIT) && photos[0]._meta?.title === INVENTED) return true;
+  if (only(EDIT) && checked) return true;
   const source = only(PART) && sourceOf(g);
   return !!source && depth < 50 && inventedPicture(source, depth + 1).catch(() => false);
 }
@@ -840,7 +843,7 @@ function connect() {
 }
 
 const PHASES = { checkpoint: "Modell wird geladen", unet: "Modell wird geladen", clip: "Modell wird geladen", vae: "Modell wird geladen", prompt: "Prompt wird ausgewertet",
-  write: "Text wird geschrieben", negative: "Prompt wird ausgewertet", sample: "Modell wird auf die Grafikkarte geladen", decode: "Bild wird fertiggestellt", whole: "Bild wird fertiggestellt", save: "Bild wird gespeichert" };
+  finder: "Modell wird geladen", mask: "Person wird gesucht", write: "Text wird geschrieben", negative: "Prompt wird ausgewertet", sample: "Modell wird auf die Grafikkarte geladen", decode: "Bild wird fertiggestellt", whole: "Bild wird fertiggestellt", save: "Bild wird gespeichert" };
 function showProgress(job) {
   $("progress").hidden = !job.id || socket?.readyState !== WebSocket.OPEN;
   const p = progress[job.id], bar = $("bar"), silent = Math.floor((Date.now() - p?.at) / 60000);
@@ -1837,7 +1840,7 @@ const sourceOf = g => Object.values(g).find(x => x?.class_type === "LoadImage")?
 // Label and value of everything the graph tells about a picture
 const factList = rows => rows.flatMap(row => row.map((x, k) => Object.assign(document.createElement(k ? "dd" : "dt"), { textContent: x })));
 function facts(g, x) {
-  if (!x) return [["Angaben", Object.values(g ?? {}).some(y => y.class_type === "ImageUpscaleWithModel") ? "Vergrößertes Bild, der Prompt steht nur im Original." : "In dieser Datei stehen keine Angaben."]];
+  if (!x) return [["Angaben", Object.values(g ?? {}).some(y => y.class_type === "ImageUpscaleWithModel") ? "Vergrößertes Bild, der Prompt steht nur im Original." : Object.values(g ?? {}).some(y => y.class_type === "RemoveBackground") ? `Freigestellt aus ${sourceOf(g)}, der Prompt steht nur im Original.` : "In dieser Datei stehen keine Angaben."]];
   return [
     ["Prompt", x.prompt], ["Nicht zu sehen", x.negative], ["Modell", modelNames.all[x.model] ? `${shownModel(x.model)} (Datei ${plainName(x.model)})` : plainName(x.model)],
     ["LoRAs", x.loras.map(l => `${shownName(l.name)} (Stärke ${l.strength}${loraNames.all[l.name] ? `, Datei ${plainName(l.name)}` : ""})`).join("\n") || "keine"],
@@ -1934,6 +1937,7 @@ async function showPicture(i) {
   shownSettings = settings;
   $("reuseBox").hidden = !read;
   $("reuse").hidden = $("repaint").hidden = !settings;
+  $("cutOut").hidden = !cutModel;
   const { naturalWidth: width, naturalHeight: height } = $("shown");
   // Counted like the choice "Bildgröße", so a normal picture has 1.0
   const mp = (width * height / 2 ** 20).toLocaleString("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
@@ -2341,6 +2345,36 @@ $("paintForm").onsubmit = async e => {
       const whole = graph(prompt, null, false, x.balance ? "rebalance" : "normal", 1, balance, loras, x.model,
         { negative: texts?.[1] ?? x.negative ?? "", cfg: x.sample.cfg, steps: x.sample.steps, sampler: x.sample.sampler_name, scheduler: x.sample.scheduler, size, seed });
       return { url: await run(partGraph(name, maskName, denoise, whole), job), seed, note: "Bereich geändert", english: texts ? prompt : "" };
+    },
+  });
+};
+// Without its model, which older installations do not have, there is no button
+let cutModel = "";
+api("/object_info/LoadBackgroundRemovalModel").then(x => {
+  const [type, extra] = x.LoadBackgroundRemovalModel.input.required.bg_removal_name, names = Array.isArray(type) ? type : extra.options;
+  cutModel = names.find(x => x === "birefnet.safetensors") ?? names[0] ?? "";
+}).catch(() => {});
+function cutGraph(name, size) {
+  return {
+    photo: n("LoadImage", { image: `${name} [output]` }),
+    finder: n("LoadBackgroundRemovalModel", { bg_removal_name: cutModel }),
+    mask: n("RemoveBackground", { bg_removal_model: ["finder", 0], image: ["photo", 0], resolution: 1024 }),
+    // Light grey, as green would rub off on hair and skin
+    ground: n("EmptyImage", { ...size, batch_size: 1, color: 0xd3d3d3 }),
+    whole: n("ImageCompositeMasked", { destination: ["ground", 0], source: ["photo", 0], x: 0, y: 0, resize_source: false, mask: ["mask", 0] }),
+    save: n("SaveImage", { images: ["whole", 0], filename_prefix: "frei_" + timestamp() }),
+  };
+}
+$("cutOut").onclick = () => {
+  const name = pictures[current], size = { width: $("shown").naturalWidth, height: $("shown").naturalHeight };
+  $("viewer").close();
+  $("view").scrollIntoView({ behavior: "smooth", block: "nearest" });
+  enqueue({
+    label: "Person freistellen", count: 1, german: null,
+    async picture(i, job) {
+      const g = cutGraph(name, size);
+      if (await inventedPicture(name).catch(() => false)) g.photo._meta = { title: INVENTED };
+      return { url: await run(g, job), seed: "", note: "Freigestellt", english: "" };
     },
   });
 };
@@ -2813,7 +2847,7 @@ let picked = false;
 async function addResult({ url, seed, note, english }) {
   const button = document.createElement("button"), img = document.createElement("img");
   button.type = "button";
-  button.ariaLabel = `Bild ${$("variants").children.length + 1}, Startwert ${seed}${note && `, ${note}`}`;
+  button.ariaLabel = `Bild ${$("variants").children.length + 1}${seed && `, Startwert ${seed}`}${note && `, ${note}`}`;
   button.title = note;
   img.alt = "";
   img.src = url;
@@ -2827,7 +2861,7 @@ async function showResult(button, url, seed, note, english) {
   $("result").src = $("link").href = url;
   await $("result").decode().catch(() => {});
   if (button.ariaPressed !== "true") return; // another one was picked meanwhile
-  $("caption").textContent = `Startwert ${seed} · ${$("result").naturalWidth} × ${$("result").naturalHeight}${note && ` · ${note}`}`;
+  $("caption").textContent = `${seed && `Startwert ${seed} · `}${$("result").naturalWidth} × ${$("result").naturalHeight}${note && ` · ${note}`}`;
   $("translated").textContent = english;
   $("translated").hidden = !english;
   $("live").hidden = true;

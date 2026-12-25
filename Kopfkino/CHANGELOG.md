@@ -2,6 +2,11 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.7.17.0] - 2026-12-25
+### Person freistellen
+- „Meine Bilder“: Im geöffneten Bild schneidet **Person freistellen** die Person aus und setzt sie auf hellgrauen Hintergrund. Nichts wird neu gemalt.
+- Der Installer lädt dafür BiRefNet (0,4 GB). Wer schon installiert hat, startet `Install.cmd` noch einmal.
+
 ## [0.7.16.0] - 2026-12-25
 ### Nach neuer Version suchen
 - Die Hilfe zeigt jetzt auch die Version von ComfyUI. **Nach neuer Version suchen** fragt auf Klick bei GitHub nach neuen Versionen von Kopfkino und ComfyUI.

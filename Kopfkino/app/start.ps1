@@ -49,7 +49,7 @@ try {
     if (-not (Test-Path -LiteralPath $models)) { throw "Der Modellordner aus kopfkino.ini fehlt: $models" }
     # ComfyUI reads further model folders from such a file; its own folder stays in use
     $yaml = "$PSScriptRoot\modellordner.yaml"
-    $kinds = 'checkpoints', 'diffusion_models', 'loras', 'text_encoders', 'upscale_models', 'vae', 'vae_approx'
+    $kinds = 'background_removal', 'checkpoints', 'diffusion_models', 'loras', 'text_encoders', 'upscale_models', 'vae', 'vae_approx'
     [IO.File]::WriteAllText($yaml, "kopfkino:`n  base_path: '$($models.Replace("'", "''"))'`n" + (($kinds | ForEach-Object { "  ${_}: $_`n" }) -join ''))
     $extra = " --extra-model-paths-config `"$yaml`""
   }
