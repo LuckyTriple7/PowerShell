@@ -76,7 +76,10 @@ button:disabled { opacity: .5; cursor: default; }
 .primary:hover { background: color-mix(in srgb, var(--accent), var(--text) 16%); }
 
 /* Settings on the left, the picture always in view on the right */
-#bench { display: grid; grid-template-columns: 420px minmax(0, 1fr); gap: 40px; align-items: start; }
+#bench { --left: clamp(340px, var(--wish, 420px), 100% - 440px); position: relative; display: grid; grid-template-columns: var(--left) minmax(0, 1fr); gap: 40px; align-items: start; }
+#divider { position: absolute; top: 0; bottom: 0; left: calc(var(--left) + 12px); width: 16px; cursor: col-resize; touch-action: none; }
+#divider::before { content: ""; position: absolute; inset: 0 7px; border-radius: 1px; background: var(--hair); transition: background-color .15s var(--ease); }
+#divider:is(:hover, :active, :focus-visible)::before { background: var(--accent); }
 #actions { position: sticky; bottom: 0; z-index: 1; display: flex; gap: 8px; margin-top: 12px; padding: 12px 0; background: var(--page); }
 #go { flex: 1; }
 #view { position: sticky; top: 64px; display: flex; flex-direction: column; height: calc(100vh - 140px); min-height: 480px; }
@@ -254,6 +257,7 @@ dialog::backdrop { background: #0009; }
   #viewer[open] { grid-template-rows: none; }
   #bigView, #reuseBox, #facts { grid-area: auto; }
   #view { position: static; height: 80vh; }
+  #divider { display: none; }
   #bigForm, #convertForm { display: block; }
   #bigForm label, #convertForm label { margin: 16px 0 8px; }
   #bigGo, #convertGo { width: 100%; margin-top: 16px; }
@@ -387,6 +391,7 @@ dialog::backdrop { background: #0009; }
   <label class="check"><input type="checkbox" id="keep"> Startwert behalten (zum Vergleichen von Einstellungen)</label>
   <div id="actions"><button id="go" class="primary" title="Strg+Enter">Bild erstellen</button><button id="tryout" title="Ein kleines Probebild, das nicht gespeichert wird">Vorschau</button><button type="button" id="clear" title="Alt+R">Zurücksetzen</button></div>
 </form>
+<div id="divider" role="separator" tabindex="0" aria-orientation="vertical" aria-label="Breite der linken Seite" aria-valuemin="340" title="Ziehen ändert die Breite, Doppelklick stellt sie zurück"></div>
 <section id="view" aria-label="Ergebnis">
 <figure>
   <a id="link" target="_blank" hidden><img id="result" alt="Fertiges Bild"></a>
@@ -535,7 +540,7 @@ dialog::backdrop { background: #0009; }
 </dialog>
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
-  <p>Kopfkino <span id="version">0.7.21.0</span><span id="comfyVersion"></span></p>
+  <p>Kopfkino <span id="version">0.7.22.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -590,6 +595,31 @@ function showTheme() {
 }
 $("theme").onclick = () => { document.documentElement.style.colorScheme = localStorage.theme = isDark() ? "light" : "dark"; showTheme(); };
 windowsDark.onchange = showTheme;
+// CSS keeps the wished width within what fits the window
+function setLeft(px) {
+  $("bench").style.setProperty("--wish", px ? px + "px" : "420px");
+  localStorage.left = px || "";
+  $("divider").ariaValueNow = Math.round($("form").offsetWidth);
+  $("divider").ariaValueMax = Math.max(340, $("bench").offsetWidth - 440);
+}
+// Remembers where the divider really stopped, not how far the mouse went
+const dragLeft = px => { setLeft(Math.max(340, px)); setLeft($("form").offsetWidth); };
+$("divider").onpointerdown = e => {
+  if (e.button) return;
+  e.preventDefault();
+  const start = $("form").offsetWidth - e.clientX;
+  $("divider").setPointerCapture(e.pointerId);
+  $("divider").onpointermove = m => dragLeft(start + m.clientX);
+};
+$("divider").onlostpointercapture = () => { $("divider").onpointermove = null; };
+$("divider").ondblclick = () => setLeft(0);
+$("divider").onkeydown = e => {
+  const step = { ArrowLeft: -20, ArrowRight: 20 }[e.key];
+  if (!step) return;
+  e.preventDefault();
+  dragLeft($("form").offsetWidth + step);
+};
+setLeft(+localStorage.left || 0);
 $("helpOpen").onclick = () => { $("help").showModal(); $("help").focus(); $("help").scrollTop = 0; };
 // Everything on GitHub follows the branch chosen in kopfkino.ini
 const REPO = "https://github.com/LuckyTriple7/PowerShell";

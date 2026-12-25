@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.7.22.0] - 2026-12-25
+### Aufteilung der Seite
+- Die Linie zwischen Einstellungen und Bild lässt sich mit der Maus ziehen, auch mit den Pfeiltasten. Doppelklick stellt die normale Breite wieder her. Die Breite bleibt gespeichert.
+
 ## [0.7.21.0] - 2026-12-25
 ### Zufällig abwechseln
 - Merkmale wie Haare, Kleidung oder Ort anklicken: Jede Variante bekommt eine andere Möglichkeit aus der Liste. Sonderzeichen sind nicht nötig.
