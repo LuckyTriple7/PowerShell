@@ -124,7 +124,7 @@ img { display: block; max-width: 100%; border-radius: 4px; }
 form:has(#secondBox[hidden], #second:disabled) .picked:has(> #secondShown) { display: none; }
 #restore { display: block; margin-top: 12px; }
 #restore[hidden] { display: none; }
-#refineInfo, #listInfo, #freeInfo, #notifyInfo, #compareInfo, #painterInfo, #scenesInfo, #randomInfo, #poseInfo, #secondInfo, #convertInfo, #settings p, #origin, #modelInfo, #loraInfo, #loraOther, #filterInfo, #galleryInfo, #tagInfo, #fileInfo, #modelFilterInfo { font-size: 13px; color: var(--second); overflow-wrap: anywhere; }
+#refineInfo, #listInfo, #freeInfo, #notifyInfo, #compareInfo, #painterInfo, #scenesInfo, #randomInfo, #poseInfo, #secondInfo, #convertInfo, #bodyInfo, #settings p, #origin, #modelInfo, #loraInfo, #loraOther, #filterInfo, #galleryInfo, #tagInfo, #fileInfo, #modelFilterInfo { font-size: 13px; color: var(--second); overflow-wrap: anywhere; }
 #notes { margin: 12px 0 0; padding: 12px 12px 12px 32px; background: var(--raised); border-radius: 8px; overflow-wrap: anywhere; }
 #notes .info { min-height: 24px; padding: 4px; line-height: 0; vertical-align: middle; background: none; color: var(--second); }
 #notes .info:hover { color: var(--text); }
@@ -241,7 +241,9 @@ dialog::backdrop { background: #0009; }
 #sharer { width: min(600px, 96vw); }
 #sharer p { overflow-wrap: anywhere; }
 #shareActions { flex-wrap: wrap; }
-#paintActions, #trainActions, #shareActions { display: flex; gap: 8px; margin-top: 16px; }
+#series { width: min(560px, calc(100% - 32px)); }
+#seriesActions { flex-wrap: wrap; }
+#paintActions, #trainActions, #shareActions, #seriesActions { display: flex; gap: 8px; margin-top: 16px; }
 #viewer { width: min(1400px, 96vw); max-width: none; max-height: 96vh; }
 #viewer[open] { display: grid; grid-template-columns: minmax(0, 1fr) 360px; grid-template-rows: auto auto auto 1fr; gap: 16px 24px; }
 #viewer nav { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; }
@@ -635,9 +637,20 @@ dialog::backdrop { background: #0009; }
   </form>
   <button type="button" id="settingsClose">Schließen</button>
 </dialog>
+<dialog id="series" aria-labelledby="seriesTitle">
+  <h2 id="seriesTitle">Trainingsbilder für LoRA machen</h2>
+  <p>Aus diesem Bild entstehen 24 verschiedene Bilder derselben Figur: Gesicht, Oberkörper und ganze Figur.</p>
+  <form id="seriesForm">
+    <label for="body">Körperbau</label>
+    <select id="body" required aria-describedby="bodyInfo"><option value="">Bitte wählen</option><option value="same">Wie auf dem Bild</option><option value="an average build">Durchschnittlich</option><option value="an athletic, lean build with broad shoulders">Sportlich</option><option value="a slim build">Schlank</option><option value="a skinny, thin build">Sehr dünn</option><option value="a muscular build">Muskulös</option><option value="a stocky, broad build">Kräftig</option><option value="a chubby build with a belly">Mit Bauch</option></select>
+    <p id="bodyInfo">Die LoRA lernt ihn als festen Teil der Figur. „Wie auf dem Bild“ passt nur, wenn der Körper darauf zu sehen ist.</p>
+    <p id="seriesInfo" role="status"></p>
+    <div id="seriesActions"><button type="button" id="seriesPortrait">Zuerst ein Porträt machen</button><button id="seriesGo" class="primary">Trainingsbilder eintragen</button><button type="button" id="seriesClose">Abbrechen</button></div>
+  </form>
+</dialog>
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
-  <p>Kopfkino <span id="version">0.9.0.0</span><span id="comfyVersion"></span></p>
+  <p>Kopfkino <span id="version">0.9.1.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -986,17 +999,19 @@ async function storedGraph(file) {
 }
 
 // Without mp the picture keeps its size
+const crops = new WeakMap(); // file: the only part of it that is used
 async function toImage(file, mp, type = "image/png") {
   const img = new Image();
   img.src = URL.createObjectURL(file);
   try { await img.decode(); } catch { throw new Error("Dieses Bildformat kann der Browser nicht lesen. Nimm bitte JPG oder PNG."); }
-  const { width, height } = mp ? fit(img.naturalWidth, img.naturalHeight, mp) : { width: img.naturalWidth, height: img.naturalHeight };
+  const part = crops.get(file) ?? { x: 0, y: 0, width: img.naturalWidth, height: img.naturalHeight };
+  const { width, height } = mp ? fit(part.width, part.height, mp) : part;
   const c = document.createElement("canvas");
   c.width = width;
   c.height = height;
   const pen = c.getContext("2d");
   if (type === "image/jpeg") { pen.fillStyle = "#fff"; pen.fillRect(0, 0, width, height); } // JPG has no transparency, it would turn black
-  pen.drawImage(img, 0, 0, width, height);
+  pen.drawImage(img, part.x, part.y, part.width, part.height, 0, 0, width, height);
   URL.revokeObjectURL(img.src);
   const blob = await new Promise(r => c.toBlob(r, type, .95));
   if (!blob) throw new Error("Das Bild ist zu groß.");
@@ -3139,32 +3154,106 @@ const SERIES = ["close-up portrait, facing the camera, neutral expression, weari
   "full body from head to feet, seen from behind, wearing a backpack, a checked shirt and hiking trousers, on a mountain trail",
   "full body from head to feet, jogging, wearing sportswear and running shoes, along a river, morning light",
   "full body from head to feet, leaning against a wall, wearing a denim jacket, a white T-shirt and dark trousers, golden evening light"];
+// The head on a picture of "Meine Bilder" as { x, y, width, height } in its pixels, or null
+async function findHead(name, { naturalWidth: width, naturalHeight: height }, job) {
+  const url = await run(findGraph(name, "head", 0), job), mask = new Image(), c = Object.assign(document.createElement("canvas"), { width, height }).getContext("2d");
+  mask.src = url;
+  await mask.decode();
+  c.drawImage(mask, 0, 0, width, height);
+  const { data } = c.getImageData(0, 0, width, height);
+  let left = width, top = height, right = -1, bottom = -1;
+  for (let i = 0; i < data.length; i += 4) if (data[i] > 127) {
+    const x = i / 4 % width, y = Math.floor(i / 4 / width);
+    left = Math.min(left, x); right = Math.max(right, x); top = Math.min(top, y); bottom = Math.max(bottom, y);
+  }
+  return right < 0 ? null : { x: left, y: top, width: right - left + 1, height: bottom - top + 1 };
+}
+// Head and shoulders as a square inside the picture
+function aroundHead(head, { naturalWidth, naturalHeight }) {
+  const side = Math.round(Math.min(naturalWidth, naturalHeight, Math.max(head.width, head.height) * 2.1)), inside = (at, size) => Math.round(Math.min(Math.max(0, at), size - side));
+  return { x: inside(head.x + head.width / 2 - side / 2, naturalWidth), y: inside(head.y - side * .15, naturalHeight), width: side, height: side };
+}
+let series = null; // the picture of the open window, what was found on it and the running search
 $("toSeries").onclick = async () => {
-  const name = pictures[current], info = $("viewerInfo");
+  const name = pictures[current], info = $("viewerInfo"), shown = $("shown");
   if (!await inventedPicture(name).catch(() => false)) {
     info.textContent = "Das geht nur mit Figuren, die hier ganz aus Text entstanden sind, also nicht mit Fotos.";
     info.hidden = false;
     return;
   }
-  if (["scene", "scenes", "random"].some(x => $(x).value.trim()) && !confirm("Dein Text, deine Szenen und die Merkmale im Formular werden ersetzt. Weiter?")) return;
-  if (!await handOver("photo")) return;
+  if (name !== pictures[current] || !$("viewer").open) return;
+  const now = series = { head: null, region: null, job: {} };
+  $("series").showModal();
+  $("seriesPortrait").classList.remove("primary");
+  $("seriesGo").classList.add("primary");
+  $("seriesInfo").textContent = "Ist das Gesicht auf dem Bild klein, mach zuerst ein Porträt.";
+  if ($("findForm").hidden) return void (now.done = true); // the model that finds things is not installed
+  $("seriesInfo").textContent = working ? "Kopfkino sieht nach, wie groß das Gesicht ist, sobald der laufende Auftrag fertig ist …" : "Kopfkino sieht nach, wie groß das Gesicht ist …";
+  $("seriesGo").disabled = $("seriesPortrait").disabled = true;
+  try {
+    await shown.decode();
+    now.head = await findHead(name, shown, now.job);
+    if (series !== now) return;
+    const { head } = now, scale = Math.sqrt(2 ** 20 / (shown.naturalWidth * shown.naturalHeight)), small = head && head.height * scale < 300; // below that eyes turned out blurred
+    if (small) now.region = aroundHead(head, shown);
+    now.portrait = head && !small;
+    $("seriesPortrait").classList.toggle("primary", !!small);
+    $("seriesGo").classList.toggle("primary", !small);
+    $("seriesInfo").textContent = !head ? "Kopfkino hat kein Gesicht gefunden. Prüfe die Bilder besonders genau."
+      : small ? "Das Gesicht ist auf diesem Bild klein, die Augen würden unscharf. Mach zuerst ein Porträt und starte die Trainingsbilder dann von dort."
+      : "Das Gesicht ist groß genug.";
+  } catch (err) {
+    if (series === now) $("seriesInfo").textContent = err.message;
+  } finally {
+    now.done = true;
+    if (series === now) $("seriesGo").disabled = $("seriesPortrait").disabled = false;
+  }
+};
+$("series").onclose = () => { if (series && !series.done) cancel(series.job); series = null; };
+$("seriesClose").onclick = () => $("series").close();
+// Fills the form for the open picture; returns whether that worked
+async function fillSeries(scene, scenes, count, region) {
+  if (["scene", "scenes", "random"].some(x => $(x).value.trim()) && !confirm("Dein Text, deine Szenen und die Merkmale im Formular werden ersetzt. Weiter?")) return false;
+  $("series").close();
+  if (!await handOver("photo")) return false;
   await $("photo").onchange();
+  if (region) {
+    crops.set($("photo").files[0], region);
+    const { blob } = await toImage($("photo").files[0], 1);
+    URL.revokeObjectURL($("preview").src);
+    $("preview").src = URL.createObjectURL(blob);
+  }
   $("second").value = $("pose").value = "";
   $("second").onchange();
   $("pose").onchange();
-  $("scene").value = "One single picture of only one person, alone, shown once and centered. It is exactly the person from the picture, with the same face, hair and body, in the same style, but in a new pose and place. New picture: {Szene}";
-  $("scenes").value = SERIES.join("\n");
+  $("scene").value = scene;
+  $("scenes").value = scenes;
   $("random").value = $("style").value = $("compare").value = "";
   showTraits();
-  $("compare").onchange?.();
-  $("count").value = "1";
+  $("compare").onchange();
+  $("count").value = count;
   $("like").value = "strong"; // with "normal" the figure often appears twice
   $("format").value = "1:1"; // trainers cut everything to a square
   $("english").checked = false;
   showCount();
-  showNotes(`Alles ist eingetragen: ${SERIES.length} verschiedene Bilder deiner Figur, mit Beschreibungen fürs Training.`, "Mit „Vorschau“ siehst du vorab ein kleines Probebild.",
-    "Dann auf den Knopf zum Erstellen klicken. Danach erscheint unter den Bildern „Prüfen und als Trainingsbilder speichern“.", "Zeilen darfst du ändern oder löschen, am besten auf Englisch.");
   $("form").scrollIntoView({ behavior: "smooth" });
+  return true;
+}
+$("seriesPortrait").onclick = async () => {
+  const { region } = series;
+  if (await fillSeries("Close-up portrait of exactly the same person in the same style, head and shoulders, alone, facing the camera, head upright, relaxed face with a slight smile, eyes fully open and looking into the camera, sharp detailed eyes with clear irises, fine natural detail in skin and hair, wearing a plain white T-shirt, plain light gray background, soft even studio light, sharp focus on the eyes", "", "4", region))
+    showNotes(...region ? ["Als Vorlage dient nur der Ausschnitt mit Kopf und Schultern."] : [], "Eine Augenfarbe kannst du im Text ergänzen, zum Beispiel „bright blue eyes“.",
+      "Such dir nach dem Erstellen das beste Porträt aus, öffne es in „Meine Bilder“ und klick dort wieder auf „Trainingsbilder für LoRA machen“.");
+};
+$("seriesForm").onsubmit = async e => {
+  e.preventDefault();
+  const body = $("body").value, own = body === "same", { portrait } = series;
+  // On a portrait nobody can see what the figure wears below
+  const scenes = portrait ? SERIES.map(x => x.replace("the original outfit", "a plain white T-shirt and blue shorts")) : SERIES;
+  // The build is not part of the captions, so the LoRA learns it as part of the figure
+  if (await fillSeries(`One single picture of only one person, alone, shown once and centered. It is exactly the person from the picture, with the same face${own ? ", hair and body" : " and hair"}, in the same style, but in a new pose and place. ${own ? "" : `The person has ${body}. `}Plain clothes without logos. New picture: {Szene}`, scenes.join("\n"), "1"))
+    showNotes(`Alles ist eingetragen: ${SERIES.length} verschiedene Bilder deiner Figur, mit Beschreibungen fürs Training.`, "Mit „Vorschau“ siehst du vorab ein kleines Probebild.",
+      "Dann auf den Knopf zum Erstellen klicken. Danach erscheint unter den Bildern „Prüfen und als Trainingsbilder speichern“.", "Zeilen darfst du ändern oder löschen, am besten auf Englisch.");
 };
 $("toSecond").onclick = async () => {
   if (!await handOver("second")) return;

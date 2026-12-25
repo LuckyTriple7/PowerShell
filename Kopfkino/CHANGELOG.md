@@ -2,6 +2,11 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.9.1.0] - 2026-12-25
+### Trainingsbilder für eine eigene LoRA
+- Vor dem Eintragen fragt Kopfkino nach dem **Körperbau** der Figur, zum Beispiel Sportlich, Schlank, Kräftig oder Mit Bauch.
+- Ist das Gesicht auf dem Bild klein, empfiehlt Kopfkino **Zuerst ein Porträt machen**. Als Vorlage dient dann nur der Ausschnitt mit Kopf und Schultern. Vorher wurden Augen und Gesicht oft unscharf.
+
 ## [0.9.0.0] - 2026-12-25
 ### Trainingsbilder für eine eigene LoRA
 - „Meine Bilder“, geöffnetes Bild: Neuer Knopf **Trainingsbilder für LoRA machen**. Aus einem Bild einer erfundenen Figur entstehen 24 verschiedene Bilder, quadratisch und mit passenden Beschreibungen. Geht nur mit Bildern, die hier aus Text entstanden sind.

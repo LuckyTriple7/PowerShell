@@ -28,12 +28,14 @@ OPTIONS = {
 }
 
 
-def png(width=64, height=64, graph=None, white=False):
+def png(width=64, height=64, graph=None, white=False, spot=None):
+    """spot: a white rectangle on black as x, y, width, height"""
     def part(kind, data):
         return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
     text = part(b"tEXt", b"prompt\0" + json.dumps(graph).encode()) if graph else b""
     return (b"\x89PNG\r\n\x1a\n" + part(b"IHDR", struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0)) + text
-            + part(b"IDAT", zlib.compress((b"\0" + (b"\xff\xff\xff" if white else b"\x50\x80\xb0") * width) * height)) + part(b"IEND", b""))
+            + part(b"IDAT", zlib.compress(b"".join(b"\0" + (b"\0\0\0" * spot[0] + b"\xff\xff\xff" * spot[2] + b"\0\0\0" * (width - spot[0] - spot[2]) if y in range(spot[1], spot[1] + spot[3]) else b"\0\0\0" * width) for y in range(height)) if spot
+                   else (b"\0" + (b"\xff\xff\xff" if white else b"\x50\x80\xb0") * width) * height)) + part(b"IEND", b""))
 
 
 def file(name, content):
@@ -50,6 +52,7 @@ class Kopfkino:
         self.vault = {"on": False, "ready": False, "has_key": False, "encrypted": 0, "total": 3, "missing": False, "password": False,
                       "job": {"running": False, "encrypt": True, "done": 0, "total": 0, "failed": 0, "error": ""}}
         self.password = ""
+        self.found = png(white=True)  # what searching a picture or a preview gives
         self.running = False  # jobs never finish while this is set
 
     def answer(self, route):
@@ -112,7 +115,7 @@ class Kopfkino:
         if path == "/internal/files/output":
             return reply([f"{x} [output]" for x in reversed(self.pictures)])
         if path == "/view":
-            found = self.pictures.get(query["filename"]) if query.get("type") == "output" else png(white=True)
+            found = self.pictures.get(query["filename"]) if query.get("type") == "output" else self.found
             return route.fulfill(body=found, content_type="image/png") if found else route.fulfill(status=404)
         if path.endswith((".json", ".js", ".ico")):
             return route.fulfill(status=404)
@@ -167,7 +170,7 @@ class Kopfkino:
         graph = self.jobs[int(number)]
         save = graph["save"]
         if save["class_type"] == "PreviewImage":
-            return {number: {"outputs": {"save": {"images": [{"filename": "probe.png", "subfolder": "", "type": "temp"}]}}}}
+            return {number: {"outputs": {"save": {"images": [{"filename": f"probe{number}.png", "subfolder": "", "type": "temp"}]}}}}
         name = f"{save['inputs']['filename_prefix']}_{int(number):05}_.png"
         size = graph.get("latent", {}).get("inputs", {})
         self.pictures.setdefault(name, png(size.get("width", 64), size.get("height", 64), graph))

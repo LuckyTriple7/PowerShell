@@ -2,6 +2,7 @@
 import copy
 import json
 import re
+import struct
 import subprocess
 import sys
 import time
@@ -380,9 +381,45 @@ def test_trainingsbilder():
         assert not page.evaluate("document.querySelector('#photo').files.length")
         page.click("#close")
         page.select_option("#model", SDXL)  # cannot use pictures
+        # A small head: first a portrait, made from the head and shoulders only
+        name = "figur.png"
+        k.pictures[name] = png(1080, 1920, k.jobs[0])
+        k.found = png(1080, 1920, spot=(340, 190, 200, 260))
         k.gallery(name)
         page.click("#toSeries")
+        k.wait_text("#seriesInfo", "Augen würden unscharf")
+        assert k.jobs[-1]["words"]["inputs"]["text"] == "head:20"
+        page.click("#seriesPortrait")
+        k.wait_text("#notes", "nur der Ausschnitt")
+        assert k.text("#go") == "4 Bilder erstellen" and page.evaluate("document.querySelector('#preview').decode().then(() => [document.querySelector('#preview').naturalWidth, document.querySelector('#preview').naturalHeight])") == [1024, 1024]
+        crop = page.evaluate("crops.get(document.querySelector('#photo').files[0])")
+        assert crop["width"] == crop["height"] == 546 and crop["x"] <= 340 and crop["x"] + 546 >= 540 and crop["y"] <= 190 and crop["y"] + 546 >= 450, crop
+        portrait = k.create(jobs=4)[0]
+        assert portrait["photo"]["_meta"] and struct.unpack(">II", k.uploads["eingabe.png"][16:24]) == (1024, 1024)
+        assert page.is_hidden("#trainMade")
+
+        # A large one, like on that portrait: the build has to be chosen, and no line asks for clothes nobody can see
+        last = list(k.pictures)[-1]
+        k.found = png(1024, 1024, spot=(300, 100, 400, 500))
+        k.gallery(last)
+        page.click("#toSeries")
+        k.wait_text("#seriesInfo", "groß genug")
+        page.click("#seriesGo")
+        assert page.is_visible("#series"), "without a build"
+        page.select_option("#body", label="Sportlich")
+        page.click("#seriesGo")
         k.wait_text("#notes", "Alles ist eingetragen")
+        assert "athletic" in k.value("#scene") and "original outfit" not in k.value("#scenes") and "athletic" not in k.value("#scenes")
+        k.clear()
+        page.select_option("#model", SDXL)
+        k.found = png(1080, 1920, spot=(340, 190, 200, 260))
+        k.gallery(name)
+        page.click("#toSeries")
+        k.wait_text("#seriesInfo", "Augen würden unscharf")
+        page.select_option("#body", "same")
+        page.click("#seriesGo")
+        page.wait_for_function("document.querySelector('#scenes').value.includes('original outfit')")
+        assert page.evaluate("crops.get(document.querySelector('#photo').files[0])") is None
         scenes = k.value("#scenes").split("\n")
         assert len(scenes) == len(set(scenes)) == 24 and k.value("#like") == "strong" and k.text("#go") == "24 Bilder erstellen"
         page.evaluate("() => { const wait = setTimeout; window.setTimeout = (f, ms, ...x) => wait(f, Math.min(ms, 20), ...x); }")
