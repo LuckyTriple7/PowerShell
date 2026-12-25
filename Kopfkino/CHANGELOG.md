@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.6.13.2] - 2026-12-25
+### Beschriftung
+- „optional“ steht jetzt auch beim negativen Prompt.
+
 ## [0.6.13.1] - 2026-12-25
 ### Beschriftung
 - Felder, die leer bleiben dürfen, heißen jetzt „(optional)“ statt „(freiwillig)“.
