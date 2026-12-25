@@ -2,6 +2,12 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.6.12.0] - 2026-12-25
+### Bearbeitete eigene Bilder bleiben frei
+- Ein Bild aus Text, das in Kopfkino bearbeitet wurde, lässt sich weiter mit LoRAs, Rebalance und umgebauten Modellen bearbeiten. Das gilt auch nach „Bereich ändern“.
+- Ganz bearbeitete Bilder aus älteren Versionen bleiben gesperrt, weil in ihnen die Herkunft fehlt.
+- Fotos und daraus bearbeitete Bilder bleiben gesperrt.
+
 ## [0.6.11.1] - 2026-12-25
 ### Hilfe beginnt oben
 - In kleinen Fenstern öffnet die Hilfe am Anfang statt am Ende.

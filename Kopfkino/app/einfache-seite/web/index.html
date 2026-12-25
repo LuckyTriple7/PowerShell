@@ -445,7 +445,7 @@ dialog::backdrop { background: #0009; }
 </dialog>
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
-  <p>Kopfkino <span id="version">0.6.11.1</span></p>
+  <p>Kopfkino <span id="version">0.6.12.0</span></p>
   <h3>Tastenkürzel</h3>
   <dl id="keys">
     <dt>Alt+1</dt><dd>Nach oben zum Prompt</dd>
@@ -529,9 +529,20 @@ const familyOf = model => MODELS[model] ?? extraModels[model];
 // ComfyUI stores the node graph in its PNGs: only a graph made of these text-to-image nodes proves an invented person.
 const TEXT_ONLY = new Set(["UNETLoader", "CLIPLoader", "VAELoader", "EmptySD3LatentImage", "CLIPTextEncode", "ConditioningKrea2Rebalance",
   "LoraLoaderModelOnly", "ModelSamplingAuraFlow", "EmptyFlux2LatentImage", "KSampler", "CheckpointLoaderSimple", "LoraLoader", "EmptyLatentImage", "TextEncodeQwenImage21", "VAEDecode", "SaveImage"]);
-async function madeFromText(file) {
-  const types = Object.values(await storedGraph(file) ?? {}).map(x => x?.class_type);
-  return types.includes("KSampler") && types.every(x => TEXT_ONLY.has(x));
+// Changing a whole picture uploads a copy without its history, so create() notes on it that the original was checked
+const INVENTED = "Vorlage nur aus Text entstanden";
+const EDIT = new Set([...TEXT_ONLY, "LoadImage", "VAEEncode", "ReferenceLatent", "Krea2EditModelPatch", "Krea2EditGroundedEncode"]);
+// Changing a part names the original in "Meine Bilder", which is checked itself
+const PART = new Set([...TEXT_ONLY, "LoadImage", "LoadImageMask", "VAEEncode", "SetLatentNoiseMask", "DifferentialDiffusion", "ImageCompositeMasked"]);
+async function madeFromText(file, depth = 0) {
+  const g = await storedGraph(file) ?? {}, nodes = Object.values(g), only = set => nodes.every(x => set.has(x?.class_type));
+  if (!nodes.some(x => x?.class_type === "KSampler")) return false;
+  if (only(TEXT_ONLY)) return true;
+  const photos = nodes.filter(x => x?.class_type === "LoadImage");
+  if (photos.length !== 1) return false;
+  if (only(EDIT) && photos[0]._meta?.title === INVENTED) return true;
+  const source = only(PART) && sourceOf(g);
+  return !!source && depth < 50 && inventedPicture(source, depth + 1).catch(() => false);
 }
 
 // The node graph ComfyUI stored in a PNG, or null
@@ -668,7 +679,9 @@ async function upload(file, mp) {
 
 async function create(file, scene, strong, mode, mp, balance, loras, model, exact, job) {
   const photo = file ? await upload(file, mp) : null;
-  return run(graph(scene, photo, strong, mode, mp, balance, loras, model, exact), job);
+  const g = graph(scene, photo, strong, mode, mp, balance, loras, model, exact);
+  if (photo?.invented) g.photo._meta = { title: INVENTED };
+  return run(g, job);
 }
 
 function bigger(photo, factor) {
@@ -1583,7 +1596,7 @@ $("photo").onchange = async () => {
   if (file !== $("photo").files[0]) return;
   locked = !invented;
   showLock(true);
-  $("origin").textContent = invented ? "Dieses Bild wurde hier nur aus Text gemacht. LoRAs, Rebalance und alle Krea- und FLUX-Modelle sind frei."
+  $("origin").textContent = invented ? "Dieses Bild ist hier nur aus Text entstanden. LoRAs, Rebalance und alle Krea- und FLUX-Modelle sind frei."
     : "LoRAs, Rebalance und umgebaute Modelle sind bei diesem Bild gesperrt, weil die Person echt sein könnte.";
   $("origin").hidden = false;
 };
@@ -1883,16 +1896,10 @@ function showStars() {
 }
 $("star").onclick = () => toggleStar(pictures[current]);
 
-// Only pictures proven to be made from text, also after earlier changes of a part: nobody real can be altered here
-const PART = new Set([...TEXT_ONLY, "LoadImage", "LoadImageMask", "VAEEncode", "SetLatentNoiseMask", "DifferentialDiffusion", "ImageCompositeMasked"]);
+// Only pictures proven to be made from text, also after earlier changes: nobody real can be altered here
 async function inventedPicture(name, depth = 0) {
   const r = await fetch(pictureUrl(name), { headers: { Range: "bytes=0-262143" }, cache: "no-store" });
-  if (!r.ok) return false;
-  const g = await storedGraph(await r.blob()) ?? {}, types = Object.values(g).map(x => x?.class_type);
-  if (!types.includes("KSampler") || !types.every(x => PART.has(x))) return false;
-  if (types.every(x => TEXT_ONLY.has(x))) return true;
-  const source = sourceOf(g);
-  return !!source && types.filter(x => x === "LoadImage").length === 1 && depth < 50 && inventedPicture(source, depth + 1);
+  return r.ok && madeFromText(await r.blob(), depth);
 }
 // Copies for training a LoRA, under the same rule as changing a part
 const trainTexts = {}; // edited texts survive closing the window
@@ -1903,7 +1910,7 @@ $("trainSelected").onclick = async () => {
     try {
       if (!await inventedPicture(name)) return null;
       const x = settingsOf(await storedGraph(await (await fetch(pictureUrl(name))).blob()));
-      return { name, text: trainTexts[name] ?? (x.part ? "" : x.prompt ?? "") }; // after changing a part the prompt only describes that part
+      return { name, text: trainTexts[name] ?? (x.photo ? "" : x.prompt ?? "") }; // after a change the prompt only describes that change
     } catch { return null; }
   }))).filter(Boolean);
   $("trainSelected").disabled = false;

@@ -1,6 +1,6 @@
 # Kopfkino
 
-Aktuelle Version: **0.6.11.1**. Änderungen stehen in [`CHANGELOG.md`](CHANGELOG.md).
+Aktuelle Version: **0.6.12.0**. Änderungen stehen in [`CHANGELOG.md`](CHANGELOG.md).
 
 Bilder mit KI auf dem eigenen Windows-Rechner erstellen, ohne Konto und ohne Cloud. Kopfkino ist eine einfache deutsche Oberfläche für [ComfyUI](https://github.com/Comfy-Org/ComfyUI). Der Installer richtet alles ein: ComfyUI, die Bildmodelle, die Seite und ein Desktop-Symbol.
 
@@ -107,7 +107,7 @@ Die fertigen Bilder liegen im Installationsordner unter `Bilder` oder im Ordner 
 
 ### Fotos echter Personen
 
-Bei hochgeladenen Fotos sind LoRAs, Rebalance und umgebaute Modelle gesperrt, weil die Person echt sein könnte. **Bereich ändern** und **Als Trainingsbilder speichern** gehen nur bei Bildern, die nachweislich ganz aus Text entstanden sind. Bearbeite Fotos anderer Menschen nur mit deren Einverständnis.
+Bei hochgeladenen Fotos sind LoRAs, Rebalance und umgebaute Modelle gesperrt, weil die Person echt sein könnte. **Bereich ändern** und **Als Trainingsbilder speichern** gehen nur bei Bildern, die nachweislich ganz aus Text entstanden sind. Werden solche Bilder in Kopfkino bearbeitet, bleiben sie frei (ab Version 0.6.12.0). Bearbeite Fotos anderer Menschen nur mit deren Einverständnis.
 
 ## Aktualisieren und entfernen
 
