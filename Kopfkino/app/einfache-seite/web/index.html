@@ -85,7 +85,8 @@ figure { flex: 1; min-height: 0; display: flex; flex-direction: column; margin: 
 #result { width: 100%; height: 100%; object-fit: scale-down; }
 #live { flex: 1; min-height: 0; width: 100%; object-fit: contain; }
 #empty { margin: auto; color: var(--second); }
-#link:not([hidden]) ~ #empty, #live:not([hidden]) ~ #empty, #link[hidden] ~ figcaption { display: none; }
+#link:not([hidden]) ~ #empty, #live:not([hidden]) ~ #empty, #link[hidden] ~ :is(figcaption, #discard) { display: none; }
+#discard { align-self: center; margin-top: 8px; }
 figcaption { padding-top: 12px; text-align: center; font: 12px/16px "Cascadia Mono", Consolas, monospace; color: var(--second); overflow-wrap: anywhere; }
 #variants { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 #variants:empty { display: none; }
@@ -368,6 +369,7 @@ dialog::backdrop { background: #0009; }
   <img id="live" alt="Vorschau, wird mit jedem Schritt genauer" hidden>
   <p id="empty">Hier erscheint dein Bild</p>
   <figcaption id="caption"></figcaption>
+  <button type="button" id="discard">In den Papierkorb</button>
 </figure>
 <div id="variants" role="group" aria-label="Varianten" hidden></div>
 <p id="translated" lang="en" hidden></p>
@@ -503,7 +505,7 @@ dialog::backdrop { background: #0009; }
 </dialog>
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
-  <p>Kopfkino <span id="version">0.7.10.0</span></p>
+  <p>Kopfkino <span id="version">0.7.11.0</span></p>
   <h3>Tastenkürzel</h3>
   <dl id="keys">
     <dt>Alt+1</dt><dd>Nach oben zum Prompt</dd>
@@ -2055,14 +2057,17 @@ let trashQueue = Promise.resolve();
 function trashPictures(names, on, hideInfo = true) {
   const info = $("deleteInfo");
   return trashQueue = trashQueue.then(async () => {
+    let done = true;
     try {
       await trash.change(all => { for (const name of names) if (on) all[name] = true; else delete all[name]; });
       if (hideInfo) info.hidden = true;
     } catch {
+      done = false;
       info.textContent = "Der Papierkorb konnte nicht gespeichert werden. Läuft das Programm noch?";
       info.hidden = false;
     }
     filterPictures();
+    return done;
   });
 }
 $("trashSelected").onclick = () => trashPictures(ticked().map(x => x.closest("div").dataset.name), folder !== "trash");
@@ -2753,7 +2758,22 @@ async function showResult(button, url, seed, note, english) {
   $("translated").hidden = !english;
   $("live").hidden = true;
   $("link").hidden = false;
+  $("discard").hidden = new URL(url, location).searchParams.get("type") === "temp"; // a preview is not kept anyway
 }
+$("discard").onclick = async () => {
+  const button = [...$("variants").children].find(x => x.ariaPressed === "true"), name = new URL($("link").href).searchParams.get("filename");
+  $("discard").disabled = true;
+  const done = await trashPictures([name], true);
+  $("discard").disabled = false;
+  $("status").textContent = done ? "Das Bild liegt im Papierkorb. Zurückholen kannst du es unter „Meine Bilder“." : "Der Papierkorb konnte nicht gespeichert werden. Läuft das Programm noch?";
+  if (!done) return;
+  const next = button.nextElementSibling ?? button.previousElementSibling, chosen = picked;
+  button.remove();
+  if (button.ariaPressed !== "true") return; // another one was picked meanwhile
+  next?.click();
+  picked = !!next && chosen; // new pictures are only held back by a choice made by hand
+  if (!next) $("link").hidden = $("translated").hidden = true;
+};
 </script>
 </body>
 </html>

@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.7.11.0] - 2026-12-25
+### Neues Bild gleich weglegen
+- Unter einem fertigen Bild legt **In den Papierkorb** es sofort weg. Zurückholen und endgültig löschen geht wie bisher unter „Meine Bilder“.
+
 ## [0.7.10.0] - 2026-12-25
 ### Sprung zum Bildformat
 - Oben in der Leiste und mit **Alt+4** geht es direkt zum Bildformat. „Größer machen“ liegt jetzt auf **Alt+5**, „Meine Bilder“ auf **Alt+6**.
