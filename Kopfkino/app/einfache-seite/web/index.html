@@ -200,6 +200,12 @@ dialog::backdrop { background: #0009; }
 #trainRows textarea { min-height: 120px; }
 #trainInfo { min-height: 20px; overflow-wrap: anywhere; }
 #notifyInfo:empty { display: none; }
+#zoom { width: 100vw; max-width: none; height: 100vh; max-height: none; padding: 0; border: 0; border-radius: 0; background: #111; }
+#zoomArea { display: grid; height: 100%; overflow: auto; }
+#zoomed { max-width: 100vw; max-height: 100vh; margin: auto; cursor: zoom-in; }
+#zoom.full #zoomed { max-width: none; max-height: none; cursor: zoom-out; }
+#zoomClose { position: absolute; top: 16px; right: 32px; }
+#link, #bigLink, #bigView { cursor: zoom-in; }
 #sharer { width: min(600px, 96vw); }
 #sharer p { overflow-wrap: anywhere; }
 #shareActions { flex-wrap: wrap; }
@@ -451,8 +457,12 @@ dialog::backdrop { background: #0009; }
   <nav><button type="button" id="newer">← Neueres</button><button type="button" id="older">Älteres →</button><button type="button" id="star" class="star" aria-pressed="false">Favorit</button><select id="moveShown" aria-label="Ordner dieses Bildes" autocomplete="off"></select><button type="button" id="send">Senden an …</button><button type="button" id="toJpg">Als JPG speichern</button><button type="button" id="share" hidden>Link erstellen</button><button type="button" id="delete">Löschen</button><button type="button" id="close">Schließen</button></nav>
   <p id="viewerInfo" role="alert" hidden></p>
   <a id="bigView" target="_blank"><img id="shown" alt=""></a>
-  <div id="reuseBox" hidden><button type="button" id="reuse" class="primary">Einstellungen übernehmen</button><button type="button" id="editWhole">Bild bearbeiten</button><button type="button" id="repaint">Bereich ändern</button><div id="enlarge"><button type="button" data-factor="2">2× größer machen</button><button type="button" data-factor="4">4× größer machen</button></div></div>
+  <div id="reuseBox" hidden><button type="button" id="reuse" class="primary">Einstellungen ins Formular übernehmen</button><button type="button" id="editWhole">Bild bearbeiten</button><button type="button" id="repaint">Bereich ändern</button><div id="enlarge"><button type="button" data-factor="2">2× größer machen</button><button type="button" data-factor="4">4× größer machen</button></div></div>
   <dl id="facts" class="facts"></dl>
+</dialog>
+<dialog id="zoom" aria-label="Bild in groß">
+  <div id="zoomArea"><img id="zoomed" alt=""></div>
+  <button type="button" id="zoomClose">Schließen</button>
 </dialog>
 <dialog id="painter" aria-labelledby="painterTitle">
   <h2 id="painterTitle">Bereich ändern</h2>
@@ -492,7 +502,7 @@ dialog::backdrop { background: #0009; }
 </dialog>
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
-  <p>Kopfkino <span id="version">0.7.5.0</span></p>
+  <p>Kopfkino <span id="version">0.7.6.0</span></p>
   <h3>Tastenkürzel</h3>
   <dl id="keys">
     <dt>Alt+1</dt><dd>Nach oben zum Prompt</dd>
@@ -2304,9 +2314,24 @@ document.addEventListener("keydown", e => {
   if (e.code === "KeyR" && e.altKey && !e.ctrlKey && !e.shiftKey) { e.preventDefault(); $("clear").click(); }
   if (e.key === "Enter" && e.ctrlKey && !e.altKey && $("form").contains(e.target)) { e.preventDefault(); $("go").click(); }
 });
+// Pictures open large inside the page; with Ctrl or the middle button still in a new tab
+for (const id of ["link", "bigLink", "bigView"]) $(id).onclick = e => {
+  if (e.ctrlKey || e.shiftKey || e.metaKey) return;
+  e.preventDefault();
+  $("zoomed").src = $(id).href;
+  $("zoom").classList.remove("full");
+  $("zoom").showModal();
+};
+// A click switches between the whole picture and its real size, around the clicked spot
+$("zoomed").onclick = e => {
+  const box = $("zoomed").getBoundingClientRect(), x = (e.clientX - box.left) / box.width, y = (e.clientY - box.top) / box.height;
+  $("zoom").classList.toggle("full");
+  $("zoomArea").scrollTo(x * $("zoomed").offsetWidth - e.clientX, y * $("zoomed").offsetHeight - e.clientY);
+};
+$("zoomClose").onclick = () => $("zoom").close();
 // On the document, because a button that gets disabled loses the focus to the page
 document.onkeydown = e => {
-  if (!$("viewer").open || e.target.matches("select")) return; // there the keys choose a folder
+  if (!$("viewer").open || $("zoom").open || e.target.matches("select")) return; // there the keys choose a folder
   const button = { ArrowLeft: "newer", ArrowRight: "older", Delete: "delete" }[e.key];
   if (button) $(button).click();
 };
@@ -2380,7 +2405,14 @@ $("moveSelected").onchange = async () => {
   for (const x of boxes) x.checked = false;
   showSelection();
 };
-$("moveShown").onchange = async () => { if (!await movePictures([pictures[current]], $("moveShown").value)) showFolder(); };
+$("moveShown").onchange = async () => {
+  const name = pictures[current], info = $("viewerInfo");
+  if (!await movePictures([name], $("moveShown").value)) return showFolder();
+  if (pictures[current] !== name) return; // already leafed on
+  const key = folderOf(name);
+  info.textContent = key === "none" ? "Aus dem Ordner genommen und gespeichert." : `In „${key.slice(2)}“ gelegt und gespeichert.`;
+  info.hidden = false;
+};
 $("folderNew").onclick = async () => {
   const name = askFolder("Name des neuen Ordners");
   if (name) await changeFolders(all => { all[name] ??= []; }, () => "f:" + name);

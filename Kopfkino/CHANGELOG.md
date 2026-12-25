@@ -2,6 +2,11 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.7.6.0] - 2026-12-25
+### Bilder groß ansehen ohne neuen Tab
+- Ein Klick auf ein Bild zeigt es groß in der Seite selbst, ein weiterer Klick in voller Auflösung an der angeklickten Stelle. Mit Strg+Klick öffnet sich weiter ein neuer Tab.
+- „Meine Bilder“: Nach dem Verschieben in einen Ordner steht im geöffneten Bild, dass es gespeichert ist. Der Knopf „Einstellungen übernehmen“ heißt jetzt **Einstellungen ins Formular übernehmen**.
+
 ## [0.7.5.0] - 2026-12-25
 ### Schneller Papierkorb
 - „Meine Bilder“: Der Mülleimer auf einem Bild blendet es jetzt sofort aus, statt nach dem Löschen zu fragen. Die Datei bleibt liegen.
