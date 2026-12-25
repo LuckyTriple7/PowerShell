@@ -199,7 +199,7 @@ dialog::backdrop { background: #0009; }
 #paintActions, #trainActions { display: flex; gap: 8px; margin-top: 16px; }
 #viewer { width: min(1400px, 96vw); max-width: none; max-height: 96vh; }
 #viewer[open] { display: grid; grid-template-columns: minmax(0, 1fr) 360px; grid-template-rows: auto auto auto 1fr; gap: 16px 24px; }
-#viewer nav { grid-column: 1 / -1; display: flex; gap: 8px; }
+#viewer nav { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; }
 #send { margin-left: auto; }
 #viewerInfo { grid-column: 1 / -1; margin: 0; }
 #bigView { grid-column: 1; grid-row: 3 / 5; padding: 16px; background: var(--stage); border-radius: 12px; }
@@ -260,13 +260,13 @@ dialog::backdrop { background: #0009; }
     <button type="button" popovertarget="taken" popovertargetaction="hide">Schließen</button>
   </div>
   <div id="photobox">
-    <label for="photo">Foto einer Person (freiwillig)</label>
+    <label for="photo">Foto oder Bild bearbeiten (freiwillig)</label>
     <input type="file" id="photo" accept="image/*">
   </div>
-  <img id="preview" alt="Dein Foto" hidden>
+  <img id="preview" alt="Dein Bild" hidden>
   <p id="origin" role="status" hidden></p>
   <div id="likebox" hidden>
-    <label for="like">Ähnlichkeit zum Foto</label>
+    <label for="like">Ähnlichkeit zum Bild</label>
     <select id="like"><option value="normal">Normal</option><option value="strong">Stark</option></select>
   </div>
   <div id="modelHead"><label for="model">Modell</label><button type="button" id="modelName" title="Name, Tags und Quelle ändern" aria-label="Name, Tags und Quelle des Modells ändern"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-5L16 4l4 4L9 19zM13 7l4 4"/></svg></button><span id="modelLink"></span></div>
@@ -426,7 +426,7 @@ dialog::backdrop { background: #0009; }
   <nav><button type="button" id="newer">← Neueres</button><button type="button" id="older">Älteres →</button><button type="button" id="star" class="star" aria-pressed="false">Favorit</button><button type="button" id="send">Senden an …</button><button type="button" id="delete">Löschen</button><button type="button" id="close">Schließen</button></nav>
   <p id="viewerInfo" role="alert" hidden></p>
   <a id="bigView" target="_blank"><img id="shown" alt=""></a>
-  <div id="reuseBox" hidden><button type="button" id="reuse" class="primary">Einstellungen übernehmen</button><button type="button" id="repaint">Bereich ändern</button></div>
+  <div id="reuseBox" hidden><button type="button" id="reuse" class="primary">Einstellungen übernehmen</button><button type="button" id="editWhole">Bild bearbeiten</button><button type="button" id="repaint">Bereich ändern</button></div>
   <dl id="facts" class="facts"></dl>
 </dialog>
 <dialog id="painter" aria-labelledby="painterTitle">
@@ -445,7 +445,7 @@ dialog::backdrop { background: #0009; }
 </dialog>
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
-  <p>Kopfkino <span id="version">0.6.12.0</span></p>
+  <p>Kopfkino <span id="version">0.6.13.0</span></p>
   <h3>Tastenkürzel</h3>
   <dl id="keys">
     <dt>Alt+1</dt><dd>Nach oben zum Prompt</dd>
@@ -1413,7 +1413,7 @@ function writer(text, onlyMore, hasPhoto, base) {
 - Alles, was der Nutzer nennt, bleibt erhalten und unverändert: Personen, Alter, Kleidung, Ort, Stil, Namen und ungewöhnliche Wörter.
 - Ergänze passende sichtbare Einzelheiten: Licht, Material, Umgebung, Bildausschnitt. Keine zusätzlichen Personen, keine Gefühle oder Geschichten.`)
     + "\n- Lege dich fest: kein „oder“, keine Aufzählung mit Überschriften wie „Bildausschnitt:“, keine Bemerkungen über die Bildqualität.\n- Antworte nur mit dem Text, ohne Einleitung und ohne Anführungszeichen."
-    + (hasPhoto ? "\n- Der Text ist eine Anweisung zum Bearbeiten eines Fotos, das du nicht siehst. Beschreibe das Aussehen der Person nicht." : "");
+    + (hasPhoto ? "\n- Der Text ist eine Anweisung zum Bearbeiten eines Fotos, das du nicht siehst. Beschreibe das Aussehen von Personen nicht." : "");
   return textGraph(rules, base === undefined ? text : `Basisprompt: ${base}\nSzene: ${text}`, 300, {
     sampling_mode: "on", "sampling_mode.temperature": 0.7, "sampling_mode.top_k": 20, "sampling_mode.top_p": 0.8, "sampling_mode.min_p": 0, "sampling_mode.repetition_penalty": 1.05,
     "sampling_mode.presence_penalty": 0, "sampling_mode.seed": Math.floor(Math.random() * 2 ** 48) });
@@ -1597,7 +1597,7 @@ $("photo").onchange = async () => {
   locked = !invented;
   showLock(true);
   $("origin").textContent = invented ? "Dieses Bild ist hier nur aus Text entstanden. LoRAs, Rebalance und alle Krea- und FLUX-Modelle sind frei."
-    : "LoRAs, Rebalance und umgebaute Modelle sind bei diesem Bild gesperrt, weil die Person echt sein könnte.";
+    : "LoRAs, Rebalance und umgebaute Modelle sind bei diesem Bild gesperrt, weil darauf eine echte Person sein könnte.";
   $("origin").hidden = false;
 };
 
@@ -1768,11 +1768,12 @@ async function showPicture(i) {
   $("reuseBox").hidden = $("viewerInfo").hidden = true;
   showStar();
   if (!$("viewer").open) $("viewer").showModal();
-  let rows, settings = null;
+  let rows, settings = null, read = false;
   try {
     const r = await fetch(url);
     if (!r.ok) throw new Error();
     const g = await storedGraph(await r.blob());
+    read = true;
     settings = settingsOf(g);
     rows = facts(g, settings);
   } catch { rows = [["Angaben", "Das Bild konnte nicht gelesen werden."]]; }
@@ -1780,7 +1781,8 @@ async function showPicture(i) {
   // Someone may have moved on to the next picture meanwhile
   if (name !== pictures[current]) return;
   shownSettings = settings;
-  $("reuseBox").hidden = !settings;
+  $("reuseBox").hidden = !read;
+  $("reuse").hidden = $("repaint").hidden = !settings;
   rows.push(["Größe", `${$("shown").naturalWidth} × ${$("shown").naturalHeight}`], ["Datei", name]);
   $("facts").replaceChildren(...factList(rows));
 }
@@ -2057,6 +2059,26 @@ $("reuse").onclick = async () => {
   $("viewer").close();
   await reuse(shownSettings);
   $("scene").focus();
+  $("form").scrollIntoView({ behavior: "smooth" });
+};
+// Puts the original file into the form, so the same lock applies as for a file chosen by hand
+$("editWhole").onclick = async () => {
+  const name = pictures[current], files = new DataTransfer();
+  try {
+    const r = await fetch(pictureUrl(name));
+    if (!r.ok) throw new Error();
+    files.items.add(new File([await r.blob()], name, { type: r.headers.get("Content-Type") }));
+  } catch {
+    $("viewerInfo").textContent = "Das Bild konnte nicht geladen werden. Läuft das Programm noch?";
+    $("viewerInfo").hidden = false;
+    return;
+  }
+  if (name !== pictures[current] || !$("viewer").open) return;
+  $("viewer").close();
+  $("photo").files = files.files;
+  $("photo").onchange();
+  $("scene").focus({ preventScroll: true });
+  $("scene").select(); // the old text usually describes another picture
   $("form").scrollIntoView({ behavior: "smooth" });
 };
 const focusAt = { modelHead: "model", bigTitle: "bigPhoto" };

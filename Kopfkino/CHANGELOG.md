@@ -2,6 +2,12 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.6.13.0] - 2026-12-25
+### Bild direkt bearbeiten
+- „Meine Bilder“: Im geöffneten Bild übernimmt **Bild bearbeiten** das Bild gleich als Vorlage ins Formular.
+- Das Feld heißt jetzt „Foto oder Bild bearbeiten“, weil es auch für Landschaften und Gegenstände gedacht ist.
+- In schmalen Fenstern sind im geöffneten Bild wieder alle Knöpfe zu sehen.
+
 ## [0.6.12.0] - 2026-12-25
 ### Bearbeitete eigene Bilder bleiben frei
 - Ein Bild aus Text, das in Kopfkino bearbeitet wurde, lässt sich weiter mit LoRAs, Rebalance und umgebauten Modellen bearbeiten. Das gilt auch nach „Bereich ändern“.
