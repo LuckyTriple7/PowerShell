@@ -502,7 +502,7 @@ dialog::backdrop { background: #0009; }
 </dialog>
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
-  <p>Kopfkino <span id="version">0.7.8.0</span></p>
+  <p>Kopfkino <span id="version">0.7.9.0</span></p>
   <h3>Tastenkürzel</h3>
   <dl id="keys">
     <dt>Alt+1</dt><dd>Nach oben zum Prompt</dd>
@@ -1858,7 +1858,10 @@ async function showPicture(i) {
   shownSettings = settings;
   $("reuseBox").hidden = !read;
   $("reuse").hidden = $("repaint").hidden = !settings;
-  rows.push(["Größe", `${$("shown").naturalWidth} × ${$("shown").naturalHeight}`], ["Datei", name]);
+  const { naturalWidth: width, naturalHeight: height } = $("shown");
+  // Counted like the choice "Bildgröße", so a normal picture has 1.0
+  const mp = (width * height / 2 ** 20).toLocaleString("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  rows.push(["Größe", `${width} × ${height} (${mp} MP)`], ["Datei", name]);
   $("facts").replaceChildren(...factList(rows));
 }
 // The next picture in this direction that the filter lets through, or -1

@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.7.9.0] - 2026-12-25
+### Megapixel im geöffneten Bild
+- „Meine Bilder“: Neben Breite und Höhe steht jetzt auch die Größe in Megapixeln (MP).
+
 ## [0.7.8.0] - 2026-12-25
 ### Anderes Format beim Bearbeiten
 - Beim Bearbeiten eines Bildes lässt sich mit Krea 2 und FLUX ein neues **Bildformat** wählen. Ohne Auswahl bleibt das Format wie bisher.
