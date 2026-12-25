@@ -61,6 +61,26 @@ def test_bild():
         assert g["latent"]["inputs"]["width"] > g["latent"]["inputs"]["height"]
 
 
+def test_rufname():
+    with kopfkino() as k:
+        row = k.page.locator('.lora[data-name="stil.safetensors"]')
+        row.locator(".tags button").click()
+        k.page.fill("#nameNew", "Kim (neu)")
+        k.page.fill("#wordNew", " k1m$& neu ")
+        k.page.click("#tagClose")
+        k.page.wait_for_selector("#tagEditor", state="hidden")
+        assert k.stored["/userdata/lora-words.json"] == {"stil.safetensors": "k1m$& neu"}
+        text = "kim (neu) und Kim (neu)s, k1m$& neu"
+        g, = k.create(text)
+        assert g["prompt"]["inputs"]["text"] == text, "not ticked"
+        tick(k, "stil.safetensors")
+        g, = k.create(text)
+        assert g["prompt"]["inputs"]["text"] == "k1m$& neu und Kim (neu)s, k1m$& neu", g["prompt"]["inputs"]["text"]
+        assert k.value("#scene") == text
+        k.page.click("#modelName")
+        assert k.page.is_hidden("#wordForm")
+
+
 def test_modelle():
     with kopfkino() as k:
         for model, kind in [(FLUX, "EmptyFlux2LatentImage"), (ZIMAGE, "ModelSamplingAuraFlow"), (CHROMA, "ModelSamplingAuraFlow"), (SDXL, "CheckpointLoaderSimple"),

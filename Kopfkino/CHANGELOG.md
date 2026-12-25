@@ -2,6 +2,11 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.9.6.0] - 2026-12-26
+### LoRAs
+- Neues Feld **Rufname** (Trigger-Wort) beim Stift neben jeder LoRA. Im Prompt genügt dann der Name aus der Liste, Kopfkino setzt beim Erstellen den Rufnamen dafür ein, wenn die LoRA angekreuzt ist.
+- Bei den Trainingsbildern heißt **Kennwort** jetzt ebenfalls **Rufname**.
+
 ## [0.9.5.0] - 2026-12-26
 ### Trainingsbilder für eine eigene LoRA
 - Bilder in Badekleidung gibt es jetzt auch für weibliche Figuren. Mit der neuen Auswahl **Figur** (erwachsener Mann oder erwachsene Frau) trägt Kopfkino Badeshorts oder einen Badeanzug ein. Bisher standen Mann und Badeshorts fest im Prompt.

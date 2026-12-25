@@ -207,8 +207,9 @@ dialog { padding: 24px; border: 1px solid var(--hair); border-radius: 16px; back
 dialog::backdrop { background: #0009; }
 #tagEditor { width: min(480px, 96vw); }
 #tagEditor h2 { overflow-wrap: anywhere; }
-#nameForm, #tagForm, #linkForm { display: grid; grid-template-columns: 1fr auto; gap: 0 8px; margin-bottom: 24px; }
-#tagForm label, #nameForm label, #nameInfo, #linkForm label, #linkInfo, #findHelp, #hashBox { grid-column: 1 / -1; margin-top: 12px; }
+#nameForm, #wordForm, #tagForm, #linkForm { display: grid; grid-template-columns: 1fr auto; gap: 0 8px; margin-bottom: 24px; }
+#wordForm[hidden] { display: none; }
+#tagForm label, #nameForm label, #nameInfo, #wordForm label, #wordHelp, #wordInfo, #linkForm label, #linkInfo, #findHelp, #hashBox { grid-column: 1 / -1; margin-top: 12px; }
 #sourceTools { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; margin-top: 8px; }
 #openSource { color: inherit; }
 #hash { user-select: all; overflow-wrap: anywhere; }
@@ -518,6 +519,13 @@ dialog::backdrop { background: #0009; }
     <button class="primary">Speichern</button>
     <p id="nameInfo" role="status"></p>
   </form>
+  <form id="wordForm">
+    <label for="wordNew">Rufname aus dem Training (Trigger-Wort, optional)</label>
+    <input id="wordNew" maxlength="100" autocomplete="off" spellcheck="false" aria-describedby="wordHelp" placeholder="z. B. kinolook7 man">
+    <button class="primary">Speichern</button>
+    <p id="wordHelp"></p>
+    <p id="wordInfo" role="status"></p>
+  </form>
   <p id="tagInfo" role="status"></p>
   <div id="tagChoices" class="choices"></div>
   <form id="tagForm">
@@ -659,7 +667,7 @@ dialog::backdrop { background: #0009; }
 </dialog>
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
-  <p>Kopfkino <span id="version">0.9.5.0</span><span id="comfyVersion"></span></p>
+  <p>Kopfkino <span id="version">0.9.6.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -692,10 +700,10 @@ dialog::backdrop { background: #0009; }
   <form id="trainForm">
     <label for="trainName">Name des Ordners</label>
     <input id="trainName" required maxlength="60" autocomplete="off">
-    <label for="trainWord">Kennwort (optional)</label>
+    <label for="trainWord">Rufname (optional)</label>
     <input id="trainWord" maxlength="60" autocomplete="off" aria-describedby="trainWordHelp">
     <p id="trainWordHelp">Ein erfundenes Wort, mit dem du die fertige LoRA später im Prompt aufrufst, zum Beispiel „kinolook7“. Bei einer Figur gehört dazu, was sie ist: „kinolook7 man“ oder „kinolook7 woman“. Es steht dann am Anfang jeder Textdatei.</p>
-    <p>Beschreibe bei jedem Bild, was zu sehen ist. Lass weg, was die LoRA lernen soll, dafür steht das Kennwort.</p>
+    <p>Beschreibe bei jedem Bild, was zu sehen ist. Lass weg, was die LoRA lernen soll, dafür steht der Rufname.</p>
     <p>Entferne mit ✕ jedes Bild, auf dem die Figur anders aussieht oder etwas nicht stimmt. Ein Klick auf ein Bild zeigt es groß.</p>
     <div id="trainRows"></div>
     <p id="trainInfo" role="status"></p>
@@ -1417,7 +1425,7 @@ async function listLoras() {
       $("loras").append(row);
     }
     showFamily();
-    await Promise.allSettled([loraTags.load(), modelTags.load(), loraLinks.load(), loraNames.load(), modelNames.load(), modelLinks.load(), loraHashes.load(), modelHashes.load(), loraAliases.load(), modelAliases.load()]); // the editor reports it, the LoRAs work without tags
+    await Promise.allSettled([loraTags.load(), modelTags.load(), loraLinks.load(), loraNames.load(), loraWords.load(), modelNames.load(), modelLinks.load(), loraHashes.load(), modelHashes.load(), loraAliases.load(), modelAliases.load()]); // the editor reports it, the LoRAs work without tags
     showNames();
   } catch (err) {
     $("loraInfo").textContent = "LoRAs konnten nicht geladen werden. " + err.message;
@@ -1448,7 +1456,7 @@ function loraStore(file) {
   };
   return store;
 }
-const loraTags = loraStore("lora-tags.json"), modelTags = loraStore("model-tags.json"), loraLinks = loraStore("lora-links.json"), loraNames = loraStore("lora-names.json"), modelNames = loraStore("model-names.json"), modelLinks = loraStore("model-links.json"), loraHashes = loraStore("lora-hashes.json"), modelHashes = loraStore("model-hashes.json");
+const loraTags = loraStore("lora-tags.json"), modelTags = loraStore("model-tags.json"), loraLinks = loraStore("lora-links.json"), loraNames = loraStore("lora-names.json"), loraWords = loraStore("lora-words.json"), modelNames = loraStore("model-names.json"), modelLinks = loraStore("model-links.json"), loraHashes = loraStore("lora-hashes.json"), modelHashes = loraStore("model-hashes.json");
 // Names used in prompts of others, by their plain form, for files that are called differently here
 const loraAliases = loraStore("lora-aliases.json"), modelAliases = loraStore("model-aliases.json");
 const shownName = lora => loraNames.all[lora] || plainName(lora), shownModel = model => modelNames.all[model] || plainName(model);
@@ -1470,6 +1478,18 @@ function saveName() {
   const name = $("nameNew").value.trim().replace(/\s+/g, " ");
   $("nameInfo").textContent = "";
   return saveField(editsModel ? modelNames : loraNames, taggedLora, [plainName(taggedLora), $("nameNew").placeholder].includes(name) ? "" : name, "nameNew", "nameInfo");
+}
+const saveWord = () => {
+  $("wordInfo").textContent = "";
+  return editsModel || saveField(loraWords, taggedLora, $("wordNew").value.trim().replace(/\s+/g, " "), "wordNew", "wordInfo");
+};
+// The LoRA only knows the word of its training, the prompt may use its name here. Already written words stay as they are
+function withWords(text, words) {
+  for (const [name, word] of words) {
+    const either = [word, name].map(x => x.replace(/[\\^$.*+?()[\]{}|]/g, "\\$&")).join("|");
+    text = text.replace(new RegExp(`(?<![\\p{L}\\p{N}_])(?:${either})(?![\\p{L}\\p{N}_])`, "giu"), () => word);
+  }
+  return text;
 }
 async function saveField(store, lora, value, field, info) {
   if (value === (store.all[lora] ?? "")) return true;
@@ -1509,7 +1529,10 @@ function showNames() {
   showTags();
   showFilterChoices();
 }
-const showEditorTitle = () => { $("tagLora").textContent = editsModel ? $("model").selectedOptions[0].text : shownName(taggedLora); };
+const showEditorTitle = () => {
+  $("tagLora").textContent = editsModel ? $("model").selectedOptions[0].text : shownName(taggedLora);
+  $("wordHelp").textContent = `Schreib im Prompt einfach „${shownName(taggedLora)}“. Ist die LoRA angekreuzt, setzt Kopfkino dafür den Rufnamen ein.`;
+};
 // The same window for LoRAs and models
 let editsModel = false;
 function openEditor(file, isModel) {
@@ -1518,8 +1541,10 @@ function openEditor(file, isModel) {
   showEditorTitle();
   $("nameNew").placeholder = isModel ? $("model").selectedOptions[0].dataset.label : plainName(file);
   $("nameNew").value = (isModel ? modelNames : loraNames).all[file] ?? "";
+  $("wordForm").hidden = isModel;
+  $("wordNew").value = loraWords.all[file] ?? "";
   $("linkUrl").value = (isModel ? modelLinks : loraLinks).all[file] ?? "";
-  $("tagNew").value = $("nameInfo").textContent = $("linkInfo").textContent = "";
+  $("tagNew").value = $("nameInfo").textContent = $("wordInfo").textContent = $("linkInfo").textContent = "";
   $("fileInfo").textContent = "Datei: " + file;
   showHash((isModel ? modelHashes : loraHashes).all[file]);
   showSource();
@@ -1540,7 +1565,7 @@ const allTags = (store = loraTags) => [...new Set(Object.values(store.all).flat(
 
 function showTags() {
   for (const row of loraRows()) {
-    const name = row.dataset.name, edit = Object.assign(document.createElement("button"), { type: "button", title: "Name, Tags und Quelle ändern", ariaLabel: "Name, Tags und Quelle ändern von " + shownName(name) });
+    const name = row.dataset.name, edit = Object.assign(document.createElement("button"), { type: "button", title: "Name, Rufname, Tags und Quelle ändern", ariaLabel: "Name, Rufname, Tags und Quelle ändern von " + shownName(name) });
     edit.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-5L16 4l4 4L9 19zM13 7l4 4"/></svg>';
     edit.onclick = () => openEditor(name, false);
     row.querySelector(".tags").replaceChildren(...tagsOf(name).map(x => Object.assign(document.createElement("span"), { textContent: x })), edit, sourceLink(loraLinks.all[name], shownName(name)));
@@ -1691,8 +1716,9 @@ $("findSource").onclick = async () => {
   if (await saveLink()) info.textContent = `Gefunden und gespeichert: „${found.title}“`;
 };
 $("nameForm").onsubmit = e => { e.preventDefault(); saveName(); };
+$("wordForm").onsubmit = e => { e.preventDefault(); saveWord(); };
 // Also saves what was typed but not saved yet
-$("tagClose").onclick = async () => { if ((await saveName()) & (await saveLink())) $("tagEditor").close(); };
+$("tagClose").onclick = async () => { if ((await saveName()) & (await saveWord()) & (await saveLink())) $("tagEditor").close(); };
 
 // Arrows go in tenths, but only while a field is in use: as a fixed step, the browser would refuse a typed 0.65
 for (const type of ["pointerdown", "focusin"]) document.addEventListener(type, e => { if (e.target.matches('[type=number][step="any"]')) e.target.step = "0.1"; });
@@ -3605,6 +3631,7 @@ $("form").onsubmit = async e => {
       : !$("formatbox").hidden && $("format").value ? fit(...$("format").value.split(":").map(Number), Number($("size").value)) : null };
   exact.pose = poseFile();
   exact.second = secondFile();
+  const words = locked ? [] : settings[4].filter(x => loraWords.all[x.name]).map(x => [shownName(x.name), loraWords.all[x.name]]);
   if (tryout) {
     // SDXL falls apart far below its trained size
     const small = familyOf(settings[5]) === "SDXL" ? .5 : .25, { size } = exact;
@@ -3621,7 +3648,7 @@ $("form").onsubmit = async e => {
         picks = scenes.splice(ownScenes.length);
       }
       // Every scene starts from the same seeds, so the pictures stay alike; so do the strengths of one variant
-      const at = Math.floor(i / k), seed = String(BigInt.asUintN(64, first + BigInt(at % each))), scene = scenes[Math.floor(at / each)] ?? "", text = withStyle(withScene(withScene(base, scene), picks[at] ?? ""), style, photo && !exact.second), chosen = [...settings];
+      const at = Math.floor(i / k), seed = String(BigInt.asUintN(64, first + BigInt(at % each))), scene = scenes[Math.floor(at / each)] ?? "", text = withStyle(withWords(withScene(withScene(base, scene), picks[at] ?? ""), words), style, photo && !exact.second), chosen = [...settings];
       if (strengths.length) chosen[4] = settings[4].map(x => x.name === compared ? { ...x, strength: strengths[i % k] } : x);
       const note = [tryout && "Vorschau, nicht gespeichert", strengths.length && `${shownName(compared)} ${strengths[i % k].toLocaleString("de-DE")}`, ownScenes[Math.floor(at / each)], ownPicks[at]].filter(Boolean).join(" · ");
       return { url: await create(photo, text, ...chosen, { ...exact, seed, caption: photo && scene }, job), seed, note, english: texts ? text : "" };
