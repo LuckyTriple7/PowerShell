@@ -1,0 +1,385 @@
+"""Runs all tests, or only the named ones: python test.py sperre haltung"""
+import copy
+import json
+import re
+import subprocess
+import sys
+import time
+import traceback
+from multiprocessing import Pool
+from pathlib import Path
+
+from nachbau import APP, CHROMA, FLUX, KREA, POSE_LORA, QWEN, REBUILT, SDXL, ZIMAGE, file, kopfkino, png
+
+ROOT = APP.parents[1]
+
+
+def kinds(graph):
+    return {x["class_type"] for x in graph.values()}
+
+
+def model_chain(graph):
+    """What lies between the sampler and the model, nearest to the sampler first; LoRAs by name."""
+    found, at = [], graph["sample"]["inputs"]["model"][0]
+    while "model" in graph[at]["inputs"]:
+        found.append(graph[at]["inputs"].get("lora_name", graph[at]["class_type"]))
+        at = graph[at]["inputs"]["model"][0]
+    return found
+
+
+def tick(k, name, strength=None):
+    row = k.page.locator(f'.lora[data-name="{name}"]')
+    row.locator("[type=checkbox]").check()
+    if strength:
+        row.locator("[type=number]").fill(strength)
+
+
+def is_locked(k, content):
+    """Chooses a picture to edit and tells whether the page treats it as a possibly real person."""
+    k.page.set_input_files("#photo", file("x.png", content))
+    k.page.wait_for_selector("#origin:not([hidden])")
+    locked = k.page.evaluate("document.querySelector('#loras').disabled")
+    assert k.page.is_visible("#modebox") != locked
+    assert k.page.evaluate("name => [...document.querySelector('#model').options].find(o => o.value === name).disabled", REBUILT) == locked
+    return locked
+
+
+def test_bild():
+    with kopfkino() as k:
+        tick(k, "stil.safetensors", "0.7")
+        g, = k.create("Ein Baum")
+        assert g["prompt"]["inputs"]["text"] == "Ein Baum" and g["unet"]["inputs"]["unet_name"] == KREA
+        assert g["latent"]["inputs"] == {"width": 1024, "height": 1024, "batch_size": 1}
+        assert g["lora0"]["inputs"]["strength_model"] == .7 and model_chain(g) == ["stil.safetensors"]
+        assert k.page.is_visible("#result")
+        k.page.click("#exact > summary")
+        k.page.fill("#seed", "18446744073709551615")  # more than a JS number holds
+        k.page.select_option("#format", "16:9")
+        g, = k.create()
+        assert g["sample"]["inputs"]["seed"] == 18446744073709551615, g["sample"]["inputs"]["seed"]
+        assert g["latent"]["inputs"]["width"] > g["latent"]["inputs"]["height"]
+
+
+def test_modelle():
+    with kopfkino() as k:
+        for model, kind in [(FLUX, "EmptyFlux2LatentImage"), (ZIMAGE, "ModelSamplingAuraFlow"), (CHROMA, "ModelSamplingAuraFlow"), (SDXL, "CheckpointLoaderSimple"),
+                            (QWEN, "TextEncodeQwenImage21"), (REBUILT, "EmptySD3LatentImage")]:
+            k.page.select_option("#model", model)
+            negative = k.page.is_visible("#negative")
+            assert negative == (model in (CHROMA, SDXL, QWEN)), model
+            if negative:
+                k.page.fill("#negative", "unscharf")
+            g, = k.create("Ein Baum")
+            assert kind in kinds(g) and model in json.dumps(g), (model, kinds(g))
+            assert ("unscharf" in json.dumps(g)) == negative, model
+            links = [v[0] for x in g.values() for v in x["inputs"].values() if isinstance(v, list)]
+            assert all(x in g for x in links), (model, links)
+
+
+def test_mehrere():
+    with kopfkino() as k:
+        k.page.fill("#scenes", "am Strand\nim Wald")
+        k.page.select_option("#count", "2")
+        assert k.text("#go") == "4 Bilder erstellen"
+        made = k.create("Eine Frau, {Szene}, Foto", jobs=4)
+        assert [g["prompt"]["inputs"]["text"] for g in made] == ["Eine Frau, am Strand, Foto"] * 2 + ["Eine Frau, im Wald, Foto"] * 2
+        seeds = [g["sample"]["inputs"]["seed"] for g in made]
+        assert seeds[:2] == seeds[2:] and seeds[1] == seeds[0] + 1, seeds
+        k.page.fill("#scenes", "")
+        k.page.select_option("#count", "1")
+        tick(k, "stil.safetensors")
+        k.page.select_option("#compare", "stil.safetensors")
+        k.page.fill("#strengths", "0,5 1")
+        made = k.create(jobs=2)
+        assert [g["lora0"]["inputs"]["strength_model"] for g in made] == [.5, 1]
+
+
+def test_zufall():
+    with kopfkino() as k:
+        k.page.click("#traits button:text-is('Haare')")
+        assert k.value("#random").startswith("Haare: blond") and k.page.is_disabled("#traits button:text-is('Haare')")
+        k.page.fill("#random", "Haare: blond, rot\nHut, Mütze")
+        k.page.select_option("#count", "4")
+        texts = [g["prompt"]["inputs"]["text"] for g in k.create("Eine Frau", jobs=4)]
+        assert all(re.fullmatch(r"Eine Frau\W+Haare: (blond|rot), (Hut|Mütze)", x) for x in texts), texts
+        assert sum("blond" in x for x in texts) == 2 and sum("Hut" in x for x in texts) == 2, texts
+
+
+def test_vorschau():
+    with kopfkino() as k:
+        g, = k.create("Ein Baum", "#tryout")
+        assert g["save"]["class_type"] == "PreviewImage" and g["latent"]["inputs"]["width"] == 512 and not k.pictures
+
+
+def test_sperre():
+    """LoRAs, Rebalance and rebuilt models never reach a photo that might show a real person."""
+    with kopfkino() as k:
+        own, = k.create("Ein Baum")
+        tick(k, "stil.safetensors")
+        k.page.select_option("#mode", "rebalance")
+        assert "ConditioningKrea2Rebalance" in kinds(k.create()[0])
+        k.page.select_option("#model", REBUILT)
+        assert is_locked(k, png()), "without a graph"
+        assert k.value("#model") == KREA
+        g, = k.create("Mach den Himmel blau")
+        assert "ConditioningKrea2Rebalance" not in kinds(g) and model_chain(g) == ["Krea2EditModelPatch", "krea2_identity_edit_v2_r128.safetensors"], model_chain(g)
+        assert "_meta" not in g["photo"]
+        assert is_locked(k, png(graph=g)), "a changed photo"
+        assert not is_locked(k, png(graph=own)), "a picture made from text"
+        g, = k.create()
+        assert "stil.safetensors" in model_chain(g) and g["photo"]["_meta"], model_chain(g)
+        assert not is_locked(k, png(graph=g)), "changed, but still nobody real"
+
+        photo = {"class_type": "LoadImage", "inputs": {"image": "foto.png"}}
+        assert is_locked(k, png(graph={**own, "photo": photo})), "a text graph with a photo in it"
+        assert is_locked(k, png(graph={**own, "x": {"class_type": "Fremd", "inputs": {}}})), "an unknown node"
+        assert is_locked(k, png(graph={"photo": photo, "save": own["save"]})), "without a sampler"
+        # Even past the locks of the form the job itself is refused
+        assert k.page.evaluate("""model => { try { graph("x", { width: 64, height: 64, name: "a" }, false, "normal", 1, {}, [], model, { seed: "1" }); return false; }
+                                  catch (e) { return e.message.includes("gesperrt"); } }""", REBUILT)
+
+
+def test_haltung():
+    with kopfkino() as k:
+        k.page.set_input_files("#pose", file("p.png", png(60, 90)))
+        tick(k, "stil.safetensors")
+        g, = k.create("Ein Ritter")
+        assert g["bones"]["inputs"]["draw_face"] is False and model_chain(g) == [POSE_LORA, "stil.safetensors"], model_chain(g)
+        readers = {x["class_type"] for x in g.values() if ["posePhoto", 0] in x["inputs"].values()}
+        assert readers == {"RTDETR_detect", "SDPoseKeypointExtractor"}, readers
+        assert g["latent"]["inputs"]["width"] < g["latent"]["inputs"]["height"]
+
+        assert not is_locked(k, png(graph=g))
+        assert k.page.is_disabled("#pose") and "SDPoseDrawKeypoints" not in kinds(k.create()[0])
+        face, direct = copy.deepcopy(g), copy.deepcopy(g)
+        face["bones"]["inputs"]["draw_face"] = True
+        assert is_locked(k, png(graph=face)), "with a face it is a likeness"
+        direct["source"]["inputs"]["pixels"] = ["posePhoto", 0]
+        assert is_locked(k, png(graph=direct)), "the photo itself reaches the model"
+        k.page.set_input_files("#photo", [])
+        k.page.select_option("#model", FLUX)
+        assert k.page.is_disabled("#pose")
+        k.gallery(next(iter(k.pictures)))
+        k.page.click("#toPose")
+        k.page.wait_for_function("model => document.querySelector('#model').value === model", arg=KREA)
+        assert k.page.is_enabled("#pose") and k.page.is_visible("#poseShown")
+
+
+def test_uebernehmen():
+    """The settings of a picture lead to exactly the same job again."""
+    with kopfkino() as k:
+        for model, lora in ((KREA, "stil.safetensors"), (SDXL, "alt.safetensors")):
+            k.clear()
+            k.page.select_option("#model", model)
+            if model == KREA:
+                k.page.select_option("#mode", "rebalance")
+            tick(k, lora, "0.6")
+            k.page.select_option("#format", "3:4")
+            first, = k.create("Ein Haus")
+            k.clear()
+            assert k.value("#scene") == "" and not k.page.locator(".lora :checked").count()
+            k.gallery(list(k.pictures)[-1])
+            k.page.click("#reuse")
+            k.page.wait_for_function("document.querySelector('#scene').value && document.querySelector('#seed').value")
+            again, = k.create()
+            for g in (first, again):
+                del g["save"]["inputs"]["filename_prefix"]
+            assert first == again, (first, again)
+
+
+def test_bilder():
+    with kopfkino() as k:
+        k.create("Ein Baum")
+        k.page.select_option("#model", FLUX)
+        k.create("Ein Haus am Meer")
+        tree, house = k.pictures
+        k.gallery()
+        assert k.shown() == [house, tree]
+        k.page.fill("#byText", "meer")
+        k.wait_text("#galleryInfo", "1 von 2")
+        assert k.shown() == [house]
+        k.page.fill("#byText", "")
+
+        def click(name, what):
+            k.page.hover(f'#thumbs > div[data-name="{name}"]')
+            k.page.click(f'#thumbs > div[data-name="{name}"] {what}')
+        click(tree, ".star")
+        k.page.check("#byStar")
+        k.wait_text("#galleryInfo", "1 von 2")
+        assert k.shown() == [tree] and k.stored["/userdata/favorites.json"] == {tree: True}
+        k.page.uncheck("#byStar")
+        click(tree, ".bin")
+        k.page.wait_for_function("document.querySelectorAll('#thumbs > div:not([hidden])').length === 1")
+        assert k.shown() == [house] and not k.deleted, "the own bin deletes no file"
+        k.page.click("#folders button:has-text('Papierkorb')")
+        assert k.shown() == [tree]
+        click(tree, ".bin")
+        k.page.wait_for_function("document.querySelectorAll('#thumbs > div').length === 1")
+        assert k.deleted == [tree]
+
+
+def test_bereich():
+    with kopfkino() as k:
+        k.create("Ein Mann im Park")
+        name, = k.pictures
+        k.gallery(name)
+        k.page.click("#cutOut")
+        k.wait_text("#caption", "Freigestellt")
+        assert "RemoveBackground" in kinds(k.jobs[-1]) and k.jobs[-1]["photo"]["_meta"]
+        cut = list(k.pictures)[-1]
+        k.pictures["fremd.png"] = png()
+        k.gallery("fremd.png")
+        assert k.page.is_hidden("#repaint")
+        k.page.click("#close")
+        k.gallery(cut)
+        assert k.page.is_visible("#repaint")
+        k.page.click("#close")
+        k.gallery(name)
+        k.page.click("#repaint")
+        k.page.wait_for_selector("#painter[open]")
+        k.page.evaluate("translate = async text => text")  # would be a job of its own for the text model
+        k.page.fill("#findText", "Jacke")
+        k.page.click("#findGo")
+        k.wait_text("#painterInfo", "Markiert")
+        assert k.jobs[-1]["words"]["inputs"]["text"] == "Jacke:20"
+        k.page.fill("#paintText", "rote Jacke")
+        k.page.evaluate("document.querySelector('#paintForm').requestSubmit()")
+        k.wait_text("#caption", "Bereich geändert")
+        g = k.jobs[-1]
+        assert g["photo"]["inputs"]["image"] == f"{name} [output]" and g["whole"]["inputs"]["destination"] == ["photo", 0] and "maske.png" in k.uploads
+
+
+def test_groesser():
+    with kopfkino() as k:
+        for way, factor, kind in [("fast", "2", "ImageScaleBy"), ("fast", "4", "ImageUpscaleWithModel"), ("good", "2", "SeedVR2Conditioning")]:
+            before = len(k.jobs)
+            k.page.set_input_files("#bigPhoto", file("foto.png", png()))
+            k.page.select_option("#way", way)
+            k.page.select_option("#factor", factor)
+            k.page.click("#bigGo")
+            k.wait_text("#bigStatus", "Fertig")
+            assert len(k.jobs) == before + 1 and kind in kinds(k.jobs[-1]), kinds(k.jobs[-1])
+
+
+def test_umwandeln():
+    with kopfkino() as k:
+        k.page.set_input_files("#convertFiles", file("a.png", png(graph={"geheim": {}})))
+        assert k.value("#convertTo") == "image/jpeg"
+        assert k.page.evaluate("[...document.querySelector('#convertTo').options].map(o => o.disabled)") == [False, True]
+        with k.page.expect_download() as got:
+            k.page.click("#convertGo")
+        data = Path(got.value.path()).read_bytes()
+        assert got.value.suggested_filename == "a.jpg" and data[:2] == b"\xff\xd8" and b"geheim" not in data
+
+
+def test_fehler():
+    with kopfkino() as k:
+        k.failure = "CUDA out of memory"
+        k.create("Ein Baum")
+        assert "Speicher der Grafikkarte reicht nicht" in k.text("#status")
+        k.failure = "gone"
+        k.create()
+        assert "mittendrin beendet" in k.text("#status")
+        k.failure, k.running = None, True
+        k.page.click("#go")
+        k.wait_text("#go", "einreihen")
+        while len(k.jobs) < 3:
+            k.page.wait_for_timeout(20)
+        k.page.wait_for_timeout(100)
+        k.page.click("#cancel")
+        k.wait_text("#status", "Abgebrochen")
+        assert ("/interrupt", {"prompt_id": "2"}) in k.posts, k.posts
+        k.running = False
+        k.create()
+        assert k.text("#status").startswith("Fertig")
+
+
+def test_fehlende_modelle():
+    with kopfkino() as k:
+        assert k.page.is_visible("#poseBox") and k.page.is_visible("#way")
+    with kopfkino(missing={POSE_LORA, "seedvr2_ema_vae_fp16.safetensors", "birefnet.safetensors", KREA}) as k:
+        assert k.page.is_hidden("#poseBox") and k.page.is_hidden("#way")
+        assert KREA not in k.page.locator("#model option").evaluate_all("x => x.map(o => o.value)")
+        k.create("Ein Baum")
+        k.gallery(next(iter(k.pictures)))
+        assert k.page.is_hidden("#cutOut")
+
+
+def test_aufteilung():
+    with kopfkino(width=1900) as k:
+        page = k.page
+
+        def widths():
+            return page.evaluate("[document.querySelector('#form').offsetWidth, document.querySelector('#view').offsetWidth]")
+
+        def drag(by):
+            x = page.locator("#divider").bounding_box()["x"] + 8
+            page.mouse.move(x, 400)
+            page.mouse.down()
+            page.mouse.move(x + by, 400, steps=4)
+            page.mouse.up()
+
+        def fits():
+            return page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        left, right = widths()
+        drag(200)
+        assert widths() == [left + 200, right - 200] and fits()
+        k.open()
+        assert widths()[0] == left + 200, "kept after a reload"
+        k.clear()
+        assert widths()[0] == left + 200, "kept after clearing the form"
+        drag(3000)
+        assert widths()[1] == 400
+        drag(-3000)
+        assert widths()[0] == 340 and fits()
+        page.focus("#divider")
+        page.keyboard.press("ArrowRight")
+        assert widths()[0] == 360
+        page.dblclick("#divider", position={"x": 8, "y": 300})
+        assert widths() == [left, right]
+        for width in (1010, 390):
+            page.set_viewport_size({"width": width, "height": 800})
+            assert fits() and page.is_visible("#divider") == (width > 1000), width
+
+
+def test_dateien():
+    """Without a browser: model detection, equal version numbers, scripts Windows PowerShell can read."""
+    sys.path.insert(0, str(APP))
+    from family import detect
+    for key, found in [("txt_fusion.a.lora_A.weight", ("krea2", True)), ("distilled_guidance_layer.x", ("chroma", False)), ("conditioner.embedders.1.model.x", ("SDXL", False)),
+                       ("noise_refiner.0.x", ("zimage", False)), ("irgendwas", ("unbekannt", False))]:
+        assert detect({key: {}}) == found, (key, detect({key: {}}))
+
+    def read(name):
+        return (ROOT / name).read_text(encoding="utf-8-sig")
+    versions = [re.search(pattern, read(name))[1] for name, pattern in [
+        ("Install-Kopfkino.ps1", r"(?m)^\$version = '([\d.]+)'"), ("README.md", r"\*\*([\d.]+)\*\*"), ("CHANGELOG.md", r"## \[([\d.]+)\]"),
+        ("app/einfache-seite/web/index.html", r'id="version">([\d.]+)<'), ("../README.md", r"(?s)Kopfkino.*?\(v([\d.]+)\)")]]
+    assert len(set(versions)) == 1, versions
+    assert (ROOT / "app/start.ps1").read_bytes().isascii()
+    for name in ("Install-Kopfkino.ps1", "app/einstellungen.ps1"):
+        assert (ROOT / name).read_bytes().startswith(b"\xef\xbb\xbf"), name + " needs a BOM for its umlauts"
+    for name in ("Install-Kopfkino.ps1", "app/einstellungen.ps1", "app/start.ps1"):
+        script = f"$e = $null; [void][Management.Automation.Language.Parser]::ParseFile('{ROOT / name}', [ref]$null, [ref]$e); $e.Count"
+        assert subprocess.run(["powershell", "-NoProfile", "-Command", script], capture_output=True, text=True, check=True).stdout.strip() == "0", name
+
+
+def run(name):
+    start, problem = time.time(), ""
+    try:
+        globals()["test_" + name]()
+    except Exception:
+        problem = traceback.format_exc()
+    return name, problem, time.time() - start
+
+
+if __name__ == "__main__":
+    sys.stdout.reconfigure(encoding="utf-8")
+    names = sys.argv[1:] or [x[5:] for x in globals() if x.startswith("test_")]
+    failed = 0
+    with Pool(min(6, len(names))) as pool:
+        for name, problem, seconds in pool.imap_unordered(run, names):
+            failed += bool(problem)
+            print("FEHLER" if problem else "ok    ", name, f"{seconds:.0f} s", problem and "\n" + problem)
+    print(f"{len(names) - failed} von {len(names)} Tests ok")
+    sys.exit(bool(failed))
