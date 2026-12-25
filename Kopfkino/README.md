@@ -1,6 +1,6 @@
 # Kopfkino
 
-Aktuelle Version: **0.7.15.0**. Änderungen stehen in [`CHANGELOG.md`](CHANGELOG.md).
+Aktuelle Version: **0.7.16.0**. Änderungen stehen in [`CHANGELOG.md`](CHANGELOG.md).
 
 Bilder mit KI auf dem eigenen Windows-Rechner erstellen, ohne Konto und ohne Cloud. Kopfkino ist eine einfache deutsche Oberfläche für [ComfyUI](https://github.com/Comfy-Org/ComfyUI). Der Installer richtet alles ein: ComfyUI, die Bildmodelle, die Seite und ein Desktop-Symbol.
 
@@ -12,11 +12,11 @@ Bilder mit KI auf dem eigenen Windows-Rechner erstellen, ohne Konto und ohne Clo
 | Grafikkarte | NVIDIA mit mindestens 8 GB Speicher, Treiber 580 oder neuer |
 | Arbeitsspeicher | 32 GB empfohlen |
 | Freier Platz | etwa 25 GB, mit allen Modellen etwa 57 GB |
-| Internet | nur für die Installation (etwa 15 GB Download) und für **Quelle suchen** |
+| Internet | nur für die Installation (etwa 15 GB Download) sowie für **Quelle suchen** und **Nach neuer Version suchen** |
 
 ## Installation
 
-1. Auf der [Startseite des Repos](https://github.com/LuckyTriple7/PowerShell) **Code → Download ZIP** wählen und die Datei entpacken.
+1. Eine der beiden ZIP-Dateien laden und entpacken: [**main**](https://github.com/LuckyTriple7/PowerShell/archive/refs/heads/main.zip) ist stabil, [**dev**](https://github.com/LuckyTriple7/PowerShell/archive/refs/heads/dev.zip) hat das Neueste und ist weniger getestet. Fehlt in `main` der Ordner `Kopfkino`, ist er dort noch nicht angekommen, dann `dev` nehmen.
 2. Im Ordner `Kopfkino` die Datei **`Install.cmd`** doppelt anklicken. Warnt Windows vor einer unbekannten Datei: **Weitere Informationen → Trotzdem ausführen**.
 3. Installationsordner bestätigen und zusätzliche Modelle auswählen. Danach läuft alles von selbst.
 4. Kopfkino über das Symbol auf dem Desktop starten.
@@ -50,6 +50,9 @@ Modelle=C:\Kopfkino\ComfyUI\models
 
 ; Optional: Adresse eines eigenen SkySend-Servers. Leer heißt aus.
 SkySend=
+
+; Woher neue Versionen von Kopfkino kommen: main oder dev.
+Branch=main
 ```
 
 | Eintrag | Bedeutung | Voreinstellung |
@@ -57,6 +60,7 @@ SkySend=
 | `Bilder` | Ordner für die fertigen Bilder, wird bei Bedarf angelegt | `Bilder` im Installationsordner |
 | `Modelle` | Modellordner mit den Unterordnern `checkpoints`, `diffusion_models`, `loras`, `text_encoders`, `upscale_models`, `vae` und `vae_approx` | `ComfyUI\models` im Installationsordner |
 | `SkySend` | optional, siehe [Bilder per Link teilen](#bilder-per-link-teilen-optional) | leer, also aus |
+| `Branch` | Zweig auf GitHub, nach dem sich die Suche nach neuen Versionen und die Links in der Hilfe richten: `main` (stabil) oder `dev` (das Neueste) | wie die geladene ZIP-Datei, sonst `main` |
 
 - Änderungen gelten ab dem nächsten Start: das dunkle Textfenster schließen und Kopfkino neu starten.
 - Bei den Ordnern sind vollständige Pfade nötig. Leerzeichen und Umlaute sind erlaubt, Anführungszeichen nicht nötig, Angaben wie `%USERPROFILE%\Pictures\Kopfkino` gehen auch.
@@ -135,6 +139,7 @@ Bei hochgeladenen Fotos sind LoRAs, Rebalance und umgebaute Modelle gesperrt, we
 
 ## Aktualisieren und entfernen
 
+- **Nach neuer Version suchen:** Der Knopf in der Hilfe (Fragezeichen oben rechts) fragt bei GitHub nach neuen Versionen von Kopfkino und ComfyUI. Von allein sucht Kopfkino nicht, und installiert wird dabei nichts.
 - **Aktualisieren:** Neue Version herunterladen, Kopfkino schließen, `Install.cmd` starten und denselben Ordner angeben. Bilder, Modelle, Listen, Favoriten und `kopfkino.ini` bleiben erhalten.
 - **Vorhandenes ComfyUI:** Wird der Ordner einer portablen ComfyUI-Installation angegeben (mit `ComfyUI` und `python_embeded` darin), benutzt der Installer sie weiter. Getestet ist ComfyUI 0.49.0.
 - **Entfernen:** Eigene Bilder aus `Bilder` sichern, dann den Installationsordner und das Desktop-Symbol löschen, dazu einen eigenen Modell- oder Bilderordner, falls eingestellt. Mehr legt der Installer nicht an.

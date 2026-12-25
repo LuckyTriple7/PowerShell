@@ -24,7 +24,7 @@
 param([string]$Target, [string]$Modelle, [string]$Bilder, [switch]$ZImage, [switch]$Chroma, [switch]$SDXL, [switch]$Yes, [switch]$NoShortcut)
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue' # the progress bar of Expand-Archive slows it down
-$version = '0.7.15.0'
+$version = '0.7.16.0'
 . "$PSScriptRoot\app\einstellungen.ps1"
 
 # Fixed revisions with checksums, so everyone gets the tested files
@@ -140,6 +140,8 @@ function Install-Kopfkino {
   Write-Host "`n  Die Modelle haben eigene Lizenzen, Krea 2 und Identity Edit mit Einschränkungen. Links stehen in der README."
   if (-not $Yes -and -not (Test-Answer 'Lizenzen beachten und Installation starten?')) { Write-Host 'Abgebrochen, nichts wurde geändert.'; return }
   [void](New-Item -ItemType Directory -Force $Target)
+  # The ZIP of GitHub unpacks into PowerShell-<branch>; an entry that is already there stays
+  $chosen.Branch = if ($PSScriptRoot -match '\\PowerShell-dev(\\|$)') { 'dev' } else { 'main' }
   Set-Setting $ini $chosen # now, so an interrupted installation remembers the folders
 
   Write-Step '2. ComfyUI'

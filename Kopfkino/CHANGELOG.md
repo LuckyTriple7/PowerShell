@@ -2,6 +2,11 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.7.16.0] - 2026-12-25
+### Nach neuer Version suchen
+- Die Hilfe zeigt jetzt auch die Version von ComfyUI. **Nach neuer Version suchen** fragt auf Klick bei GitHub nach neuen Versionen von Kopfkino und ComfyUI.
+- Neuer Eintrag `Branch` in `kopfkino.ini`: `main` (stabil) oder `dev` (das Neueste). Danach richten sich die Suche, der Download und die Links in der Hilfe.
+
 ## [0.7.15.0] - 2026-12-25
 ### Stil ändern ohne Text
 - Sind ein Bild und ein Stil ausgewählt, muss im Textfeld nichts mehr stehen. Alles außer dem Stil soll dann gleich bleiben.

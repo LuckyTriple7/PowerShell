@@ -233,6 +233,7 @@ dialog::backdrop { background: #0009; }
 #help h3 { margin: 24px 0 8px; font-size: 15px; font-weight: 600; }
 #help a { margin-right: 16px; color: var(--text); }
 #helpClose { margin-top: 24px; }
+#updateCheck { margin-top: 12px; }
 #keys { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 8px 16px; margin: 0; }
 #keys dt { font-weight: 500; }
 #keys dd { margin: 0; color: var(--second); }
@@ -513,7 +514,9 @@ dialog::backdrop { background: #0009; }
 </dialog>
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
-  <p>Kopfkino <span id="version">0.7.15.0</span></p>
+  <p>Kopfkino <span id="version">0.7.16.0</span><span id="comfyVersion"></span></p>
+  <button type="button" id="updateCheck">Nach neuer Version suchen</button>
+  <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
   <dl id="keys">
     <dt>Alt+1</dt><dd>Nach oben zum Prompt</dd>
@@ -534,7 +537,7 @@ dialog::backdrop { background: #0009; }
     <dt>„Speicher voll“ oder sehr langsam</dt><dd>Bildgröße „Normal“ wählen, andere Programme schließen, „Speicher freigeben“ anklicken.</dd>
     <dt>Bilder weitergeben</dt><dd>In jeder PNG-Datei stehen Prompt, Modell und LoRAs.</dd>
   </dl>
-  <p><a href="https://github.com/LuckyTriple7/PowerShell/blob/dev/Kopfkino/README.md" target="_blank" rel="noopener noreferrer">Ganze Anleitung</a> <a href="https://github.com/LuckyTriple7/PowerShell/blob/dev/Kopfkino/CHANGELOG.md" target="_blank" rel="noopener noreferrer">Was ist neu?</a></p>
+  <p id="helpLinks"><a href="https://github.com/LuckyTriple7/PowerShell/blob/dev/Kopfkino/README.md" target="_blank" rel="noopener noreferrer">Ganze Anleitung</a> <a href="https://github.com/LuckyTriple7/PowerShell/blob/dev/Kopfkino/CHANGELOG.md" target="_blank" rel="noopener noreferrer">Was ist neu?</a></p>
   <button type="button" id="helpClose">Schließen</button>
 </dialog>
 <dialog id="trainer" aria-labelledby="trainTitle">
@@ -567,6 +570,42 @@ function showTheme() {
 $("theme").onclick = () => { document.documentElement.style.colorScheme = localStorage.theme = isDark() ? "light" : "dark"; showTheme(); };
 windowsDark.onchange = showTheme;
 $("helpOpen").onclick = () => { $("help").showModal(); $("help").focus(); $("help").scrollTop = 0; };
+// Everything on GitHub follows the branch chosen in kopfkino.ini
+const REPO = "https://github.com/LuckyTriple7/PowerShell";
+async function readVersion(query = "") {
+  const r = await fetch("/einfache-seite/version" + query);
+  if (!r.ok) throw new Error();
+  const x = await r.json();
+  $("comfyVersion").textContent = `, ComfyUI ${x.comfy}`;
+  for (const a of $("helpLinks").children) a.href = a.href.replace(/\/blob\/\w+\//, `/blob/${x.branch}/`);
+  return x;
+}
+readVersion().catch(() => {}); // the button reports it
+$("updateCheck").onclick = async () => {
+  const line = (text, title, url) => {
+    const p = document.createElement("p");
+    p.append(text);
+    if (url) p.append(" ", Object.assign(document.createElement("a"), { href: url, target: "_blank", rel: "noopener noreferrer", textContent: title }));
+    return p;
+  };
+  const newer = (a, b) => a.localeCompare(b, "en", { numeric: true }) > 0;
+  $("updateCheck").disabled = true;
+  $("updateInfo").replaceChildren(line("Wird gesucht …"));
+  try {
+    const { comfy, branch, newest } = await readVersion("?check"), own = $("version").textContent, from = `Zweig ${branch.toUpperCase()}`;
+    $("updateInfo").replaceChildren(
+      newest.kopfkino === "" ? line(`Kopfkino: Im ${from} gibt es Kopfkino noch nicht. Ändern lässt sich das in kopfkino.ini bei „Branch“.`)
+        : !newest.kopfkino ? line("Kopfkino: Die neueste Version ließ sich nicht abfragen. Besteht eine Internetverbindung?")
+        : newer(newest.kopfkino, own) ? line(`Kopfkino ${newest.kopfkino} ist da (${from}). Herunterladen, entpacken, Kopfkino schließen und „Install.cmd“ mit demselben Ordner starten.`, "Herunterladen", `${REPO}/archive/refs/heads/${branch}.zip`)
+        : line(newer(own, newest.kopfkino) ? `Kopfkino: Deine Version ist neuer als die im ${from} (${newest.kopfkino}).` : `Kopfkino ist aktuell (${from}).`),
+      !newest.comfy ? line("ComfyUI: Die neueste Version ließ sich nicht abfragen. Besteht eine Internetverbindung?")
+        : newer(newest.comfy, comfy) ? line(`ComfyUI ${newest.comfy} ist da. Nötig ist das nur, wenn dir etwas fehlt, denn Kopfkino ist damit vielleicht noch nicht getestet.`, "Was ist neu?", "https://github.com/Comfy-Org/ComfyUI/releases/latest")
+        : line("ComfyUI ist aktuell."));
+  } catch {
+    $("updateInfo").replaceChildren(line("Das ging nicht. Starte Kopfkino einmal neu: das dunkle Textfenster schließen, dann das Desktop-Symbol anklicken."));
+  }
+  $("updateCheck").disabled = false;
+};
 $("helpClose").onclick = () => $("help").close();
 showTheme();
 

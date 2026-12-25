@@ -14,6 +14,7 @@ from ctypes import wintypes
 
 import folder_paths
 import psutil
+from comfyui_version import __version__ as COMFY
 from aiohttp import ClientError, ClientSession, ClientTimeout, web
 from PIL import Image
 from server import PromptServer
@@ -202,6 +203,36 @@ async def find_source(request):
         return web.json_response({"url": url, "title": str(found["model"]["name"]), "sha256": digest})
     except (ClientError, OSError, ValueError, KeyError, TypeError):  # a timeout is an OSError too
         return web.json_response({"sha256": digest}, status=502)
+
+
+BRANCH = "dev" if os.environ.get("KOPFKINO_BRANCH") == "dev" else "main"
+NEWEST = {
+    "kopfkino": (f"https://raw.githubusercontent.com/LuckyTriple7/PowerShell/{BRANCH}/Kopfkino/Install-Kopfkino.ps1", r"(?m)^\$version = '([\d.]+)'"),
+    "comfy": ("https://api.github.com/repos/Comfy-Org/ComfyUI/releases/latest", r'"tag_name":\s*"v([\d.]+)"'),
+}
+
+
+async def newest(session, url, pattern):
+    """The version number at this address, "" if there is none, None if it could not be read."""
+    try:
+        async with session.get(url) as answer:
+            if answer.status == 404:
+                return ""
+            answer.raise_for_status()
+            found = re.search(pattern, await answer.text())
+        return found and found[1]
+    except (ClientError, OSError, ValueError):  # a timeout is an OSError too
+        return None
+
+
+@PromptServer.instance.routes.get("/einfache-seite/version")
+async def get_version(request):
+    """What is installed; GitHub is only asked for newer versions when someone clicks."""
+    found = {"comfy": COMFY, "branch": BRANCH}
+    if "check" in request.query:
+        async with ClientSession(timeout=ClientTimeout(total=15)) as session:
+            found["newest"] = dict(zip(NEWEST, await asyncio.gather(*(newest(session, *x) for x in NEWEST.values()))))
+    return web.json_response(found)
 
 
 # Sharing over a SkySend server is optional: without an address in kopfkino.ini the page does not offer it

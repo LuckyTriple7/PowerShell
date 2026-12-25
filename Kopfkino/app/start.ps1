@@ -35,11 +35,14 @@ try {
   $missing = @{}
   if (-not $pictures) { $missing.Bilder = $pictures = "$PSScriptRoot\Bilder" }
   if (-not $models) { $missing.Modelle = $models = $ownModels }
-  if ($missing.Count -or -not (Select-String -LiteralPath $ini -Pattern '^\s*SkySend\s*=' -Quiet)) { Set-Setting $ini $missing }
+  if ($missing.Count -or @('SkySend', 'Branch' | Where-Object { -not (Select-String -LiteralPath $ini -Pattern "^\s*$_\s*=" -Quiet) }).Count) { Set-Setting $ini $missing }
   # Optional, so a wrong address must not keep Kopfkino from starting
   $share = "$(Get-Entry $ini 'SkySend')".TrimEnd('/')
   if ($share -and $share -notmatch '^https://[^\s"/?#]+(/[^\s"?#]*)?$') { Write-Host "kopfkino.ini: SkySend braucht eine Adresse mit https:// (nicht $share). Teilen ist aus." -ForegroundColor Yellow; $share = '' }
   $env:KOPFKINO_SKYSEND = $share
+  $branch = "$(Get-Entry $ini 'Branch')".ToLower()
+  if ($branch -notin '', 'main', 'dev') { Write-Host "kopfkino.ini: Branch kann nur main oder dev sein (nicht $branch). Es gilt main." -ForegroundColor Yellow }
+  $env:KOPFKINO_BRANCH = if ($branch -eq 'dev') { 'dev' } else { 'main' }
   [void](New-Item -ItemType Directory -Force $pictures -ErrorAction Stop)
   $extra = ''
   if ($models -ne $ownModels) {

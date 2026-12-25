@@ -34,5 +34,8 @@ function Set-Setting([string]$ini, [hashtable]$values) {
   if (-not ($lines -match '^\s*SkySend\s*=')) {
     $lines += '', '; Optional: Adresse eines eigenen SkySend-Servers, um Bilder verschlüsselt per Link zu teilen,', '; zum Beispiel https://share.example.com. Leer heißt aus.', 'SkySend='
   }
+  if (-not ($lines -match '^\s*Branch\s*=')) {
+    $lines += '', '; Woher neue Versionen von Kopfkino kommen: main (stabil) oder dev (das Neueste, weniger getestet).', "Branch=$(if ($values.Branch) { $values.Branch } else { 'main' })"
+  }
   [IO.File]::WriteAllLines($ini, [string[]]$lines, (New-Object Text.UTF8Encoding $true)) # with BOM, so every editor shows the umlauts
 }
