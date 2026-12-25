@@ -1,6 +1,6 @@
 # Kopfkino
 
-Aktuelle Version: **0.7.9.0**. Änderungen stehen in [`CHANGELOG.md`](CHANGELOG.md).
+Aktuelle Version: **0.7.10.0**. Änderungen stehen in [`CHANGELOG.md`](CHANGELOG.md).
 
 Bilder mit KI auf dem eigenen Windows-Rechner erstellen, ohne Konto und ohne Cloud. Kopfkino ist eine einfache deutsche Oberfläche für [ComfyUI](https://github.com/Comfy-Org/ComfyUI). Der Installer richtet alles ein: ComfyUI, die Bildmodelle, die Seite und ein Desktop-Symbol.
 
@@ -102,8 +102,9 @@ Die Leiste oben bleibt beim Scrollen stehen und springt zu den Bereichen. Mit de
 | **Alt+1** | nach oben zum Prompt |
 | **Alt+2** | Modell |
 | **Alt+3** | LoRAs |
-| **Alt+4** | Bild größer machen |
-| **Alt+5** | Meine Bilder |
+| **Alt+4** | Bildformat |
+| **Alt+5** | Bild größer machen |
+| **Alt+6** | Meine Bilder |
 | **Strg+Enter** | Bild erstellen (im Formular) |
 | **Alt+R** | Zurücksetzen, leert das ganze Formular |
 | **←**, **→**, **Entf** | im geöffneten Bild: neueres, älteres, löschen |

@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.7.10.0] - 2026-12-25
+### Sprung zum Bildformat
+- Oben in der Leiste und mit **Alt+4** geht es direkt zum Bildformat. „Größer machen“ liegt jetzt auf **Alt+5**, „Meine Bilder“ auf **Alt+6**.
+
 ## [0.7.9.0] - 2026-12-25
 ### Megapixel im geöffneten Bild
 - „Meine Bilder“: Neben Breite und Höhe steht jetzt auch die Größe in Megapixeln (MP).
