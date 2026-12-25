@@ -242,6 +242,25 @@ def test_zwei_anhaken():
         g, = k.create("Beide gehen spazieren")
         assert "photo2" in g
 
+        def remove(field):
+            k.page.click(f'.picked button[data-field="{field}"]')
+        tick(k, "stil.safetensors")
+        remove("photo")
+        k.page.wait_for_selector("#second:enabled")
+        assert files() == [woman, None] and k.page.is_visible("#preview") and k.page.is_hidden("#secondShown"), "the second one moves up"
+        choose(man, woman)
+        k.page.click("#pairSelected")
+        k.page.wait_for_selector("#selection", state="hidden")
+        remove("second")
+        assert files() == [man, None]
+        k.page.set_input_files("#pose", file("p.png", png()))
+        remove("photo")
+        assert files() == [None, None] and k.page.is_hidden("#preview") and k.page.is_hidden("#secondBox")
+        assert k.page.is_visible("#poseShown") and k.value("#scene") == "Beide gehen spazieren", "everything else stays"
+        assert k.page.is_checked('.lora[data-name="stil.safetensors"] [type=checkbox]')
+        remove("pose")
+        assert k.page.is_hidden("#poseShown") and "LoadImage" not in kinds(k.create()[0])
+
 
 def test_uebernehmen():
     """The settings of a picture lead to exactly the same job again."""

@@ -111,11 +111,14 @@ meter::-moz-meter-bar { background: var(--accent); border-radius: 2px; }
 
 img { display: block; max-width: 100%; border-radius: 4px; }
 #previews { display: flex; gap: 8px; align-items: flex-start; }
-#previews img { min-width: 0; max-width: 100%; max-height: 240px; margin-top: 12px; border-radius: 4px; }
+.picked { position: relative; width: fit-content; max-width: 100%; margin-top: 12px; }
+.picked:has(> img[hidden]) { display: none; }
+.picked img { max-height: 240px; }
+.picked button { position: absolute; top: 4px; right: 4px; min-height: 32px; padding: 8px; line-height: 0; }
 /* Half the row each, once there are two */
-#previews:has(#secondShown:not([hidden])) img { max-width: calc(50% - 4px); }
+#previews:has(#secondShown:not([hidden])) .picked { max-width: calc(50% - 4px); }
 /* The second one does not count then */
-form:has(#secondBox[hidden], #second:disabled) #secondShown { display: none; }
+form:has(#secondBox[hidden], #second:disabled) .picked:has(> #secondShown) { display: none; }
 #restore { display: block; margin-top: 12px; }
 #restore[hidden] { display: none; }
 #refineInfo, #listInfo, #freeInfo, #notifyInfo, #compareInfo, #painterInfo, #scenesInfo, #randomInfo, #poseInfo, #secondInfo, #convertInfo, #origin, #modelInfo, #loraInfo, #loraOther, #filterInfo, #galleryInfo, #tagInfo, #fileInfo, #modelFilterInfo { font-size: 13px; color: var(--second); overflow-wrap: anywhere; }
@@ -155,7 +158,6 @@ form:has(#secondBox[hidden], #second:disabled) #secondShown { display: none; }
 .tags a:hover, .tags button:hover { color: var(--text); }
 .choices { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
 #traits { margin: 0 0 8px; }
-#poseShown { max-width: 100%; max-height: 160px; margin-top: 8px; border-radius: 8px; }
 .choices button { min-height: 32px; padding: 4px 12px; font-size: 13px; font-weight: 400; overflow-wrap: anywhere; }
 .choices button[aria-pressed=true] { background: var(--accent); color: var(--on); }
 
@@ -307,7 +309,7 @@ dialog::backdrop { background: #0009; }
     <label for="photo">Foto oder Bild bearbeiten (optional)</label>
     <input type="file" id="photo" accept="image/*">
   </div>
-  <div id="previews"><img id="preview" alt="Dein Bild" hidden><img id="secondShown" alt="Dein zweites Bild" hidden></div>
+  <div id="previews"><div class="picked"><img id="preview" alt="Dein Bild" hidden><button type="button" data-field="photo" title="Bild entfernen" aria-label="Bild entfernen"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div class="picked"><img id="secondShown" alt="Dein zweites Bild" hidden><button type="button" data-field="second" title="Zweites Bild entfernen" aria-label="Zweites Bild entfernen"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div></div>
   <button type="button" id="restore" title="Trägt oben einen fertigen Text für alte oder unscharfe Fotos ein" hidden>Foto auffrischen</button>
   <p id="origin" role="status" hidden></p>
   <div id="secondBox" hidden>
@@ -323,7 +325,7 @@ dialog::backdrop { background: #0009; }
     <label for="pose">Körperhaltung aus einem Bild übernehmen (optional)</label>
     <input type="file" id="pose" accept="image/*" aria-describedby="poseInfo">
     <p id="poseInfo"></p>
-    <img id="poseShown" alt="Vorlage für die Haltung" hidden>
+    <div class="picked"><img id="poseShown" alt="Vorlage für die Haltung" hidden><button type="button" data-field="pose" title="Vorlage entfernen" aria-label="Vorlage entfernen"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   </div>
   <div id="modelHead"><label for="model">Modell</label><button type="button" id="modelName" title="Name, Tags und Quelle ändern" aria-label="Name, Tags und Quelle des Modells ändern"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-5L16 4l4 4L9 19zM13 7l4 4"/></svg></button><span id="modelLink"></span></div>
   <div id="modelFilter" class="choices" role="group" aria-label="Modelle nach Tags filtern" hidden></div>
@@ -550,7 +552,7 @@ dialog::backdrop { background: #0009; }
 </dialog>
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
-  <p>Kopfkino <span id="version">0.7.24.0</span><span id="comfyVersion"></span></p>
+  <p>Kopfkino <span id="version">0.7.25.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -1959,6 +1961,20 @@ $("pose").onchange = () => {
   URL.revokeObjectURL($("poseShown").src);
   $("poseShown").hidden = !file;
   if (file) $("poseShown").src = URL.createObjectURL(file);
+};
+
+for (const button of document.querySelectorAll(".picked button")) button.onclick = async () => {
+  const field = $(button.dataset.field), next = secondFile();
+  field.value = "";
+  if (field.id === "photo" && next) { // the second one moves up
+    const data = new DataTransfer(); // a list handed over directly would be shared, and emptied with the other field
+    data.items.add(next);
+    field.files = data.files;
+    $("second").value = "";
+    $("second").onchange();
+  }
+  field.focus({ preventScroll: true }); // the button is gone
+  await field.onchange();
 };
 
 // Only fills in the form, so the text can still be changed. Nothing about colour, as a black and white photo would get painted

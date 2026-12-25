@@ -2,6 +2,11 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.7.25.0] - 2026-12-25
+### Ausgewählte Bilder entfernen
+- Jedes ausgewählte Bild im Formular hat ein **✕** zum Entfernen, auch die Vorlage für die Körperhaltung. Text und Einstellungen bleiben stehen.
+- Wird bei zwei Bildern das erste entfernt, rückt das zweite nach.
+
 ## [0.7.24.0] - 2026-12-25
 ### Zwei Figuren in ein Bild
 - „Meine Bilder“: Zwei Bilder anhaken und mit **Beide als Vorlage nehmen** ins Formular holen. Das zuerst angehakte ist Bild 1.
