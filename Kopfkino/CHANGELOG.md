@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.7.24.0] - 2026-12-25
+### Zwei Figuren in ein Bild
+- „Meine Bilder“: Zwei Bilder anhaken und mit **Beide als Vorlage nehmen** ins Formular holen. Das zuerst angehakte ist Bild 1.
+
 ## [0.7.23.1] - 2026-12-25
 ### Zwei Figuren in ein Bild
 - Die beiden ausgewählten Bilder stehen nebeneinander statt untereinander.

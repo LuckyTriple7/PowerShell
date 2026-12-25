@@ -470,7 +470,7 @@ dialog::backdrop { background: #0009; }
   <p id="galleryInfo" role="status"></p>
   <p id="deleteInfo" role="alert" hidden></p>
   <div id="thumbs"></div>
-  <div id="selection" hidden><span id="selected" role="status"></span><select id="moveSelected" aria-label="In Ordner legen" autocomplete="off"></select><button type="button" id="trashSelected">In den Papierkorb</button><button type="button" id="deleteSelected" class="primary">Löschen</button><button type="button" id="sendSelected">Senden an …</button><button type="button" id="jpgSelected">Als JPG speichern</button><button type="button" id="shareSelected" hidden>Link erstellen</button><button type="button" id="trainSelected">Als Trainingsbilder speichern</button><button type="button" id="unselect">Auswahl aufheben</button></div>
+  <div id="selection" hidden><span id="selected" role="status"></span><select id="moveSelected" aria-label="In Ordner legen" autocomplete="off"></select><button type="button" id="trashSelected">In den Papierkorb</button><button type="button" id="deleteSelected" class="primary">Löschen</button><button type="button" id="sendSelected">Senden an …</button><button type="button" id="jpgSelected">Als JPG speichern</button><button type="button" id="shareSelected" hidden>Link erstellen</button><button type="button" id="pairSelected" title="Zwei Figuren in ein neues Bild setzen. Das zuerst angehakte ist Bild 1" hidden>Beide als Vorlage nehmen</button><button type="button" id="trainSelected">Als Trainingsbilder speichern</button><button type="button" id="unselect">Auswahl aufheben</button></div>
 </details>
 </section>
 <dialog id="tagEditor" aria-labelledby="tagLora">
@@ -550,7 +550,7 @@ dialog::backdrop { background: #0009; }
 </dialog>
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
-  <p>Kopfkino <span id="version">0.7.23.1</span><span id="comfyVersion"></span></p>
+  <p>Kopfkino <span id="version">0.7.24.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -2211,8 +2211,11 @@ $("older").onclick = () => showPicture(neighbour(current, 1));
 $("delete").onclick = () => removePictures([pictures[current]]);
 
 const ticked = () => [...$("thumbs").querySelectorAll(":checked")];
+let tickOrder = []; // names, the one ticked first in front
 function showSelection() {
-  const count = ticked().length;
+  const names = ticked().map(x => x.closest("div").dataset.name), count = names.length;
+  tickOrder = [...tickOrder.filter(x => names.includes(x)), ...names.filter(x => !tickOrder.includes(x))];
+  $("pairSelected").hidden = count !== 2;
   $("selection").hidden = !count;
   $("selected").textContent = `${count} ausgewählt`;
 }
@@ -2693,21 +2696,47 @@ $("reuse").onclick = async () => {
   $("scene").focus();
   $("form").scrollIntoView({ behavior: "smooth" });
 };
+// The original file of a picture, in the form a file field takes
+async function fileList(name) {
+  const r = await fetch(pictureUrl(name)), data = new DataTransfer();
+  if (!r.ok) throw new Error();
+  data.items.add(new File([await r.blob()], name, { type: r.headers.get("Content-Type") }));
+  return data.files;
+}
+$("pairSelected").onclick = async () => {
+  const names = [...tickOrder], info = $("deleteInfo");
+  let problem = "";
+  info.hidden = $("pairSelected").disabled = true;
+  try {
+    const invented = await Promise.all(names.map(x => inventedPicture(x))), [one, two] = await Promise.all(names.map(fileList));
+    if (invented.every(Boolean)) {
+      $("photo").files = one;
+      await $("photo").onchange();
+      $("second").files = two;
+      await $("second").onchange();
+    } else problem = "Das geht nur mit zwei Bildern, die hier aus Text entstanden sind, also nicht mit Fotos, geänderten Fotos oder vergrößerten Bildern.";
+  } catch { problem = "Die Bilder konnten nicht geladen werden. Läuft das Programm noch?"; }
+  $("pairSelected").disabled = false;
+  info.textContent = problem;
+  info.hidden = !problem;
+  if (problem) return;
+  $("unselect").click();
+  $("scene").focus({ preventScroll: true });
+  $("scene").select();
+  $("form").scrollIntoView({ behavior: "smooth" });
+};
 // Puts the original file of the open picture into a file field and closes the large view; false if that failed
 async function handOver(field) {
-  const name = pictures[current], files = new DataTransfer();
-  try {
-    const r = await fetch(pictureUrl(name));
-    if (!r.ok) throw new Error();
-    files.items.add(new File([await r.blob()], name, { type: r.headers.get("Content-Type") }));
-  } catch {
+  const name = pictures[current];
+  let files;
+  try { files = await fileList(name); } catch {
     $("viewerInfo").textContent = "Das Bild konnte nicht geladen werden. Läuft das Programm noch?";
     $("viewerInfo").hidden = false;
     return false;
   }
   if (name !== pictures[current] || !$("viewer").open) return false;
   $("viewer").close();
-  $(field).files = files.files;
+  $(field).files = files;
   return true;
 }
 for (const button of $("enlarge").children) button.onclick = async () => {

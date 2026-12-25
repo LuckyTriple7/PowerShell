@@ -211,6 +211,38 @@ def test_zweites_bild():
         assert k.page.is_hidden("#secondShown"), "it does not count with a photo first"
 
 
+def test_zwei_anhaken():
+    with kopfkino() as k:
+        k.page.select_option("#model", SDXL)  # cannot use pictures, so the page has to change it
+        k.create("Eine Frau")
+        k.create("Ein Mann")
+        woman, man = k.pictures
+        k.pictures["foto.png"] = png()
+
+        def choose(*names):
+            k.gallery()
+            for name in names:
+                k.page.hover(f'#thumbs > div[data-name="{name}"]')
+                k.page.check(f'#thumbs > div[data-name="{name}"] [type=checkbox]')
+
+        def files():
+            return k.page.evaluate("['#photo', '#second'].map(x => document.querySelector(x).files[0]?.name)")
+        choose(woman)
+        assert k.page.is_hidden("#pairSelected"), "one is not enough"
+        choose(woman, "foto.png")
+        k.page.click("#pairSelected")
+        k.wait_text("#deleteInfo", "nicht mit Fotos")
+        assert files() == [None, None]
+        for first, second in ((woman, man), (man, woman)):  # as ticked, not as shown
+            choose(first, second)
+            k.page.click("#pairSelected")
+            k.page.wait_for_selector("#selection", state="hidden")
+            assert files() == [first, second], files()
+        assert k.value("#model") == KREA
+        g, = k.create("Beide gehen spazieren")
+        assert "photo2" in g
+
+
 def test_uebernehmen():
     """The settings of a picture lead to exactly the same job again."""
     with kopfkino() as k:
