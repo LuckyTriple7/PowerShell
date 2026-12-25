@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.7.15.0] - 2026-12-25
+### Stil ändern ohne Text
+- Sind ein Bild und ein Stil ausgewählt, muss im Textfeld nichts mehr stehen. Alles außer dem Stil soll dann gleich bleiben.
+
 ## [0.7.14.0] - 2026-12-25
 ### Stil auswählen
 - Neue Auswahl **Stil** mit elf Stilen, zum Beispiel Schwarz-Weiß-Foto, Ölgemälde, Aquarell oder Anime. Sie gilt auch für mehrere Szenen und beim Bearbeiten eines Bildes.

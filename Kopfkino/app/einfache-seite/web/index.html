@@ -513,7 +513,7 @@ dialog::backdrop { background: #0009; }
 </dialog>
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
-  <p>Kopfkino <span id="version">0.7.14.0</span></p>
+  <p>Kopfkino <span id="version">0.7.15.0</span></p>
   <h3>Tastenkürzel</h3>
   <dl id="keys">
     <dt>Alt+1</dt><dd>Nach oben zum Prompt</dd>
@@ -1476,7 +1476,7 @@ const sceneList = () => $("scenes").value.split("\n").map(x => x.trim()).filter(
 function withScene(text, scene) {
   const place = /\{szene\}/gi;
   if (text.search(place) >= 0) return text.replace(place, () => scene).trim();
-  if (!scene) return text;
+  if (!scene || !text) return text || scene;
   text = text.replace(/[\s,]+$/, "");
   return text + (/[.!?:;]$/.test(text) ? " " : ", ") + scene;
 }
@@ -1521,6 +1521,7 @@ async function translate(text, job) {
 }
 let unrefined = ["", ""];
 $("refine").onclick = async () => {
+  $("scene").required = true;
   if (!$("scene").reportValidity() || await importPrompt() || working) return;
   const text = $("scene").value.trim(), onlyMore = sceneList().length > 0 || /\{szene\}/i.test(text), start = Date.now(), scenes = sceneList(), before = [text, $("scenes").value];
   const hasPhoto = $("photo").files.length > 0, base = text.replace(/\{szene\}[\s,]*/gi, "").replace(/[\s,]+$/, ""), better = [];
@@ -1810,6 +1811,7 @@ function facts(g, x) {
 // The styles are English, so they are added after the translation
 function withStyle(text, style, photo) {
   if (!style) return text;
+  if (!text) return `Change the style of the whole picture to: ${style}. Keep the people, poses, clothing, background and framing the same.`;
   return `${text}${/[.!?]$/.test(text) ? "" : "."} ${photo ? "Change the style of the whole picture to" : "Style"}: ${style}.`;
 }
 
@@ -2621,6 +2623,8 @@ $("bigForm").onsubmit = async e => {
   }
 };
 
+// A photo and a style are enough. Decided at the click (also for the Enter key), as the browser checks the fields before "submit"
+$("go").onclick = $("tryout").onclick = () => { $("scene").required = !($("photo").files.length && $("style").value); };
 $("form").onsubmit = async e => {
   e.preventDefault();
   if (await importPrompt()) {
@@ -2646,7 +2650,7 @@ $("form").onsubmit = async e => {
   }
   const style = $("style").value, strengths = tryout ? [] : strengthList, compared = $("compare").value, k = strengths.length || 1;
   enqueue({
-    label: (tryout ? "Vorschau, " : "") + (ownScenes.length ? `${base} (${ownScenes.length} Szenen)` : base), count: count * k, german: english ? [base, FAMILIES[familyOf(settings[5])].cfg ? exact.negative : "", ...scenes] : null,
+    label: (tryout ? "Vorschau, " : "") + (ownScenes.length ? `${base} (${ownScenes.length} Szenen)` : base || `Stil ${$("style").selectedOptions[0].text}`), count: count * k, german: english ? [base, FAMILIES[familyOf(settings[5])].cfg ? exact.negative : "", ...scenes] : null,
     async picture(i, job, texts) {
       if (texts) [base, exact.negative, ...scenes] = texts;
       // Every scene starts from the same seeds, so the pictures stay alike; so do the strengths of one variant
