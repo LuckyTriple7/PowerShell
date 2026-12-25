@@ -2,6 +2,14 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.7.21.0] - 2026-12-25
+### Zufällig abwechseln
+- Merkmale wie Haare, Kleidung oder Ort anklicken: Jede Variante bekommt eine andere Möglichkeit aus der Liste. Sonderzeichen sind nicht nötig.
+### Körperhaltung übernehmen
+- Krea 2 kann die Haltung aus einem Vorlagenbild nachstellen. Gesicht und Kleidung der Vorlage werden nicht übernommen.
+- „Meine Bilder“: Neuer Knopf **Haltung übernehmen**.
+- Die nötigen Modelle lädt der Installer mit `-Extras`. Wer schon installiert hat, startet `Install.cmd` noch einmal.
+
 ## [0.7.20.0] - 2026-12-25
 ### Installer
 - Neue Installationen bekommen ComfyUI 0.50.0. Ein vorhandenes ComfyUI bleibt unverändert.

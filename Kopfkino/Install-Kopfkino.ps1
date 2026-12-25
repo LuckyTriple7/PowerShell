@@ -16,7 +16,7 @@
 .PARAMETER SDXL
   Installiert zusätzlich SDXL 1.0 (6,5 GB).
 .PARAMETER Extras
-  Installiert zusätzlich SeedVR2 (Fotos schärfen) und SAM 3.1 (Stelle suchen), zusammen 5,3 GB.
+  Installiert zusätzlich SeedVR2 (Fotos schärfen), SAM 3.1 (Stelle suchen) und SDPose (Körperhaltung übernehmen), zusammen 7,4 GB.
 .PARAMETER Yes
   Fragt nicht nach.
 .PARAMETER NoShortcut
@@ -26,7 +26,7 @@
 param([string]$Target, [string]$Modelle, [string]$Bilder, [switch]$ZImage, [switch]$Chroma, [switch]$SDXL, [switch]$Extras, [switch]$Yes, [switch]$NoShortcut)
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue' # the progress bar of Expand-Archive slows it down
-$version = '0.7.20.0'
+$version = '0.7.21.0'
 . "$PSScriptRoot\app\einstellungen.ps1"
 
 # Fixed revisions with checksums, so everyone gets the tested files
@@ -37,6 +37,7 @@ $krea = "$hf/Comfy-Org/Krea-2/resolve/588feaf955b08b9ac4723eeb751752ab045dba71"
 $zimg = "$hf/Comfy-Org/z_image_turbo/resolve/6fc90a3b1b653e935a0d175e260736de25b84df5/split_files"
 $chromaHd = "$hf/Comfy-Org/Chroma1-HD/resolve/595f6c4194ea076c87f2d88f753f331edc221644/split_files"
 $seed = "$hf/Comfy-Org/SeedVR2/resolve/a31b4bb015e3c4c5e0f518cfbe071c808e3929ce"
+$pose = "$hf/Comfy-Org/SDPose/resolve/acb43fbe8142b54d9ebd52b720b81dd4e14c8d81"
 $models = @(
   @{ Set = 'Krea'; Path = 'diffusion_models\krea2_turbo_nvfp4.safetensors'; Size = 7673668448; Url = "$krea/diffusion_models/krea2_turbo_nvfp4.safetensors"; Hash = '61527003b2d537055494d01bc8efe51d6e86e64192ba23e3721a5647231fe394' }
   @{ Set = 'Krea'; Path = 'text_encoders\qwen3vl_4b_fp8_scaled.safetensors'; Size = 5242467968; Url = "$krea/text_encoders/qwen3vl_4b_fp8_scaled.safetensors"; Hash = '54bd5144df0bbc25dd6ccadfcb826b521445a1b06ae5a42570bdd2974ca87094' }
@@ -47,6 +48,9 @@ $models = @(
   @{ Set = 'Extras'; Path = 'diffusion_models\seedvr2_3b_int8_convrot.safetensors'; Size = 3458259704; Url = "$seed/diffusion_models/seedvr2_3b_int8_convrot.safetensors"; Hash = 'c3dec8bcc5916843a8a858572970597462e1f2dc598d6dfd818f6cd40f53a157' }
   @{ Set = 'Extras'; Path = 'vae\seedvr2_ema_vae_fp16.safetensors'; Size = 501324814; Url = "$seed/vae/seedvr2_ema_vae_fp16.safetensors"; Hash = '20678548f420d98d26f11442d3528f8b8c94e57ee046ef93dbb7633da8612ca1' }
   @{ Set = 'Extras'; Path = 'checkpoints\sam3.1_multiplex_fp16.safetensors'; Size = 1745546848; Url = "$hf/Comfy-Org/sam3.1/resolve/7bb8374780a725b4353ed31f3a9395c9742b5621/checkpoints/sam3.1_multiplex_fp16.safetensors"; Hash = '9ba99c92703c2e8b4f47de2d34a539bb8e18923049e238b780d70dbe6368eb03' }
+  @{ Set = 'Extras'; Path = 'checkpoints\sdpose_wholebody_fp16.safetensors'; Size = 1916645792; Url = "$pose/checkpoints/sdpose_wholebody_fp16.safetensors"; Hash = '63d01f9a7494560693b24767f4469d59c9d3266b31ff0a253e74d1e611442721' }
+  @{ Set = 'Extras'; Path = 'diffusion_models\rt_detr_v4-x-hgnet_fp16.safetensors'; Size = 123968978; Url = "$pose/diffusion_models/rt_detr_v4-x-hgnet_fp16.safetensors"; Hash = '581f9af9bbabb664d1891cbccd823308b176ecd409146f954dfa39af3bec2476' }
+  @{ Set = 'Extras'; Path = 'loras\krea2_turbo_openpose_controlnet.safetensors'; Size = 228587504; Url = "$hf/thedeoxen/Krea-2-pose-controlnet/resolve/1da9762ca46e6c9e4014b309bf0147889f10982a/krea2_turbo_openpose_controlnet.safetensors"; Hash = '0ddc3aafce4abdf7af3309b2f00c1bacdf15df1f2b4fb7adc9ff71795da90ecf' }
   @{ Set = 'ZImage'; Path = 'diffusion_models\z_image_turbo_nvfp4.safetensors'; Size = 4509509600; Url = "$zimg/diffusion_models/z_image_turbo_nvfp4.safetensors"; Hash = 'a553c889dbcb910de4c98293237573219a37007c1074a3f04576646a088bd5c8' }
   @{ Set = 'ZImage'; Path = 'text_encoders\qwen_3_4b_fp8_mixed.safetensors'; Size = 5631994051; Url = "$zimg/text_encoders/qwen_3_4b_fp8_mixed.safetensors"; Hash = '72450b19758172c5a7273cf7de729d1c17e7f434a104a00167624cba94f68f15' }
   @{ Set = 'ZImage', 'Chroma'; Path = 'vae\z_image_ae.safetensors'; Size = 335304388; Url = "$zimg/vae/ae.safetensors"; Hash = 'afc8e28272cd15db3919bacdb6918ce9c1ed22e96cb12c4d5ed0fba823529e38' }
@@ -127,7 +131,7 @@ function Install-Kopfkino {
     if (-not $ZImage) { $ZImage = Test-Answer '  Z-Image-Turbo, nur aus Text, 10 GB?' }
     if (-not $Chroma) { $Chroma = Test-Answer '  Chroma1-HD, nur aus Text, langsamer, 14 GB?' }
     if (-not $SDXL) { $SDXL = Test-Answer '  SDXL 1.0, älter, viele LoRAs, 6,5 GB?' }
-    if (-not $Extras) { $Extras = Test-Answer '  SeedVR2 und SAM 3.1, Fotos schärfen und Stellen im Bild suchen, 5,3 GB?' }
+    if (-not $Extras) { $Extras = Test-Answer '  Fotos schärfen, Stellen im Bild suchen, Körperhaltung übernehmen, 7,4 GB?' }
   }
   $sets = @('Krea') + @(if ($ZImage) { 'ZImage' }) + @(if ($Chroma) { 'Chroma' }) + @(if ($SDXL) { 'SDXL' }) + @(if ($Extras) { 'Extras' })
   $root = $chosen.Modelle.TrimEnd('\')

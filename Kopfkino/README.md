@@ -1,6 +1,6 @@
 # Kopfkino
 
-Aktuelle Version: **0.7.20.0**. Änderungen stehen in [`CHANGELOG.md`](CHANGELOG.md).
+Aktuelle Version: **0.7.21.0**. Änderungen stehen in [`CHANGELOG.md`](CHANGELOG.md).
 
 Bilder mit KI auf dem eigenen Windows-Rechner erstellen, ohne Konto und ohne Cloud. Kopfkino ist eine einfache deutsche Oberfläche für [ComfyUI](https://github.com/Comfy-Org/ComfyUI). Der Installer richtet alles ein: ComfyUI, die Bildmodelle, die Seite und ein Desktop-Symbol.
 
@@ -11,7 +11,7 @@ Bilder mit KI auf dem eigenen Windows-Rechner erstellen, ohne Konto und ohne Clo
 | Windows | 10 oder 11, 64 Bit |
 | Grafikkarte | NVIDIA mit mindestens 8 GB Speicher, Treiber 580 oder neuer |
 | Arbeitsspeicher | 32 GB empfohlen |
-| Freier Platz | etwa 25 GB, mit allen Modellen etwa 62 GB |
+| Freier Platz | etwa 25 GB, mit allen Modellen etwa 64 GB |
 | Internet | nur für die Installation (etwa 15 GB Download) sowie für **Quelle suchen** und **Nach neuer Version suchen** |
 
 ## Installation
@@ -77,7 +77,7 @@ Branch=main
 | Z-Image-Turbo | Bilder aus Text | 10 GB |
 | Chroma1-HD | Bilder aus Text, viele Stile, langsamer | 14 GB |
 | SDXL 1.0 | älter, dafür gibt es sehr viele LoRAs | 6,5 GB |
-| SeedVR2 und SAM 3.1 | alte und unscharfe Fotos schärfen, Stellen im Bild suchen | 5,3 GB |
+| SeedVR2, SAM 3.1 und SDPose | alte und unscharfe Fotos schärfen, Stellen im Bild suchen, Körperhaltung übernehmen | 7,4 GB |
 
 **FLUX 3 Klein** verlangt eine Anmeldung bei Hugging Face, deshalb lädt der Installer es nicht.
 
@@ -88,6 +88,8 @@ Kopfkino öffnet sich in einem eigenen Fenster ohne Adressleiste (Chrome oder Ed
 - **Bild erstellen:** Text eingeben, auf **Bild erstellen** klicken. Während ein Bild entsteht, lassen sich weitere Aufträge einreihen. Gefällt das Ergebnis nicht, legt es **In den Papierkorb** direkt unter dem Bild weg.
 - **Vorschau:** Macht ein kleines Probebild, um Prompt, Stil und LoRAs schnell zu prüfen. Es wird nicht gespeichert. Das große Bild ist wegen der anderen Größe anders aufgebaut.
 - **Szenen:** Eine Beschreibung oben, darunter pro Zeile eine Szene. Jede Zeile ergibt ein eigenes Bild. Szenenlisten lassen sich speichern.
+- **Zufällig abwechseln:** Ein Merkmal wie **Haare** oder **Ort** anklicken und die Liste nach Wunsch ändern, zum Beispiel „Haare: blond, braun, rot“. Jede Variante bekommt aus jeder Zeile eine andere Möglichkeit. Welche es war, steht unter dem Bild.
+- **Körperhaltung übernehmen (nur Krea 2):** Ein Vorlagenbild auswählen oder ein Bild in **Meine Bilder** öffnen und auf **Haltung übernehmen** klicken. Kopfkino zeichnet daraus ein Strichmännchen ohne Gesicht, nur das geht an das Bildmodell. Die Person im neuen Bild kommt aus dem Text. Fehlt das Feld, `Install.cmd` noch einmal starten.
 - **Stil:** Foto, Schwarz-Weiß, Ölgemälde, Anime und weitere. Die Auswahl hängt eine passende englische Beschreibung an den Prompt an, das Textfeld bleibt unverändert. Mit einem ausgewählten Bild wird dessen Stil geändert, das Textfeld darf dann leer bleiben.
 - **Prompt verfeinern und übersetzen:** Ein Sprachmodell auf dem eigenen Rechner schreibt den Text aus oder übersetzt ihn ins Englische.
 - **Foto oder Bild bearbeiten:** Datei auswählen oder ein Bild in **Meine Bilder** öffnen und auf **Bild bearbeiten** klicken. Dann beschreiben, was sich ändern soll, zum Beispiel „Setz Bäume auf die Wiese“. Mit Krea 2 und FLUX lässt sich auch ein anderes Bildformat wählen, das Modell ergänzt dann die Ränder. **Foto auffrischen** trägt einen fertigen Text für alte oder unscharfe Fotos ein. Das Modell malt das Foto dabei neu, Gesichter können leicht abweichen.
@@ -177,4 +179,6 @@ Das Repo enthält nur die Seite und die Skripte. Alles andere lädt der Installe
 | [taehv](https://github.com/madebyollin/taehv) (Live-Vorschau) | MIT |
 | [SeedVR2](https://huggingface.co/Comfy-Org/SeedVR2) (Fotos schärfen) | Apache-2.0 |
 | [SAM 3.1](https://huggingface.co/Comfy-Org/sam3.1) (Stelle suchen) | SAM License |
+| [SDPose](https://huggingface.co/Comfy-Org/SDPose) (Körperhaltung lesen) | MIT |
+| [Krea-2-pose-controlnet](https://huggingface.co/thedeoxen/Krea-2-pose-controlnet) (Körperhaltung umsetzen) | Apache-2.0 |
 | [BiRefNet](https://huggingface.co/Comfy-Org/BiRefNet) (Person freistellen) | MIT |
