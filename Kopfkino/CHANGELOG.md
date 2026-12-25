@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.7.18.1] - 2026-12-25
+### Behoben
+- „Bild größer machen“: Das Feld **Verfahren** steht jetzt in einer Reihe mit den anderen.
+
 ## [0.7.18.0] - 2026-12-25
 ### Fotos schärfen und Stellen suchen
 - „Bild größer machen“: Neues Verfahren **Gründlich** mit SeedVR2, auch für alte und unscharfe Fotos. Über etwa 4,5 Megapixel übernimmt Real-ESRGAN den Rest, damit der Grafikspeicher reicht.

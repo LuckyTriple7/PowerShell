@@ -151,6 +151,9 @@ img { display: block; max-width: 100%; border-radius: 4px; }
 
 #bigForm, #convertForm { display: grid; grid-template-columns: minmax(0, 420px) 200px auto; gap: 8px 16px; justify-content: start; margin-top: 16px; }
 #bigForm label, #convertForm label { grid-row: 1; margin: 0; align-self: end; } #bigForm > :not(label), #convertForm > :not(label) { grid-row: 2; }
+/* Its label and field take part in the row like the others */
+#wayBox { display: contents; } #way { grid-row: 2; }
+#bigForm:has(#wayBox:not([hidden])) { grid-template-columns: minmax(0, 420px) 200px minmax(0, 340px) auto; }
 #bigResult { max-height: 70vh; }
 #bigDiscard { margin-bottom: 12px; }
 #bigDiscard:has(+ #bigLink[hidden]) { display: none; }
@@ -401,7 +404,7 @@ dialog::backdrop { background: #0009; }
   <select id="factor"><option value="2">Doppelt (2×)</option><option value="4">Vierfach (4×)</option><option value="1">Gleich groß, nur schärfer</option></select>
   <div id="wayBox" hidden>
     <label for="way">Verfahren</label>
-    <select id="way"><option value="fast">Schnell (Real-ESRGAN)</option><option value="good">Gründlich, auch für alte und unscharfe Fotos (SeedVR2)</option></select>
+    <select id="way"><option value="fast">Schnell (Real-ESRGAN)</option><option value="good">Gründlich, für unscharfe Fotos (SeedVR2)</option></select>
   </div>
   <button id="bigGo" class="primary">Größer machen</button>
 </form>
@@ -520,7 +523,7 @@ dialog::backdrop { background: #0009; }
 </dialog>
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
-  <p>Kopfkino <span id="version">0.7.18.0</span><span id="comfyVersion"></span></p>
+  <p>Kopfkino <span id="version">0.7.18.1</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
