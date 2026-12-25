@@ -407,9 +407,16 @@ def test_trainingsbilder():
         page.click("#seriesGo")
         assert page.is_visible("#series"), "without a build"
         page.select_option("#body", label="Sportlich")
+        assert page.is_hidden("#figure")
+        page.select_option("#outfit", "both")
+        page.click("#seriesGo")
+        assert page.is_visible("#series"), "swimwear without man or woman"
+        page.select_option("#figure", "woman")
         page.click("#seriesGo")
         k.wait_text("#notes", "Alles ist eingetragen")
         assert k.value("#like") == "strong" and "athletic" in k.value("#scene") and "original outfit" not in k.value("#scenes") and "athletic" not in k.value("#scenes")
+        assert "an adult woman" in k.value("#scene") and k.value("#scenes").count("one-piece swimsuit") == 8 and "bare " not in k.value("#scenes") and k.value("#scenes").count("\n") == 23
+        page.evaluate("() => { document.querySelector('#outfit').value = 'dressed'; document.querySelector('#outfit').onchange(); }")
         k.clear()
         page.select_option("#model", SDXL)
         k.found = png(1080, 1920, spot=(340, 190, 200, 260))

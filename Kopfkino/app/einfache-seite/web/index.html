@@ -647,15 +647,19 @@ dialog::backdrop { background: #0009; }
     <select id="body" required aria-describedby="bodyInfo"><option value="">Bitte wählen</option><option value="same">Wie auf dem Bild</option><option value="an average build">Durchschnittlich</option><option value="an athletic, lean build with broad shoulders">Sportlich</option><option value="a slim build">Schlank</option><option value="a skinny, thin build">Sehr dünn</option><option value="a muscular build">Muskulös</option><option value="a stocky, broad build">Kräftig</option><option value="a chubby build with a belly">Mit Bauch</option></select>
     <p id="bodyInfo">Die LoRA lernt ihn als festen Teil der Figur. „Wie auf dem Bild“ passt nur, wenn der Körper darauf zu sehen ist.</p>
     <label for="outfit">Kleidung</label>
-    <select id="outfit" aria-describedby="outfitInfo"><option value="dressed">24 Bilder, immer angezogen</option><option value="both">24 Bilder, 8 davon nur in Badeshorts (erwachsener Mann)</option><option value="beach">Nur die 8 in Badeshorts, als Ergänzung (erwachsener Mann)</option></select>
+    <select id="outfit" aria-describedby="outfitInfo"><option value="dressed">24 Bilder, immer angezogen</option><option value="both">24 Bilder, 8 davon in Badekleidung</option><option value="beach">Nur die 8 in Badekleidung, als Ergänzung</option></select>
     <p id="outfitInfo">Was auf keinem Bild zu sehen ist, lernt die LoRA nicht.</p>
+    <div id="figureBox" hidden>
+      <label for="figure">Figur</label>
+      <select id="figure" required disabled><option value="">Bitte wählen</option><option value="man">Erwachsener Mann</option><option value="woman">Erwachsene Frau</option></select>
+    </div>
     <p id="seriesInfo" role="status"></p>
     <div id="seriesActions"><button type="button" id="seriesPortrait">Zuerst ein Porträt machen</button><button id="seriesGo" class="primary">Trainingsbilder eintragen</button><button type="button" id="seriesClose">Abbrechen</button></div>
   </form>
 </dialog>
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
-  <p>Kopfkino <span id="version">0.9.4.2</span><span id="comfyVersion"></span></p>
+  <p>Kopfkino <span id="version">0.9.5.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -3261,14 +3265,17 @@ $("seriesPortrait").onclick = async () => {
     showNotes(...region ? ["Als Vorlage dient nur der Ausschnitt mit Kopf und Schultern."] : [], "Eine Augenfarbe kannst du im Text ergänzen, zum Beispiel „bright blue eyes“.",
       "Such dir nach dem Erstellen das beste Porträt aus, öffne es in „Meine Bilder“ und klick dort wieder auf „Trainingsbilder für LoRA machen“.");
 };
+$("outfit").onchange = () => { $("figureBox").hidden = $("figure").disabled = $("outfit").value === "dressed"; };
+$("outfit").onchange(); // Firefox keeps the choice over a reload
 $("seriesForm").onsubmit = async e => {
   e.preventDefault();
-  const body = $("body").value, own = body === "same", outfit = $("outfit").value, { portrait, region } = series;
-  const lines = outfit === "dressed" ? SERIES : [...outfit === "both" ? SERIES.filter((_, i) => !COVERED.includes(i)) : [], ...BEACH];
+  const body = $("body").value, own = body === "same", outfit = $("outfit").value, figure = $("figure").value, { portrait, region } = series;
+  const lines = outfit === "dressed" ? SERIES : [...outfit === "both" ? SERIES.filter((_, i) => !COVERED.includes(i)) : [],
+    ...figure === "woman" ? BEACH.map(x => x.replace(/bare (?:chest|back), wearing (\w+) swim shorts/, "wearing a plain $1 one-piece swimsuit")) : BEACH];
   // On a portrait nobody can see what the figure wears below
   const scenes = portrait ? lines.map(x => x.replace("the original outfit", "a plain white T-shirt and blue shorts")) : lines;
   // The build is not part of the captions, so the LoRA learns it as part of the figure
-  if (await fillSeries(`One single picture of only one person, alone, shown once and centered. It is exactly the person from the picture, with the same face${own ? ", hair and body" : " and hair"}, in the same style, but in a new pose and place. The skin of the face looks exactly as in the original picture, with nothing added to it. ${own ? "" : `The person has ${body}. `}${outfit === "dressed" ? "" : "The person is an adult man. "}Plain clothes without logos. New picture: {Szene}. Pose, viewing direction, framing, clothes and background are exactly as described here and different from the original picture.`, scenes.join("\n"), "1", null,
+  if (await fillSeries(`One single picture of only one person, alone, shown once and centered. It is exactly the person from the picture, with the same face${own ? ", hair and body" : " and hair"}, in the same style, but in a new pose and place. The skin of the face looks exactly as in the original picture, with nothing added to it. ${own ? "" : `The person has ${body}. `}${outfit === "dressed" ? "" : `The person is an adult ${figure}. `}Plain clothes without logos. New picture: {Szene}. Pose, viewing direction, framing, clothes and background are exactly as described here and different from the original picture.`, scenes.join("\n"), "1", null,
     // "strong" lays the original onto the new picture: good for a face, but a whole figure keeps its pose. "normal" shows the figure twice now and then
     region ? "normal" : "strong"))
     showNotes(`Alles ist eingetragen: ${scenes.length} verschiedene Bilder deiner Figur, mit Beschreibungen fürs Training.`, "Hat die Figur ein Tattoo, wandert es leicht an andere Stellen. Entferne es am besten vorher mit „Bild bearbeiten“.", "Mit „Vorschau“ siehst du vorab ein kleines Probebild.",

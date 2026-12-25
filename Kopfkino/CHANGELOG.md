@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.9.5.0] - 2026-12-26
+### Trainingsbilder für eine eigene LoRA
+- Bilder in Badekleidung gibt es jetzt auch für weibliche Figuren. Mit der neuen Auswahl **Figur** (erwachsener Mann oder erwachsene Frau) trägt Kopfkino Badeshorts oder einen Badeanzug ein. Bisher standen Mann und Badeshorts fest im Prompt.
+
 ## [0.9.4.2] - 2026-12-25
 ### Trainingsbilder für eine eigene LoRA
 - Ein Tattoo auf dem Körper der Vorlage konnte im Gesicht landen. Der Prompt verlangt jetzt ein unverändertes Gesicht, und Kopfkino rät, Tattoos vorher zu entfernen.
