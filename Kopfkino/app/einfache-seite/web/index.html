@@ -228,7 +228,7 @@ dialog::backdrop { background: #0009; }
 #trainRows > div { display: grid; grid-template-columns: 136px 1fr; gap: 12px; }
 #trainRows .picked { margin: 0; }
 #trainRows img { width: 136px; height: 136px; object-fit: contain; background: var(--stage); border-radius: 8px; cursor: zoom-in; }
-#trainMade { margin-top: 12px; }
+#trainMade, #watch { margin-top: 12px; }
 #trainRows textarea { min-height: 120px; }
 #trainInfo { min-height: 20px; overflow-wrap: anywhere; }
 #notifyInfo:empty { display: none; }
@@ -442,6 +442,7 @@ dialog::backdrop { background: #0009; }
   <button type="button" id="discard">In den Papierkorb</button>
 </figure>
 <div id="variants" role="group" aria-label="Varianten" hidden></div>
+<button type="button" id="watch" hidden>Zurück zur Vorschau</button>
 <button type="button" id="trainMade" class="primary" hidden>Prüfen und als Trainingsbilder speichern</button>
 <p id="translated" lang="en" hidden></p>
 <p id="status" role="status"></p>
@@ -654,7 +655,7 @@ dialog::backdrop { background: #0009; }
 </dialog>
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
-  <p>Kopfkino <span id="version">0.9.4.0</span><span id="comfyVersion"></span></p>
+  <p>Kopfkino <span id="version">0.9.4.1</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -3645,7 +3646,7 @@ async function work() {
   working = $("refine").disabled = $("trainMade").hidden = true;
   $("variants").replaceChildren();
   $("link").hidden = $("translated").hidden = true;
-  picked = false;
+  hold(false);
   showCount();
   const problems = [];
   let made = 0, planned = 0, last = "";
@@ -3675,9 +3676,10 @@ async function makePictures({ count, german, picture }) {
   $("stop").hidden = count === 1 || !!german;
   $("running").hidden = $("cancel").disabled = $("stop").disabled = false;
   onPreview = blob => {
-    if (picked || progress[job.id]?.node !== "sample") return;
+    if (progress[job.id]?.node !== "sample") return;
     URL.revokeObjectURL($("live").src);
     $("live").src = URL.createObjectURL(blob);
+    if (picked) return;
     $("live").hidden = false;
     $("link").hidden = true;
   };
@@ -3699,6 +3701,7 @@ async function makePictures({ count, german, picture }) {
     }
     while (done < count && !$("stop").disabled) {
       job = {};
+      hold(false); // each new picture is shown while it is made
       $("cancel").onclick = () => { $("cancel").disabled = $("stop").disabled = true; cancel(job); };
       await addResult(await picture(done, job, english));
       // Not while the next order is being typed
@@ -3708,7 +3711,7 @@ async function makePictures({ count, german, picture }) {
     error = Object.assign(err, { cancelled: job.cancelled });
   } finally {
     clearInterval(timer);
-    $("running").hidden = $("progress").hidden = $("live").hidden = true;
+    $("running").hidden = $("progress").hidden = $("live").hidden = $("watch").hidden = true;
     onPreview = null;
     $("link").hidden = !$("variants").children.length; // after a stop the last finished picture is back
   }
@@ -3729,8 +3732,18 @@ function notify(text) {
 }
 $("stop").onclick = () => { $("stop").disabled = true; };
 
-// The newest variant is shown until one is picked by hand
+// One picked by hand stays until the next picture is started or the preview is wanted back
 let picked = false;
+function hold(on) {
+  picked = on;
+  $("watch").hidden = !on || $("running").hidden;
+}
+$("watch").onclick = () => {
+  hold(false);
+  if (!$("live").src) return; // the first step shows it
+  $("live").hidden = false;
+  $("link").hidden = true;
+};
 async function addResult({ url, seed, note, english }) {
   const button = document.createElement("button"), img = document.createElement("img");
   button.type = "button";
@@ -3739,7 +3752,7 @@ async function addResult({ url, seed, note, english }) {
   img.alt = "";
   img.src = url;
   button.append(img);
-  button.onclick = () => { picked = true; return showResult(button, url, seed, note, english); };
+  button.onclick = () => { hold(true); return showResult(button, url, seed, note, english); };
   $("variants").append(button);
   if (!picked) await showResult(button, url, seed, note, english);
 }
@@ -3771,7 +3784,7 @@ $("discard").onclick = async () => {
   button.remove();
   if (button.ariaPressed !== "true") return; // another one was picked meanwhile
   next?.click();
-  picked = !!next && chosen; // new pictures are only held back by a choice made by hand
+  hold(!!next && chosen); // new pictures are only held back by a choice made by hand
   if (!next) $("link").hidden = $("translated").hidden = true;
 };
 </script>

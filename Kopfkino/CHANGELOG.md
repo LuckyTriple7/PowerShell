@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.9.4.1] - 2026-12-25
+### Mehrere Bilder erstellen
+- Behoben: Nach einem Klick auf ein fertiges Bild blieb die Vorschau der folgenden Bilder aus. Beim nächsten Bild erscheint sie jetzt wieder, mit **Zurück zur Vorschau** auch sofort.
+
 ## [0.9.4.0] - 2026-12-25
 ### Trainingsbilder für eine eigene LoRA
 - Behoben: Mit einem Bild der ganzen Figur als Vorlage hatten viele Trainingsbilder dieselbe Haltung. Kopfkino empfiehlt dafür jetzt immer ein Porträt. Ohne Porträt stellt es die Ähnlichkeit auf **Normal**, damit sich die Haltung ändern kann.
