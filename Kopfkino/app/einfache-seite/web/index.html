@@ -647,14 +647,14 @@ dialog::backdrop { background: #0009; }
     <p id="bodyInfo">Die LoRA lernt ihn als festen Teil der Figur. „Wie auf dem Bild“ passt nur, wenn der Körper darauf zu sehen ist.</p>
     <label for="outfit">Kleidung</label>
     <select id="outfit" aria-describedby="outfitInfo"><option value="dressed">24 Bilder, immer angezogen</option><option value="both">24 Bilder, 8 davon nur in Badeshorts (erwachsener Mann)</option><option value="beach">Nur die 8 in Badeshorts, als Ergänzung (erwachsener Mann)</option></select>
-    <p id="outfitInfo">Was auf keinem Bild zu sehen ist, lernt die LoRA nicht. Für die Badeshorts nimm am besten ein Bild, auf dem der Oberkörper zu sehen ist.</p>
+    <p id="outfitInfo">Was auf keinem Bild zu sehen ist, lernt die LoRA nicht.</p>
     <p id="seriesInfo" role="status"></p>
     <div id="seriesActions"><button type="button" id="seriesPortrait">Zuerst ein Porträt machen</button><button id="seriesGo" class="primary">Trainingsbilder eintragen</button><button type="button" id="seriesClose">Abbrechen</button></div>
   </form>
 </dialog>
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
-  <p>Kopfkino <span id="version">0.9.3.3</span><span id="comfyVersion"></span></p>
+  <p>Kopfkino <span id="version">0.9.4.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -3212,7 +3212,11 @@ $("toSeries").onclick = async () => {
     if (small) now.region = aroundHead(head, shown);
     now.portrait = head && !small;
     $("seriesInfo").textContent = head ? "Das Gesicht ist groß genug." : "Kopfkino hat kein Gesicht gefunden. Prüfe die Bilder besonders genau.";
-    adviseSmall();
+    if (small) {
+      $("seriesPortrait").classList.add("primary");
+      $("seriesGo").classList.remove("primary");
+      $("seriesInfo").textContent = "Das ist kein Porträt. Die Augen würden unscharf und die Haltung wiederholt sich leicht. Mach zuerst ein Porträt oder öffne eins, das du schon hast, und starte die Trainingsbilder von dort.";
+    }
   } catch (err) {
     if (series === now) $("seriesInfo").textContent = err.message;
   } finally {
@@ -3220,20 +3224,10 @@ $("toSeries").onclick = async () => {
     if (series === now) $("seriesGo").disabled = $("seriesPortrait").disabled = false;
   }
 };
-// What to do about a small face. The pictures in swim shorts alone are about the body, they need no portrait
-function adviseSmall() {
-  if (!series?.region) return;
-  const body = $("outfit").value === "beach";
-  $("seriesPortrait").classList.toggle("primary", !body);
-  $("seriesGo").classList.toggle("primary", body);
-  $("seriesInfo").textContent = body ? "Alles passt. Klick auf „Trainingsbilder eintragen“."
-    : "Das Gesicht ist auf diesem Bild klein, die Augen würden unscharf. Mach zuerst ein Porträt und starte die Trainingsbilder dann von dort.";
-}
-$("outfit").onchange = adviseSmall;
 $("series").onclose = () => { if (series && !series.done) cancel(series.job); series = null; };
 $("seriesClose").onclick = () => $("series").close();
 // Fills the form for the open picture; returns whether that worked
-async function fillSeries(scene, scenes, count, region) {
+async function fillSeries(scene, scenes, count, region, like = "strong") {
   if (["scene", "scenes", "random"].some(x => $(x).value.trim()) && !confirm("Dein Text, deine Szenen und die Merkmale im Formular werden ersetzt. Weiter?")) return false;
   $("series").close();
   if (!await handOver("photo")) return false;
@@ -3253,7 +3247,7 @@ async function fillSeries(scene, scenes, count, region) {
   showTraits();
   $("compare").onchange();
   $("count").value = count;
-  $("like").value = "strong"; // with "normal" the figure often appears twice
+  $("like").value = like;
   $("format").value = "1:1"; // trainers cut everything to a square
   $("english").checked = false;
   showCount();
@@ -3268,12 +3262,14 @@ $("seriesPortrait").onclick = async () => {
 };
 $("seriesForm").onsubmit = async e => {
   e.preventDefault();
-  const body = $("body").value, own = body === "same", outfit = $("outfit").value, { portrait } = series;
+  const body = $("body").value, own = body === "same", outfit = $("outfit").value, { portrait, region } = series;
   const lines = outfit === "dressed" ? SERIES : [...outfit === "both" ? SERIES.filter((_, i) => !COVERED.includes(i)) : [], ...BEACH];
   // On a portrait nobody can see what the figure wears below
   const scenes = portrait ? lines.map(x => x.replace("the original outfit", "a plain white T-shirt and blue shorts")) : lines;
   // The build is not part of the captions, so the LoRA learns it as part of the figure
-  if (await fillSeries(`One single picture of only one person, alone, shown once and centered. It is exactly the person from the picture, with the same face${own ? ", hair and body" : " and hair"}, in the same style, but in a new pose and place. ${own ? "" : `The person has ${body}. `}${outfit === "dressed" ? "" : "The person is an adult man. "}Plain clothes without logos. New picture: {Szene}`, scenes.join("\n"), "1"))
+  if (await fillSeries(`One single picture of only one person, alone, shown once and centered. It is exactly the person from the picture, with the same face${own ? ", hair and body" : " and hair"}, in the same style, but in a new pose and place. ${own ? "" : `The person has ${body}. `}${outfit === "dressed" ? "" : "The person is an adult man. "}Plain clothes without logos. New picture: {Szene}. Pose, viewing direction, framing, clothes and background are exactly as described here and different from the original picture.`, scenes.join("\n"), "1", null,
+    // "strong" lays the original onto the new picture: good for a face, but a whole figure keeps its pose. "normal" shows the figure twice now and then
+    region ? "normal" : "strong"))
     showNotes(`Alles ist eingetragen: ${scenes.length} verschiedene Bilder deiner Figur, mit Beschreibungen fürs Training.`, "Mit „Vorschau“ siehst du vorab ein kleines Probebild.",
       "Dann auf den Knopf zum Erstellen klicken. Danach erscheint unter den Bildern „Prüfen und als Trainingsbilder speichern“.", "Zeilen darfst du ändern oder löschen, am besten auf Englisch.");
 };

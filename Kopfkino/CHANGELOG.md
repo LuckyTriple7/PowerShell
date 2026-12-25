@@ -2,6 +2,11 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.9.4.0] - 2026-12-25
+### Trainingsbilder für eine eigene LoRA
+- Behoben: Mit einem Bild der ganzen Figur als Vorlage hatten viele Trainingsbilder dieselbe Haltung. Kopfkino empfiehlt dafür jetzt immer ein Porträt. Ohne Porträt stellt es die Ähnlichkeit auf **Normal**, damit sich die Haltung ändern kann.
+- Der Prompt verlangt Haltung, Blickrichtung und Ausschnitt ausdrücklich.
+
 ## [0.9.3.3] - 2026-12-25
 ### Trainingsbilder für eine eigene LoRA
 - Die Vorgaben unterscheiden sich stärker: Bei Oberkörper und ganzer Figur ist jetzt immer eine Blickrichtung vorgegeben, und die Bilder in Badeshorts haben alle eine andere Haltung und Umgebung.

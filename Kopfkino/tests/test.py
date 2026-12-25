@@ -409,7 +409,7 @@ def test_trainingsbilder():
         page.select_option("#body", label="Sportlich")
         page.click("#seriesGo")
         k.wait_text("#notes", "Alles ist eingetragen")
-        assert "athletic" in k.value("#scene") and "original outfit" not in k.value("#scenes") and "athletic" not in k.value("#scenes")
+        assert k.value("#like") == "strong" and "athletic" in k.value("#scene") and "original outfit" not in k.value("#scenes") and "athletic" not in k.value("#scenes")
         k.clear()
         page.select_option("#model", SDXL)
         k.found = png(1080, 1920, spot=(340, 190, 200, 260))
@@ -421,7 +421,7 @@ def test_trainingsbilder():
         page.wait_for_function("document.querySelector('#scenes').value.includes('original outfit')")
         assert page.evaluate("crops.get(document.querySelector('#photo').files[0])") is None
         scenes = k.value("#scenes").split("\n")
-        assert len(scenes) == len(set(scenes)) == 24 and k.value("#like") == "strong" and k.text("#go") == "24 Bilder erstellen"
+        assert len(scenes) == len(set(scenes)) == 24 and k.value("#like") == "normal" and k.text("#go") == "24 Bilder erstellen"
         page.evaluate("() => { const wait = setTimeout; window.setTimeout = (f, ms, ...x) => wait(f, Math.min(ms, 20), ...x); }")
         made = k.create(jobs=24)
         for g, scene in zip(made, scenes):
