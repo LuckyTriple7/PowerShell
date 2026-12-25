@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.7.1.0] - 2026-12-25
+### Link und Passwort zusammen kopieren
+- Nach dem Teilen kopiert **Beides kopieren** Link und Passwort in einem Schritt.
+
 ## [0.7.0.0] - 2026-12-25
 ### Bilder per Link teilen (optional)
 - Mit einem eigenen SkySend-Server erstellt **Link erstellen** in „Meine Bilder“ einen verschlüsselten Link mit Passwort, Ablaufzeit und Zahl der Downloads.

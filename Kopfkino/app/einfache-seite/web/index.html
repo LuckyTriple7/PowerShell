@@ -196,7 +196,7 @@ dialog::backdrop { background: #0009; }
 #trainRows textarea { min-height: 120px; }
 #trainInfo { min-height: 20px; overflow-wrap: anywhere; }
 #notifyInfo:empty { display: none; }
-#sharer { width: min(520px, 96vw); }
+#sharer { width: min(600px, 96vw); }
 #sharer p { overflow-wrap: anywhere; }
 #shareActions { flex-wrap: wrap; }
 #paintActions, #trainActions, #shareActions { display: flex; gap: 8px; margin-top: 16px; }
@@ -465,12 +465,12 @@ dialog::backdrop { background: #0009; }
       <p>Verschicke den ganzen Link und das Passwort auf getrennten Wegen. Kopiere beides, bevor du das Fenster schließt.</p>
     </div>
     <p id="shareInfo" role="status"></p>
-    <div id="shareActions"><button class="primary" id="shareGo">Link erstellen</button><button type="button" id="copyUrl" class="primary" hidden>Link kopieren</button><button type="button" id="copyPassword" hidden>Passwort kopieren</button><button type="button" id="shareClose">Schließen</button></div>
+    <div id="shareActions"><button class="primary" id="shareGo">Link erstellen</button><button type="button" id="copyUrl" class="primary" hidden>Link kopieren</button><button type="button" id="copyPassword" hidden>Passwort kopieren</button><button type="button" id="copyBoth" hidden>Beides kopieren</button><button type="button" id="shareClose">Schließen</button></div>
   </form>
 </dialog>
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
-  <p>Kopfkino <span id="version">0.7.0.0</span></p>
+  <p>Kopfkino <span id="version">0.7.1.0</span></p>
   <h3>Tastenkürzel</h3>
   <dl id="keys">
     <dt>Alt+1</dt><dd>Nach oben zum Prompt</dd>
@@ -1869,7 +1869,7 @@ async function openShare(names) {
   $("sharePassword").value = newPassword();
   $("shareKeep").checked = $("shareFields").disabled = false;
   $("shareGo").hidden = false;
-  $("shareResult").hidden = $("copyUrl").hidden = $("copyPassword").hidden = $("shareGo").disabled = true;
+  $("shareResult").hidden = $("copyUrl").hidden = $("copyPassword").hidden = $("copyBoth").hidden = $("shareGo").disabled = true;
   $("shareExpires").replaceChildren();
   $("shareDownloads").replaceChildren();
   $("shareInfo").textContent = names.length > 100 ? "Es gehen höchstens 100 Bilder auf einmal." : "Server wird gefragt …";
@@ -1905,7 +1905,7 @@ $("shareForm").onsubmit = async e => {
   uploading = null;
   if (x.url) {
     $("shareUrl").value = x.url;
-    $("shareResult").hidden = $("copyUrl").hidden = $("copyPassword").hidden = false;
+    $("shareResult").hidden = $("copyUrl").hidden = $("copyPassword").hidden = $("copyBoth").hidden = false;
     $("shareGo").hidden = true;
     info.textContent = "Fertig.";
     $("copyUrl").focus();
@@ -1927,9 +1927,10 @@ $("sharer").onclose = () => {
   fetch("/einfache-seite/share", { method: "DELETE" }).catch(() => {});
 };
 $("shareClose").onclick = () => $("sharer").close();
-for (const [button, field, what] of [["copyUrl", "shareUrl", "Link"], ["copyPassword", "sharePassword", "Passwort"]])
+for (const [button, what, text] of [["copyUrl", "Link", () => $("shareUrl").value], ["copyPassword", "Passwort", () => $("sharePassword").value],
+  ["copyBoth", "Link und Passwort", () => `Link: ${$("shareUrl").value}\nPasswort: ${$("sharePassword").value}`]])
   $(button).onclick = async () => {
-    try { await navigator.clipboard.writeText($(field).value); $("shareInfo").textContent = `${what} kopiert.`; }
+    try { await navigator.clipboard.writeText(text()); $("shareInfo").textContent = `${what} kopiert.`; }
     catch { $("shareInfo").textContent = "Kopieren ging nicht. Markiere den Text und drücke Strg+C."; }
   };
 $("sendSelected").onclick = () => sendPictures(ticked().map(x => x.closest("div").dataset.name));
