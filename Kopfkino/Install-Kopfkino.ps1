@@ -26,12 +26,12 @@
 param([string]$Target, [string]$Modelle, [string]$Bilder, [switch]$ZImage, [switch]$Chroma, [switch]$SDXL, [switch]$Extras, [switch]$Yes, [switch]$NoShortcut)
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue' # the progress bar of Expand-Archive slows it down
-$version = '0.7.19.0'
+$version = '0.7.20.0'
 . "$PSScriptRoot\app\einstellungen.ps1"
 
 # Fixed revisions with checksums, so everyone gets the tested files
-$comfy = @{ Name = 'ComfyUI 0.49.0'; Size = 2061674932; Hash = 'e9b0c0ca2cb171082f814489e106e377aaa20034aa3a9acb3ffd32667e95405d'
-  Url = 'https://github.com/Comfy-Org/ComfyUI/releases/download/v0.49.0/ComfyUI_windows_portable_nvidia.7z' }
+$comfy = @{ Name = 'ComfyUI 0.50.0'; Size = 1970315900; Hash = 'ee186ed7678eba4ce4afde6c1d4c0ff8eff708043fa7bf926c2bdb28e7b59f1d'
+  Url = 'https://github.com/Comfy-Org/ComfyUI/releases/download/v0.50.0/ComfyUI_windows_portable_nvidia.7z' }
 $hf = 'https://huggingface.co'
 $krea = "$hf/Comfy-Org/Krea-2/resolve/588feaf955b08b9ac4723eeb751752ab045dba71"
 $zimg = "$hf/Comfy-Org/z_image_turbo/resolve/6fc90a3b1b653e935a0d175e260736de25b84df5/split_files"

@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.7.20.0] - 2026-12-25
+### Installer
+- Neue Installationen bekommen ComfyUI 0.50.0. Ein vorhandenes ComfyUI bleibt unverändert.
+
 ## [0.7.19.0] - 2026-12-25
 ### Freigestellte Bilder ändern
 - **Bereich ändern** geht jetzt auch bei freigestellten Bildern. Modell, LoRAs und Werte kommen vom Original, das dafür noch in „Meine Bilder“ liegen muss.

@@ -21,8 +21,8 @@ function Set-Setting([string]$ini, [hashtable]$values) {
     '; Hier landen die fertigen Bilder.'
     'Bilder='
     ''
-    '; Hier liegen die Modelle. Unterordner: checkpoints, diffusion_models, loras,'
-    '; text_encoders, upscale_models, vae und vae_approx. LoRAs gehören also in ...\loras.'
+    '; Hier liegen die Modelle. Unterordner: background_removal, checkpoints, diffusion_models,'
+    '; loras, text_encoders, upscale_models, vae und vae_approx. LoRAs gehören also in ...\loras.'
     'Modelle='
   })
   foreach ($name in 'Bilder', 'Modelle') {
