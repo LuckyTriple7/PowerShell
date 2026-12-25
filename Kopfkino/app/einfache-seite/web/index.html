@@ -149,6 +149,8 @@ img { display: block; max-width: 100%; border-radius: 4px; }
 #bigForm { display: grid; grid-template-columns: minmax(0, 420px) 200px auto; gap: 8px 16px; justify-content: start; margin-top: 16px; }
 #bigForm label { grid-row: 1; margin: 0; align-self: end; } #bigForm > :not(label) { grid-row: 2; }
 #bigResult { max-height: 70vh; }
+#folderBox { display: flex; flex-wrap: wrap; gap: 0 24px; }
+#folders:empty { display: none; }
 #pictureFilter { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0 12px; }
 #pictureFilter .check { align-self: end; min-height: 40px; margin-bottom: 0; } /* on one line with the fields */
 #thumbs { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; margin-top: 16px; }
@@ -204,6 +206,7 @@ dialog::backdrop { background: #0009; }
 #viewer[open] { display: grid; grid-template-columns: minmax(0, 1fr) 360px; grid-template-rows: auto auto auto 1fr; gap: 16px 24px; }
 #viewer nav { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; }
 #send { margin-left: auto; }
+#moveShown, #moveSelected { width: auto; max-width: 220px; }
 #viewerInfo { grid-column: 1 / -1; margin: 0; }
 #bigView { grid-column: 1; grid-row: 3 / 5; padding: 16px; background: var(--stage); border-radius: 12px; }
 #shown { max-height: calc(96vh - 160px); margin: 0 auto; }
@@ -384,6 +387,10 @@ dialog::backdrop { background: #0009; }
 <h2 id="galleryTitle">Meine Bilder</h2>
 <details id="gallery">
   <summary>Bilder anzeigen</summary>
+  <div id="folderBox" hidden>
+    <div id="folders" class="choices" role="group" aria-label="Ordner"></div>
+    <div id="folderTools" class="choices"><button type="button" id="folderNew">Neuer Ordner</button><button type="button" id="folderRename" hidden>Umbenennen</button><button type="button" id="folderDelete" hidden>Ordner löschen</button></div>
+  </div>
   <div id="pictureFilter" role="group" aria-label="Bilder filtern" hidden>
     <div><label for="byModel">Modell</label><select id="byModel" autocomplete="off"><option value="">Alle</option></select></div>
     <div><label for="byLora">LoRA</label><select id="byLora" autocomplete="off"><option value="">Alle</option></select></div>
@@ -395,7 +402,7 @@ dialog::backdrop { background: #0009; }
   <p id="galleryInfo" role="status"></p>
   <p id="deleteInfo" role="alert" hidden></p>
   <div id="thumbs"></div>
-  <div id="selection" hidden><span id="selected" role="status"></span><button type="button" id="deleteSelected" class="primary">Löschen</button><button type="button" id="sendSelected">Senden an …</button><button type="button" id="shareSelected" hidden>Link erstellen</button><button type="button" id="trainSelected">Als Trainingsbilder speichern</button><button type="button" id="unselect">Auswahl aufheben</button></div>
+  <div id="selection" hidden><span id="selected" role="status"></span><select id="moveSelected" aria-label="In Ordner legen" autocomplete="off"></select><button type="button" id="deleteSelected" class="primary">Löschen</button><button type="button" id="sendSelected">Senden an …</button><button type="button" id="shareSelected" hidden>Link erstellen</button><button type="button" id="trainSelected">Als Trainingsbilder speichern</button><button type="button" id="unselect">Auswahl aufheben</button></div>
 </details>
 </section>
 <dialog id="tagEditor" aria-labelledby="tagLora">
@@ -426,7 +433,7 @@ dialog::backdrop { background: #0009; }
   <button type="button" id="tagClose">Fertig</button>
 </dialog>
 <dialog id="viewer" aria-label="Bild mit Angaben">
-  <nav><button type="button" id="newer">← Neueres</button><button type="button" id="older">Älteres →</button><button type="button" id="star" class="star" aria-pressed="false">Favorit</button><button type="button" id="send">Senden an …</button><button type="button" id="share" hidden>Link erstellen</button><button type="button" id="delete">Löschen</button><button type="button" id="close">Schließen</button></nav>
+  <nav><button type="button" id="newer">← Neueres</button><button type="button" id="older">Älteres →</button><button type="button" id="star" class="star" aria-pressed="false">Favorit</button><select id="moveShown" aria-label="Ordner dieses Bildes" autocomplete="off"></select><button type="button" id="send">Senden an …</button><button type="button" id="share" hidden>Link erstellen</button><button type="button" id="delete">Löschen</button><button type="button" id="close">Schließen</button></nav>
   <p id="viewerInfo" role="alert" hidden></p>
   <a id="bigView" target="_blank"><img id="shown" alt=""></a>
   <div id="reuseBox" hidden><button type="button" id="reuse" class="primary">Einstellungen übernehmen</button><button type="button" id="editWhole">Bild bearbeiten</button><button type="button" id="repaint">Bereich ändern</button></div>
@@ -470,7 +477,7 @@ dialog::backdrop { background: #0009; }
 </dialog>
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
-  <p>Kopfkino <span id="version">0.7.1.0</span></p>
+  <p>Kopfkino <span id="version">0.7.2.0</span></p>
   <h3>Tastenkürzel</h3>
   <dl id="keys">
     <dt>Alt+1</dt><dd>Nach oben zum Prompt</dd>
@@ -908,10 +915,14 @@ function loraStore(file) {
       if (!r.ok && r.status !== 404) throw new Error(); // must not look like "nothing saved yet", or saving would wipe it
       store.all = r.ok ? await r.json() : {};
     },
-    async save(lora, value) {
+    save: (lora, value) => store.change(all => {
+      all[lora] = value;
+      if (!value) delete all[lora];
+    }),
+    async change(edit) {
       await store.load();
-      const next = { ...store.all, [lora]: value };
-      if (!value) delete next[lora];
+      const next = Object.assign(Object.create(null), store.all); // so a name like "constructor" is just a name
+      edit(next);
       const r = await fetch(url + "?overwrite=true", { method: "POST", body: JSON.stringify(next) });
       if (!r.ok) throw new Error();
       store.all = next;
@@ -1064,10 +1075,10 @@ function showFilter() {
 $("loraText").oninput = showFilter;
 $("loraText").onkeydown = e => { if (e.key === "Enter") e.preventDefault(); }; // would start a picture
 
-function tagButtons(box, tags, pressed, onclick) {
+function tagButtons(box, tags, pressed, onclick, label = tag => tag) {
   const active = box.contains(document.activeElement) ? document.activeElement.dataset.tag : null;
   box.replaceChildren(...tags.map(tag => {
-    const button = Object.assign(document.createElement("button"), { type: "button", textContent: tag, ariaPressed: String(pressed(tag)), onclick: () => onclick(tag) });
+    const button = Object.assign(document.createElement("button"), { type: "button", textContent: label(tag), ariaPressed: String(pressed(tag)), onclick: () => onclick(tag) });
     button.dataset.tag = tag;
     return button;
   }));
@@ -1787,6 +1798,7 @@ const pictureUrl = name => "/view?" + new URLSearchParams({ filename: name, type
 async function showPicture(i) {
   const name = pictures[current = i], url = pictureUrl(name);
   showSteps();
+  showFolder();
   $("shown").src = $("bigView").href = url;
   $("shown").alt = name;
   $("facts").replaceChildren();
@@ -2204,14 +2216,100 @@ document.addEventListener("keydown", e => {
 });
 // On the document, because a button that gets disabled loses the focus to the page
 document.onkeydown = e => {
-  if (!$("viewer").open) return;
+  if (!$("viewer").open || e.target.matches("select")) return; // there the keys choose a folder
   const button = { ArrowLeft: "newer", ArrowRight: "older", Delete: "delete" }[e.key];
   if (button) $(button).click();
+};
+
+// Folders exist only here: the files stay where they are, because changed parts refer to their original by its name.
+// Kept as folder name -> file names. Keys: "all", "none" and "f:" + name, so any name is possible
+const folders = loraStore("picture-folders.json");
+let folder = "all", placed = new Map(), folderQueue = Promise.resolve();
+const folderOf = name => placed.has(name) ? "f:" + placed.get(name) : "none";
+const folderNames = () => Object.keys(folders.all).sort((a, b) => a.localeCompare(b, "de", { numeric: true }));
+function readFolders() {
+  placed = new Map(folderNames().flatMap(x => folders.all[x].map(name => [name, x])));
+  if (folder.startsWith("f:") && !Object.hasOwn(folders.all, folder.slice(2)) || !folderNames().length) folder = "all";
+  const known = folderNames().map(x => new Option(x, "f:" + x)), more = () => new Option("Neuer Ordner …", "new");
+  $("moveSelected").replaceChildren(new Option("In Ordner legen …", ""), ...known, new Option("Aus dem Ordner nehmen", "none"), more());
+  $("moveShown").replaceChildren(new Option("Kein Ordner", "none"), ...known.map(o => o.cloneNode(true)), more());
+  showFolder();
+}
+const showFolder = () => { $("moveShown").value = folderOf(pictures[current]); };
+function showFolders() {
+  const counts = Map.groupBy(pictures, folderOf), names = folderNames(), own = folder.startsWith("f:");
+  $("folderBox").hidden = !pictures.length;
+  $("folderRename").hidden = $("folderDelete").hidden = !own;
+  tagButtons($("folders"), names.length ? ["all", "none", ...names.map(x => "f:" + x)] : [], x => x === folder, openFolder,
+    x => `${x === "all" ? "Alle" : x === "none" ? "Ohne Ordner" : x.slice(2)} (${x === "all" ? pictures.length : counts.get(x)?.length ?? 0})`);
+}
+function openFolder(key) {
+  folder = key;
+  filterPictures();
+}
+// One change after the other, each based on the saved file
+function changeFolders(edit, open = () => folder) {
+  const info = $($("viewer").open ? "viewerInfo" : "deleteInfo");
+  return folderQueue = folderQueue.then(async () => {
+    let done = true;
+    try {
+      await folders.change(edit);
+      folder = open();
+      info.hidden = true;
+    } catch {
+      done = false;
+      info.textContent = "Der Ordner konnte nicht gespeichert werden. Läuft das Programm noch?";
+      info.hidden = false;
+    }
+    readFolders();
+    filterPictures();
+    return done;
+  });
+}
+// The wanted name in tidy form, or "" if nothing usable was entered; an existing folder is found in any spelling
+function askFolder(question, old = "") {
+  const name = (prompt(question, old) ?? "").trim().replace(/\s+/g, " ").slice(0, 60);
+  return folderNames().find(x => x !== old && x.toLowerCase() === name.toLowerCase()) ?? name;
+}
+async function movePictures(names, key) {
+  const target = key === "new" ? askFolder("Name des neuen Ordners") : key === "none" ? null : key.slice(2);
+  if (target === "") return false;
+  return changeFolders(all => {
+    for (const x in all) all[x] = all[x].filter(name => !names.includes(name));
+    if (target !== null) all[target] = [...all[target] ?? [], ...names];
+  });
+}
+$("moveSelected").onchange = async () => {
+  const key = $("moveSelected").value, boxes = ticked();
+  $("moveSelected").value = "";
+  if (!await movePictures(boxes.map(x => x.closest("div").dataset.name), key)) return;
+  for (const x of boxes) x.checked = false;
+  showSelection();
+};
+$("moveShown").onchange = async () => { if (!await movePictures([pictures[current]], $("moveShown").value)) showFolder(); };
+$("folderNew").onclick = async () => {
+  const name = askFolder("Name des neuen Ordners");
+  if (name) await changeFolders(all => { all[name] ??= []; }, () => "f:" + name);
+};
+$("folderRename").onclick = async () => {
+  const old = folder.slice(2), name = askFolder("Neuer Name des Ordners", old), info = $("deleteInfo");
+  if (!name || name === old) return;
+  if (Object.hasOwn(folders.all, name)) {
+    info.textContent = `Einen Ordner „${name}“ gibt es schon.`;
+    info.hidden = false;
+    return;
+  }
+  await changeFolders(all => { all[name] = all[old] ?? []; delete all[old]; }, () => "f:" + name);
+};
+$("folderDelete").onclick = async () => {
+  const name = folder.slice(2);
+  if (confirm(`Ordner „${name}“ löschen? Die Bilder bleiben in „Meine Bilder“.`)) await changeFolders(all => { delete all[name]; }, () => "all");
 };
 
 // Day, model, LoRAs and searchable text of each picture
 const details = new Map(), filtering = () => $("byModel").value || $("byLora").value || $("byFrom").value || $("byTo").value || $("byText").value.trim() || $("byStar").checked;
 function passes(name) {
+  if (folder !== "all" && folderOf(name) !== folder) return false;
   if (!filtering()) return true;
   const x = details.get(name), model = $("byModel").value, lora = $("byLora").value;
   let from = $("byFrom").value, to = $("byTo").value;
@@ -2255,7 +2353,9 @@ function filterPictures() {
 }
 $("byModel").onchange = $("byLora").onchange = $("byFrom").onchange = $("byTo").onchange = $("byText").oninput = $("byStar").onchange = filterPictures;
 
-const countPictures = () => { $("pictureFilter").hidden = !pictures.length; $("galleryInfo").textContent = pictures.length && filtering() ? `${pictures.filter(passes).length} von ${pictures.length} Bildern passen.` : pictures.length ? `${pictures.length} Bilder, neueste zuerst. Klick auf ein Bild zeigt Prompt, Modell und LoRAs. Ist eins angehakt, wählt der Klick weitere aus.` : "Noch keine Bilder."; };
+const countPictures = () => { showFolders(); $("pictureFilter").hidden = !pictures.length; $("galleryInfo").textContent = pictures.length && !filtering() && folder !== "all" ?
+  pictures.some(passes) ? "Neueste zuerst." : folder === "none" ? "Alle Bilder liegen in Ordnern." : "Dieser Ordner ist leer. Kreuze unter „Alle“ Bilder an und wähle unten „In Ordner legen“."
+  : pictures.length && filtering() ? `${pictures.filter(passes).length} von ${pictures.length} Bildern passen.` : pictures.length ? `${pictures.length} Bilder, neueste zuerst. Klick auf ein Bild zeigt Prompt, Modell und LoRAs. Ist eins angehakt, wählt der Klick weitere aus.` : "Noch keine Bilder."; };
 // Newest first; each entry ends with " [output]"
 const listPictures = async () => (await api("/internal/files/output", { cache: "no-store" })).map(x => x.replace(/ \[output\]$/, "")).filter(x => /\.(png|jpe?g|webp)$/i.test(x));
 function pictureBox(name) {
@@ -2307,7 +2407,8 @@ $("gallery").ontoggle = async () => {
   if (!$("gallery").open) return;
   $("galleryInfo").textContent = "Wird geladen …";
   try {
-    await favourites.load().catch(() => {}); // saving reports it
+    await Promise.allSettled([favourites.load(), folders.load()]); // saving reports it
+    readFolders();
     pictures = await listPictures();
     countPictures();
     $("thumbs").replaceChildren(...pictures.map(pictureBox));

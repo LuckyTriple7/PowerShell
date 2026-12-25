@@ -2,6 +2,11 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.7.2.0] - 2026-12-25
+### Ordner in „Meine Bilder“
+- Bilder lassen sich in eigene Ordner legen, einzeln oder mehrere auf einmal. Ordner lassen sich umbenennen und löschen, die Bilder bleiben dabei erhalten.
+- Die Dateien selbst werden nicht verschoben.
+
 ## [0.7.1.0] - 2026-12-25
 ### Link und Passwort zusammen kopieren
 - Nach dem Teilen kopiert **Beides kopieren** Link und Passwort in einem Schritt.
