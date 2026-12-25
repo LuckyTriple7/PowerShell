@@ -124,7 +124,7 @@ img { display: block; max-width: 100%; border-radius: 4px; }
 form:has(#secondBox[hidden], #second:disabled) .picked:has(> #secondShown) { display: none; }
 #restore { display: block; margin-top: 12px; }
 #restore[hidden] { display: none; }
-#refineInfo, #listInfo, #freeInfo, #notifyInfo, #compareInfo, #painterInfo, #scenesInfo, #randomInfo, #poseInfo, #secondInfo, #convertInfo, #bodyInfo, #settings p, #origin, #modelInfo, #loraInfo, #loraOther, #filterInfo, #galleryInfo, #tagInfo, #fileInfo, #modelFilterInfo { font-size: 13px; color: var(--second); overflow-wrap: anywhere; }
+#refineInfo, #listInfo, #freeInfo, #notifyInfo, #compareInfo, #painterInfo, #scenesInfo, #randomInfo, #poseInfo, #secondInfo, #convertInfo, #bodyInfo, #settings p, #origin, #modelInfo, #loraInfo, #loraOther, #filterInfo, #importInfo, #galleryInfo, #tagInfo, #fileInfo, #modelFilterInfo { font-size: 13px; color: var(--second); overflow-wrap: anywhere; }
 #notes { margin: 12px 0 0; padding: 12px 12px 12px 32px; background: var(--raised); border-radius: 8px; overflow-wrap: anywhere; }
 #notes .info { min-height: 24px; padding: 4px; line-height: 0; vertical-align: middle; background: none; color: var(--second); }
 #notes .info:hover { color: var(--text); }
@@ -489,9 +489,9 @@ dialog::backdrop { background: #0009; }
 <h2 id="galleryTitle">Meine Bilder</h2>
 <details id="gallery">
   <summary>Bilder anzeigen</summary>
-  <div id="folderBox" hidden>
+  <div id="folderBox">
     <div id="folders" class="choices" role="group" aria-label="Ordner"></div>
-    <div id="folderTools" class="choices"><button type="button" id="folderNew">Neuer Ordner</button><button type="button" id="folderRename" hidden>Umbenennen</button><button type="button" id="folderDelete" hidden>Ordner löschen</button><button type="button" id="trashEmpty" hidden>Papierkorb leeren</button></div>
+    <div id="folderTools" class="choices"><button type="button" id="importGo" title="Bilder von der Festplatte in „Meine Bilder“ kopieren">Bilder hinzufügen</button><input type="file" id="importFiles" accept=".png,.jpg,.jpeg,.webp" multiple hidden><button type="button" id="folderNew">Neuer Ordner</button><button type="button" id="folderRename" hidden>Umbenennen</button><button type="button" id="folderDelete" hidden>Ordner löschen</button><button type="button" id="trashEmpty" hidden>Papierkorb leeren</button></div>
   </div>
   <div id="pictureFilter" role="group" aria-label="Bilder filtern" hidden>
     <div><label for="byModel">Modell</label><select id="byModel" autocomplete="off"><option value="">Alle</option></select></div>
@@ -501,6 +501,7 @@ dialog::backdrop { background: #0009; }
     <div><label for="byText">Suche</label><input id="byText" type="search" autocomplete="off" placeholder="z. B. Strand" title="Sucht im Prompt und in den Angaben"></div>
     <label class="check"><input id="byStar" type="checkbox" autocomplete="off"> Nur Favoriten</label>
   </div>
+  <p id="importInfo" role="status"></p>
   <p id="galleryInfo" role="status"></p>
   <p id="deleteInfo" role="alert" hidden></p>
   <div id="thumbs"></div>
@@ -650,7 +651,7 @@ dialog::backdrop { background: #0009; }
 </dialog>
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
-  <p>Kopfkino <span id="version">0.9.1.0</span><span id="comfyVersion"></span></p>
+  <p>Kopfkino <span id="version">0.9.2.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -736,7 +737,7 @@ $("helpOpen").onclick = () => { $("help").showModal(); $("help").focus(); $("hel
 // Settings: kopfkino.ini, encrypted pictures and the start password. Every answer that is no success carries a text for people
 async function ask(path, data) {
   let r;
-  try { r = await fetch("/einfache-seite/" + path, data && { method: "POST", body: JSON.stringify(data) }); } catch { throw new Error("Das Programm läuft nicht mehr. Starte es über das Desktop-Symbol neu."); }
+  try { r = await fetch("/einfache-seite/" + path, data && { method: "POST", body: data instanceof Blob ? data : JSON.stringify(data) }); } catch { throw new Error("Das Programm läuft nicht mehr. Starte es über das Desktop-Symbol neu."); }
   const x = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(x.error ?? "Das ging nicht. Starte Kopfkino über das Desktop-Symbol neu und versuche es noch einmal.");
   return x;
@@ -3324,7 +3325,6 @@ function showFolders() {
   $("trashEmpty").hidden = !inTrash || !hidden;
   $("folderNew").hidden = $("moveSelected").hidden = inTrash;
   $("trashSelected").textContent = inTrash ? "Wiederherstellen" : "In den Papierkorb";
-  $("folderBox").hidden = !pictures.length;
   $("folderRename").hidden = $("folderDelete").hidden = !own;
   tagButtons($("folders"), names.length || hidden || inTrash ? ["all", ...names.length ? ["none", ...names.map(x => "f:" + x)] : [], ...hidden || inTrash ? ["trash"] : []] : [], x => x === folder, openFolder,
     x => `${x === "all" ? "Alle" : x === "none" ? "Ohne Ordner" : x === "trash" ? "Papierkorb" : x.slice(2)} (${x === "all" ? shown.length : x === "trash" ? hidden : counts.get(x)?.length ?? 0})`);
@@ -3379,6 +3379,26 @@ $("moveShown").onchange = async () => {
   const key = folderOf(name);
   info.textContent = key === "none" ? "Aus dem Ordner genommen und gespeichert." : `In „${key.slice(2)}“ gelegt und gespeichert.`;
   info.hidden = false;
+};
+// Copies files into the folder of the pictures, byte for byte, so the stored prompt stays readable
+$("importGo").onclick = () => $("importFiles").click();
+$("importFiles").onchange = async () => {
+  const files = [...$("importFiles").files], added = [], problems = [];
+  $("importFiles").value = "";
+  if (!files.length) return;
+  $("importGo").disabled = true;
+  for (const [i, file] of files.entries()) {
+    $("importInfo").textContent = `Bild ${i + 1} von ${files.length} wird hinzugefügt …`;
+    try { added.push((await ask("import?name=" + encodeURIComponent(file.name), file)).name); } catch (err) { problems.push(`${file.name}: ${err.message}`); }
+  }
+  $("importGo").disabled = false;
+  if (added.length) {
+    if (folder === "trash") openFolder("all");
+    for (const x of added) { seen.add(x); deleted.delete(x); }
+    if (folder.startsWith("f:")) await movePictures(added, folder);
+    await addNewPictures().catch(() => {}); // otherwise the regular look does it
+  }
+  $("importInfo").textContent = [added.length === 1 ? "1 Bild hinzugefügt." : added.length ? `${added.length} Bilder hinzugefügt.` : "", ...problems].filter(Boolean).join(" ");
 };
 $("folderNew").onclick = async () => {
   const name = askFolder("Name des neuen Ordners");

@@ -2,6 +2,12 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.9.2.0] - 2026-12-25
+### Meine Bilder
+- Neuer Knopf **Bilder hinzufügen**: Bilder von der Festplatte in „Meine Bilder“ kopieren, auch mehrere auf einmal. Der gespeicherte Prompt bleibt erhalten. Ist die Verschlüsselung an, wird die Kopie verschlüsselt.
+
+Dafür Kopfkino einmal neu starten.
+
 ## [0.9.1.0] - 2026-12-25
 ### Trainingsbilder für eine eigene LoRA
 - Vor dem Eintragen fragt Kopfkino nach dem **Körperbau** der Figur, zum Beispiel Sportlich, Schlank, Kräftig oder Mit Bauch.

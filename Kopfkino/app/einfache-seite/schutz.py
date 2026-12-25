@@ -1,5 +1,6 @@
 """Settings (kopfkino.ini), encrypted pictures and the start password, all behind the cog of the page."""
 import asyncio
+import itertools
 import json
 import mimetypes
 import os
@@ -218,6 +219,44 @@ async def post_password(request):
     except (TresorError, OSError):
         return web.json_response({"error": "Das Passwort ließ sich nicht speichern."}, status=500)
     return web.json_response({})
+
+
+def keep_import(name, data):
+    """Stores a picture from elsewhere in the output folder, never over another one, and returns its new name."""
+    data = tresor.decrypt(data)  # an encrypted copy comes back
+    try:
+        with Image.open(BytesIO(data)) as image:
+            ending = {"PNG": ".png", "JPEG": ".jpg", "MPO": ".jpg", "WEBP": ".webp"}[image.format]
+    except (OSError, KeyError, Image.DecompressionBombError):
+        raise ValueError
+    if switched_on:
+        data = tresor.encrypt(data)
+    stem = re.sub(r"[^\w ()+-]", "_", os.path.splitext(name)[0]).strip()[:100]
+    if not stem or os.path.isreserved(stem):
+        stem = "bild"
+    for number in itertools.count(1):
+        file = f"{stem} ({number}){ending}" if number > 1 else stem + ending
+        try:
+            with open(os.path.join(folder_paths.get_output_directory(), file), "xb") as target:
+                target.write(data)
+            return file
+        except FileExistsError:
+            pass
+
+
+@routes.post("/einfache-seite/import")
+async def post_import(request):
+    try:
+        return web.json_response({"name": await asyncio.to_thread(keep_import, request.query.get("name", ""), await request.read())})
+    except ValueError:
+        problem = "Das ist kein Bild als PNG, JPG oder WebP."
+    except TresorError as err:
+        problem = str(err)
+    except web.HTTPRequestEntityTooLarge:
+        problem = "Die Datei ist zu groß."
+    except OSError:
+        problem = "Das Bild ließ sich nicht speichern. Ist der Datenträger voll?"
+    return web.json_response({"error": problem}, status=400)
 
 
 one_try = asyncio.Lock()
