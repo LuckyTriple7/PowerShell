@@ -443,9 +443,9 @@ dialog::backdrop { background: #0009; }
     <div id="paintActions"><button class="primary">Bereich ändern</button><button type="button" id="paintClose">Schließen</button></div>
   </form>
 </dialog>
-<dialog id="help" autofocus aria-labelledby="helpTitle">
+<dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
-  <p>Kopfkino <span id="version">0.6.11.0</span></p>
+  <p>Kopfkino <span id="version">0.6.11.1</span></p>
   <h3>Tastenkürzel</h3>
   <dl id="keys">
     <dt>Alt+1</dt><dd>Nach oben zum Prompt</dd>
@@ -497,7 +497,7 @@ function showTheme() {
 }
 $("theme").onclick = () => { document.documentElement.style.colorScheme = localStorage.theme = isDark() ? "light" : "dark"; showTheme(); };
 windowsDark.onchange = showTheme;
-$("helpOpen").onclick = () => $("help").showModal();
+$("helpOpen").onclick = () => { $("help").showModal(); $("help").focus(); $("help").scrollTop = 0; };
 $("helpClose").onclick = () => $("help").close();
 showTheme();
 

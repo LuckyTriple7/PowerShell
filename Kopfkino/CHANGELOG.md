@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.6.11.1] - 2026-12-25
+### Hilfe beginnt oben
+- In kleinen Fenstern öffnet die Hilfe am Anfang statt am Ende.
+
 ## [0.6.11.0] - 2026-12-25
 ### Hilfe auf der Seite
 - Das Fragezeichen oben rechts zeigt Version, Tastenkürzel, Tipps und Links zur Anleitung.
