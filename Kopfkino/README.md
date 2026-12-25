@@ -1,6 +1,6 @@
 # Kopfkino
 
-Aktuelle Version: **0.6.10.0**. Änderungen stehen in [`CHANGELOG.md`](CHANGELOG.md).
+Aktuelle Version: **0.6.11.0**. Änderungen stehen in [`CHANGELOG.md`](CHANGELOG.md).
 
 Bilder mit KI auf dem eigenen Windows-Rechner erstellen, ohne Konto und ohne Cloud. Kopfkino ist eine einfache deutsche Oberfläche für [ComfyUI](https://github.com/Comfy-Org/ComfyUI). Der Installer richtet alles ein: ComfyUI, die Bildmodelle, die Seite und ein Desktop-Symbol.
 
@@ -99,7 +99,7 @@ Die Leiste oben bleibt beim Scrollen stehen und springt zu den Bereichen. Mit de
 | **Alt+R** | Zurücksetzen, leert das ganze Formular |
 | **←**, **→**, **Entf** | im geöffneten Bild: neueres, älteres, löschen |
 
-Oben rechts lässt sich zwischen heller und dunkler Ansicht wechseln. Ohne Auswahl gilt die Einstellung von Windows.
+Das Fragezeichen oben rechts öffnet die Hilfe mit Version, Tastenkürzeln und Tipps. Daneben lässt sich zwischen heller und dunkler Ansicht wechseln. Ohne Auswahl gilt die Einstellung von Windows.
 
 Unter dem Bild stehen Auslastung und Temperatur. Der CPU-Wert kommt von dem Sensor, den Windows ohne Administratorrechte liefert. Er sitzt in der Nähe der CPU, im Kern ist es wärmer. Fehlt der Sensor, fehlt die Angabe.
 

@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.6.11.0] - 2026-12-25
+### Hilfe auf der Seite
+- Das Fragezeichen oben rechts zeigt Version, Tastenkürzel, Tipps und Links zur Anleitung.
+
 ## [0.6.10.0] - 2026-12-25
 ### Taste zum Zurücksetzen
 - Alt+R wirkt wie der Knopf „Zurücksetzen“.

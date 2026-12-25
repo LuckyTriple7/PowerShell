@@ -31,8 +31,9 @@ html { scroll-padding-top: 64px; }
 /* Room to jump there before the pictures are loaded */
 section:has(> #gallery[open]) { min-height: calc(100vh - 64px); }
 h1 { font-size: 20px; line-height: 28px; font-weight: 600; margin: 0; }
-#theme { min-height: 28px; padding: 4px; line-height: 0; background: none; color: var(--second); }
-#theme:hover { color: var(--text); }
+#tools { display: flex; flex: none; gap: 8px; }
+#tools button { min-height: 28px; padding: 4px; line-height: 0; background: none; color: var(--second); }
+#tools button:hover { color: var(--text); }
 h2 { font-size: 18px; line-height: 24px; font-weight: 600; margin: 0; }
 p { margin: 8px 0; }
 body > section { margin-top: 48px; padding-top: 24px; border-top: 1px solid var(--hair); }
@@ -110,7 +111,7 @@ img { display: block; max-width: 100%; border-radius: 4px; }
 #notes { margin: 12px 0 0; padding: 12px 12px 12px 32px; background: var(--raised); border-radius: 8px; overflow-wrap: anywhere; }
 #notes .info { min-height: 24px; padding: 4px; line-height: 0; vertical-align: middle; background: none; color: var(--second); }
 #notes .info:hover { color: var(--text); }
-#taken { width: min(480px, calc(100% - 32px)); max-height: calc(100% - 32px); overflow: auto; padding: 24px; border: 1px solid var(--hair); border-radius: 16px; background: var(--page); color: inherit; }
+#taken, #help { width: min(480px, calc(100% - 32px)); max-height: calc(100% - 32px); overflow: auto; padding: 24px; border: 1px solid var(--hair); border-radius: 16px; background: var(--page); color: inherit; }
 #taken::backdrop { background: #0009; }
 #taken p { margin: 0 0 16px; font-weight: 500; }
 .alias { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
@@ -206,6 +207,14 @@ dialog::backdrop { background: #0009; }
 #reuseBox, #facts { grid-column: 2; }
 #reuseBox { grid-row: 3; display: grid; gap: 8px; }
 #facts { grid-row: 4; }
+#help { outline: none; } /* gets the focus itself, so it opens at the top */
+#help p { margin: 4px 0 0; color: var(--second); }
+#help h3 { margin: 24px 0 8px; font-size: 15px; font-weight: 600; }
+#help a { margin-right: 16px; color: var(--text); }
+#helpClose { margin-top: 24px; }
+#keys { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 8px 16px; margin: 0; }
+#keys dt { font-weight: 500; }
+#keys dd { margin: 0; color: var(--second); }
 .facts { margin: 0; }
 .facts dt { font-size: 13px; color: var(--second); }
 .facts dd { margin: 0 0 12px; white-space: pre-wrap; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
@@ -233,7 +242,7 @@ dialog::backdrop { background: #0009; }
   <button type="button" data-to="loraFold" title="Alt+3">LoRAs</button>
   <button type="button" data-to="bigTitle" title="Alt+4">Größer machen</button>
   <button type="button" data-to="galleryTitle" title="Alt+5">Meine Bilder</button>
-</nav><button type="button" id="theme"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path id="moon" d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z"/><path id="sun" d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></svg></button></header>
+</nav><div id="tools"><button type="button" id="helpOpen" title="Hilfe" aria-label="Hilfe"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.7 2.2c-.8.4-1.2 1-1.2 1.8M12 16.5v.01"/></svg></button><button type="button" id="theme"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path id="moon" d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z"/><path id="sun" d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></svg></button></div></header>
 <main id="bench">
 <form id="form">
   <label for="scene">Was soll auf dem Bild zu sehen sein?</label>
@@ -434,6 +443,31 @@ dialog::backdrop { background: #0009; }
     <div id="paintActions"><button class="primary">Bereich ändern</button><button type="button" id="paintClose">Schließen</button></div>
   </form>
 </dialog>
+<dialog id="help" autofocus aria-labelledby="helpTitle">
+  <h2 id="helpTitle">Hilfe</h2>
+  <p>Kopfkino <span id="version">0.6.11.0</span></p>
+  <h3>Tastenkürzel</h3>
+  <dl id="keys">
+    <dt>Alt+1</dt><dd>Nach oben zum Prompt</dd>
+    <dt>Alt+2</dt><dd>Modell</dd>
+    <dt>Alt+3</dt><dd>LoRAs</dd>
+    <dt>Alt+4</dt><dd>Bild größer machen</dd>
+    <dt>Alt+5</dt><dd>Meine Bilder</dd>
+    <dt>Alt+R</dt><dd>Zurücksetzen, leert das ganze Formular</dd>
+    <dt>Strg+Enter</dt><dd>Bild erstellen, wenn der Cursor im Formular steht</dd>
+    <dt>← und →</dt><dd>Im geöffneten Bild: neueres und älteres</dd>
+    <dt>Entf</dt><dd>Im geöffneten Bild: löschen</dd>
+    <dt>Strg+Umschalt+R</dt><dd>Seite neu laden, nach jeder Aktualisierung nötig</dd>
+  </dl>
+  <h3>Gut zu wissen</h3>
+  <dl class="facts">
+    <dt>Neues Modell oder neue LoRA fehlt in der Liste</dt><dd>Datei in den passenden Unterordner des Modellordners legen, dann „Zurücksetzen“ anklicken.</dd>
+    <dt>„Speicher voll“ oder sehr langsam</dt><dd>Bildgröße „Normal“ wählen, andere Programme schließen, „Speicher freigeben“ anklicken.</dd>
+    <dt>Bilder weitergeben</dt><dd>In jeder PNG-Datei stehen Prompt, Modell und LoRAs.</dd>
+  </dl>
+  <p><a href="https://github.com/LuckyTriple7/PowerShell/blob/dev/Kopfkino/README.md" target="_blank" rel="noopener noreferrer">Ganze Anleitung</a> <a href="https://github.com/LuckyTriple7/PowerShell/blob/dev/Kopfkino/CHANGELOG.md" target="_blank" rel="noopener noreferrer">Was ist neu?</a></p>
+  <button type="button" id="helpClose">Schließen</button>
+</dialog>
 <dialog id="trainer" aria-labelledby="trainTitle">
   <h2 id="trainTitle">Als Trainingsbilder speichern</h2>
   <p>Legt Kopien der Bilder und zu jedem eine Textdatei in einen eigenen Ordner, wie Trainingsprogramme für LoRAs es erwarten. Üblich sind 15 bis 50 Bilder.</p>
@@ -463,6 +497,8 @@ function showTheme() {
 }
 $("theme").onclick = () => { document.documentElement.style.colorScheme = localStorage.theme = isDark() ? "light" : "dark"; showTheme(); };
 windowsDark.onchange = showTheme;
+$("helpOpen").onclick = () => $("help").showModal();
+$("helpClose").onclick = () => $("help").close();
 showTheme();
 
 // Scales a shape to the chosen megapixels, with sides divisible by 16.
