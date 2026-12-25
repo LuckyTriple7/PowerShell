@@ -1,6 +1,6 @@
 # Kopfkino
 
-Aktuelle Version: **0.7.22.0**. Änderungen stehen in [`CHANGELOG.md`](CHANGELOG.md).
+Aktuelle Version: **0.7.23.0**. Änderungen stehen in [`CHANGELOG.md`](CHANGELOG.md).
 
 Bilder mit KI auf dem eigenen Windows-Rechner erstellen, ohne Konto und ohne Cloud. Kopfkino ist eine einfache deutsche Oberfläche für [ComfyUI](https://github.com/Comfy-Org/ComfyUI). Der Installer richtet alles ein: ComfyUI, die Bildmodelle, die Seite und ein Desktop-Symbol.
 
@@ -99,6 +99,7 @@ Kopfkino öffnet sich in einem eigenen Fenster ohne Adressleiste (Chrome oder Ed
 - **Bild größer machen:** Doppelte oder vierfache Größe, oder gleich groß und nur schärfer. Das Verfahren **Gründlich** (SeedVR2) holt auch aus alten und unscharfen Fotos Einzelheiten heraus und bleibt näher am Original als **Foto auffrischen**. Fehlende Einzelheiten errät es. In **Meine Bilder** geht es direkt aus dem geöffneten Bild.
 - **Bild groß ansehen:** Ein Klick auf ein fertiges oder geöffnetes Bild zeigt es über die ganze Seite, ein weiterer Klick in voller Auflösung. Esc schließt. Mit Strg+Klick öffnet es sich in einem neuen Tab.
 - **JPG und PNG umwandeln:** Beliebige Bilder umwandeln, auch mehrere auf einmal. In **Meine Bilder** geht es direkt mit **Als JPG speichern**. Die neuen Dateien landen im Ordner „Downloads“, ohne Prompt und Aufnahmeort.
+- **Zwei Figuren in ein Bild (Krea 2, FLUX 3 und Qwen Image 2.1):** Das Bild der ersten Figur in **Meine Bilder** öffnen und auf **Bild bearbeiten** klicken, dann das der zweiten öffnen und auf **Als zweites Bild nehmen** klicken. Im Text steht, was beide tun, zum Beispiel „Beide gehen Hand in Hand durch den Wald“. Das geht nur mit Bildern, die hier aus Text entstanden sind, nicht mit Fotos.
 - **Meine Bilder:** Filtern nach Modell, LoRA, Datum, Text und Favoriten, senden, löschen (Papierkorb von Windows), Einstellungen ins Formular übernehmen, ganze Bilder bearbeiten und einzelne Bereiche ändern.
 - **Bereich ändern:** Die Stelle anmalen oder ein Wort eingeben, zum Beispiel „Jacke“, und auf **Markieren** klicken. Danach beschreiben, was dort zu sehen sein soll. Bei freigestellten Bildern muss das Original noch in **Meine Bilder** liegen.
 - **Papierkorb in Meine Bilder:** Der Mülleimer auf einem Bild blendet es sofort aus, ohne Rückfrage. Die Datei bleibt im Bilderordner. Unter **Papierkorb** holt der Pfeil ein Bild zurück, der Mülleimer löscht es nach einer Rückfrage endgültig, **Papierkorb leeren** alle zusammen. Gelöschte Dateien liegen dann noch im Papierkorb von Windows.

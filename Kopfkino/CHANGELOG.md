@@ -2,6 +2,12 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.7.23.0] - 2026-12-25
+### Zwei Figuren in ein Bild
+- Neues Feld **Zweites Bild** unter „Foto oder Bild bearbeiten“: Zwei Figuren kommen zusammen in eine neue Szene. Das geht mit Krea 2, FLUX 3 und Qwen Image 2.1.
+- „Meine Bilder“: Neuer Knopf **Als zweites Bild nehmen**, sobald im Formular ein erstes Bild ausgewählt ist.
+- Beide Bilder müssen in Kopfkino aus Text entstanden sein. Mit Fotos geht es nicht.
+
 ## [0.7.22.0] - 2026-12-25
 ### Aufteilung der Seite
 - Die Linie zwischen Einstellungen und Bild lässt sich mit der Maus ziehen, auch mit den Pfeiltasten. Doppelklick stellt die normale Breite wieder her. Die Breite bleibt gespeichert.

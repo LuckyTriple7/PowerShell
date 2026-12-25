@@ -165,6 +165,49 @@ def test_haltung():
         assert k.page.is_enabled("#pose") and k.page.is_visible("#poseShown")
 
 
+def test_zweites_bild():
+    """Two figures meet in one picture, but only if both are proven to be invented."""
+    with kopfkino() as k:
+        own, = k.create("Eine Frau")
+        k.create("Ein Mann")
+        woman, man = k.pictures
+        assert k.page.is_hidden("#secondBox")
+        assert is_locked(k, png()) and k.page.is_disabled("#second"), "with a photo first"
+        k.gallery(woman)
+        assert k.page.is_hidden("#toSecond")
+        k.page.click("#editWhole")
+        k.page.wait_for_selector("#second:enabled")
+        k.page.set_input_files("#second", file("foto.png", png()))
+        k.wait_text("#secondInfo", "echte Person")
+        assert k.page.evaluate("document.querySelector('#second').files.length") == 0
+        k.gallery(man)
+        k.page.click("#toSecond")
+        k.page.wait_for_selector("#secondShown", state="visible")
+        k.page.select_option("#format", "3:2")
+        for model in (KREA, FLUX, QWEN):
+            k.page.select_option("#model", model)
+            g, = k.create("Beide gehen spazieren")
+            readers = {x: {y["class_type"] for y in g.values() if [x, 0] in y["inputs"].values()} for x in ("photo", "photo2")}
+            assert readers["photo"] == readers["photo2"] and readers["photo"], (model, readers)
+            assert g["photo"]["inputs"]["image"] != g["photo2"]["inputs"]["image"]
+            assert "image 2 together" in g["prompt"]["inputs"].get("text", g["prompt"]["inputs"].get("prompt"))
+            links = [v[0] for x in g.values() for v in x["inputs"].values() if isinstance(v, list)]
+            assert all(x in g for x in links) and set(g) - {"save"} <= set(links) | {"latent"}, (model, set(g) - set(links))
+        k.gallery(list(k.pictures)[-1])
+        assert "aus zwei Bildern" in k.text("#facts") and "image 1" not in k.text("#facts")
+        k.page.click("#close")
+        # Even past the locks of the form the job itself is refused
+        assert k.page.evaluate("""async model => {
+            const own = document.querySelector("#photo").files[0], photo = new File([await (await fetch("/view?type=temp&filename=a")).blob()], "foto.png");
+            try { await create(own, "x", false, "normal", 1, {}, [], model, { seed: "1", second: photo }, {}); return false; } catch (e) { return e.message.includes("wenn beide hier"); }
+        }""", KREA)
+        # One checked and one unchecked picture prove nothing
+        half = copy.deepcopy(g)
+        del half["photo2"]["_meta"]
+        assert not is_locked(k, png(graph=g))
+        assert is_locked(k, png(graph=half))
+
+
 def test_uebernehmen():
     """The settings of a picture lead to exactly the same job again."""
     with kopfkino() as k:
