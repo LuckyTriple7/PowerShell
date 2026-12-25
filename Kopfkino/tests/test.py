@@ -379,6 +379,19 @@ def test_umwandeln():
         data = Path(got.value.path()).read_bytes()
         assert got.value.suggested_filename == "a.jpg" and data[:2] == b"\xff\xd8" and b"geheim" not in data
 
+        def files():
+            return k.page.evaluate("[...document.querySelector('#convertFiles').files].map(x => x.name)")
+        k.page.set_input_files("#convertFiles", [file(x, png()) for x in ("a.png", "b.png", "c.png")])
+        assert k.page.locator("#convertShown img").count() == 3
+        k.page.click("#convertShown button[title='b.png entfernen']")
+        assert files() == ["a.png", "c.png"] and k.page.locator("#convertShown img").count() == 2
+        k.page.click("#convertShown button >> nth=0")
+        k.page.click("#convertShown button >> nth=0")
+        assert files() == [] and k.page.evaluate("[...document.querySelector('#convertTo').options].some(o => o.disabled)") is False
+        k.page.set_input_files("#convertFiles", file("a.png", png()))
+        k.clear()
+        assert not k.page.locator("#convertShown img").count()
+
 
 def test_fehler():
     with kopfkino() as k:

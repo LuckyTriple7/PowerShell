@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.7.27.0] - 2026-12-25
+### JPG und PNG umwandeln
+- Die ausgewählten Bilder werden angezeigt und lassen sich einzeln mit **✕** entfernen.
+
 ## [0.7.26.0] - 2026-12-25
 ### Bild größer machen
 - Das ausgewählte Bild wird angezeigt und lässt sich mit **✕** entfernen.

@@ -114,6 +114,9 @@ img { display: block; max-width: 100%; border-radius: 4px; }
 .picked { position: relative; width: fit-content; max-width: 100%; margin-top: 12px; }
 .picked:has(> img[hidden]) { display: none; }
 .picked img { max-height: 240px; }
+#convertShown { display: flex; flex-wrap: wrap; gap: 0 8px; }
+#convertShown .picked { min-width: 40px; min-height: 40px; }
+#convertShown img { max-height: 120px; }
 .picked button { position: absolute; top: 4px; right: 4px; min-height: 32px; padding: 8px; line-height: 0; }
 /* Half the row each, once there are two */
 #previews:has(#secondShown:not([hidden])) .picked { max-width: calc(50% - 4px); }
@@ -452,6 +455,7 @@ dialog::backdrop { background: #0009; }
   <select id="convertTo"><option value="image/jpeg">JPG (kleine Datei)</option><option value="image/png">PNG (ohne Verlust)</option></select>
   <button id="convertGo" class="primary">Umwandeln</button>
 </form>
+<div id="convertShown"></div>
 <p id="convertInfo" role="status">Alles bleibt auf diesem Rechner. Die neuen Dateien liegen im Ordner „Downloads“ und enthalten keinen Prompt und keinen Aufnahmeort mehr.</p>
 </section>
 <section>
@@ -553,7 +557,7 @@ dialog::backdrop { background: #0009; }
 </dialog>
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
-  <p>Kopfkino <span id="version">0.7.26.0</span><span id="comfyVersion"></span></p>
+  <p>Kopfkino <span id="version">0.7.27.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -2368,6 +2372,21 @@ $("convertFiles").onchange = () => {
   const files = [...$("convertFiles").files], options = [...$("convertTo").options];
   for (const o of options) o.disabled = files.length > 0 && files.every(x => x.type === o.value);
   if ($("convertTo").selectedOptions[0].disabled) $("convertTo").value = options.find(o => !o.disabled).value;
+  for (const img of $("convertShown").querySelectorAll("img")) URL.revokeObjectURL(img.src);
+  $("convertShown").replaceChildren(...files.map(file => {
+    const box = Object.assign(document.createElement("div"), { className: "picked" }), remove = document.querySelector(".picked button").cloneNode(true);
+    delete remove.dataset.field;
+    remove.title = remove.ariaLabel = file.name + " entfernen";
+    remove.onclick = () => {
+      const rest = new DataTransfer();
+      for (const x of files) if (x !== file) rest.items.add(x);
+      $("convertFiles").files = rest.files;
+      $("convertFiles").focus({ preventScroll: true });
+      $("convertFiles").onchange();
+    };
+    box.append(Object.assign(new Image(), { src: URL.createObjectURL(file), alt: file.name }), remove);
+    return box;
+  }));
 };
 $("convertForm").onsubmit = async e => {
   e.preventDefault();
