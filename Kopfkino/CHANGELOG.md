@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.7.13.0] - 2026-12-25
+### Foto auffrischen
+- Ist ein Foto ausgewählt, trägt **Foto auffrischen** einen fertigen Text für alte oder unscharfe Fotos ein und stellt die Ähnlichkeit auf „Stark“.
+
 ## [0.7.12.0] - 2026-12-25
 ### Vergrößertes Bild gleich weglegen
 - **In den Papierkorb** gibt es jetzt auch bei „Bild größer machen“. Das Original bleibt erhalten.

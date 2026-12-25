@@ -108,6 +108,8 @@ meter::-moz-meter-bar { background: var(--accent); border-radius: 2px; }
 
 img { display: block; max-width: 100%; border-radius: 4px; }
 #preview { max-height: 240px; margin-top: 12px; }
+#restore { display: block; margin-top: 12px; }
+#restore[hidden] { display: none; }
 #refineInfo, #listInfo, #freeInfo, #notifyInfo, #compareInfo, #painterInfo, #scenesInfo, #convertInfo, #origin, #modelInfo, #loraInfo, #loraOther, #filterInfo, #galleryInfo, #tagInfo, #fileInfo, #modelFilterInfo { font-size: 13px; color: var(--second); overflow-wrap: anywhere; }
 #notes { margin: 12px 0 0; padding: 12px 12px 12px 32px; background: var(--raised); border-radius: 8px; overflow-wrap: anywhere; }
 #notes .info { min-height: 24px; padding: 4px; line-height: 0; vertical-align: middle; background: none; color: var(--second); }
@@ -284,6 +286,7 @@ dialog::backdrop { background: #0009; }
     <input type="file" id="photo" accept="image/*">
   </div>
   <img id="preview" alt="Dein Bild" hidden>
+  <button type="button" id="restore" title="Trägt oben einen fertigen Text für alte oder unscharfe Fotos ein" hidden>Foto auffrischen</button>
   <p id="origin" role="status" hidden></p>
   <div id="likebox" hidden>
     <label for="like">Ähnlichkeit zum Bild</label>
@@ -508,7 +511,7 @@ dialog::backdrop { background: #0009; }
 </dialog>
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
-  <p>Kopfkino <span id="version">0.7.12.0</span></p>
+  <p>Kopfkino <span id="version">0.7.13.0</span></p>
   <h3>Tastenkürzel</h3>
   <dl id="keys">
     <dt>Alt+1</dt><dd>Nach oben zum Prompt</dd>
@@ -1664,7 +1667,7 @@ const showLock = checked => {
 $("photo").onchange = async () => {
   const file = $("photo").files[0];
   URL.revokeObjectURL($("preview").src);
-  $("preview").hidden = !file;
+  $("preview").hidden = $("restore").hidden = !file;
   $("dims").hidden = $("dims").disabled = locked = !!file;
   $("format").options[0].text = file ? "Wie das Bild" : "Standard (quadratisch, bei Rebalance hoch)";
   if (file) $("format").value = ""; // a photo brings its own shape, another one is chosen on purpose
@@ -1679,6 +1682,23 @@ $("photo").onchange = async () => {
   $("origin").textContent = invented ? "Dieses Bild ist hier nur aus Text entstanden. LoRAs, Rebalance und alle Krea- und FLUX-Modelle sind frei."
     : "LoRAs, Rebalance und umgebaute Modelle sind bei diesem Bild gesperrt, weil darauf eine echte Person sein könnte.";
   $("origin").hidden = false;
+};
+
+// Only fills in the form, so the text can still be changed. Nothing about colour, as a black and white photo would get painted
+const RESTORE = "Restore this old photo. Make it sharp, clear and detailed. Remove blur, noise, scratches, stains and creases. Keep the original colors and tones, and keep the faces, expressions, poses, clothing, background and framing exactly the same.";
+$("restore").onclick = () => {
+  const text = $("scene").value.trim();
+  if ((text && text !== RESTORE || $("scenes").value.trim()) && !confirm("Dein Text und deine Szenen im Formular werden ersetzt. Weiter?")) return;
+  imported = null;
+  $("scene").value = RESTORE;
+  $("scenes").value = "";
+  chooseList("");
+  $("english").checked = false; // it is English already
+  $("notes").hidden = true;
+  $("like").value = "strong";
+  showCount();
+  clearRefined();
+  $("status").textContent = "Der Text für das Auffrischen steht oben. Klick jetzt auf „Bild erstellen“.";
 };
 
 // Clears everything and reads the LoRA folder again, so no page reload is needed
