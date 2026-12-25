@@ -334,7 +334,7 @@ dialog::backdrop { background: #0009; }
     </fieldset>
   </details>
   <label class="check"><input type="checkbox" id="keep"> Startwert behalten (zum Vergleichen von Einstellungen)</label>
-  <div id="actions"><button id="go" class="primary" title="Strg+Enter">Bild erstellen</button><button type="button" id="clear">Zurücksetzen</button></div>
+  <div id="actions"><button id="go" class="primary" title="Strg+Enter">Bild erstellen</button><button type="button" id="clear" title="Alt+R">Zurücksetzen</button></div>
 </form>
 <section id="view" aria-label="Ergebnis">
 <figure>
@@ -2032,6 +2032,7 @@ document.addEventListener("keydown", e => {
   if (document.querySelector("dialog[open]") || e.repeat) return;
   const button = e.altKey && !e.ctrlKey && !e.shiftKey && $("jump").children[/^Digit([1-5])$/.exec(e.code)?.[1] - 1]; // Ctrl+Alt is AltGr
   if (button) { e.preventDefault(); button.click(); }
+  if (e.code === "KeyR" && e.altKey && !e.ctrlKey && !e.shiftKey) { e.preventDefault(); $("clear").click(); }
   if (e.key === "Enter" && e.ctrlKey && !e.altKey && $("form").contains(e.target)) { e.preventDefault(); $("go").click(); }
 });
 // On the document, because a button that gets disabled loses the focus to the page

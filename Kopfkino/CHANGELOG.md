@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.6.10.0] - 2026-12-25
+### Taste zum Zurücksetzen
+- Alt+R wirkt wie der Knopf „Zurücksetzen“.
+
 ## [0.6.9.0] - 2026-12-24
 ### Schnell springen
 - Die Leiste oben bleibt stehen und springt zu Prompt, Modell, LoRAs, „Bild größer machen“ und „Meine Bilder“.
