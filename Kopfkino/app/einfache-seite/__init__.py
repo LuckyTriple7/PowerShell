@@ -138,13 +138,15 @@ def clean_copy(source, target):
 
 
 def save_training(name, pictures):
-    """Copies pictures as 001.png, 002.png, ... with a text file each into Training/<name> of the output folder and returns that folder."""
+    """Copies pictures as 001.png, 002.png, ... with a text file each into Training/<name> of the output folder, packs them also as <name>.zip and returns that folder."""
     source = os.path.abspath(folder_paths.get_output_directory())
     known = set(os.listdir(source))
     # Only names the folder really contains, so no path can lead elsewhere
     if not all(picture["name"] in known for picture in pictures):
         raise LookupError
     target = os.path.join(source, "Training", name)
+    if os.path.exists(target + ".zip"):
+        raise FileExistsError
     os.makedirs(target)  # fails if it exists, so nothing is ever overwritten
     try:
         for number, picture in enumerate(pictures, 1):
@@ -152,8 +154,11 @@ def save_training(name, pictures):
             clean_copy(os.path.join(source, picture["name"]), path + ".png")
             with open(path + ".txt", "w", encoding="utf-8") as file:
                 file.write(" ".join(picture["text"].split()))
+        shutil.make_archive(target, "zip", target)
     except BaseException:
         shutil.rmtree(target, ignore_errors=True)
+        if os.path.exists(target + ".zip"):
+            os.remove(target + ".zip")
         raise
     return target
 

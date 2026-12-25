@@ -2,6 +2,14 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.9.0.0] - 2026-12-25
+### Trainingsbilder für eine eigene LoRA
+- „Meine Bilder“, geöffnetes Bild: Neuer Knopf **Trainingsbilder für LoRA machen**. Aus einem Bild einer erfundenen Figur entstehen 24 verschiedene Bilder, quadratisch und mit passenden Beschreibungen. Geht nur mit Bildern, die hier aus Text entstanden sind.
+- **Prüfen und als Trainingsbilder speichern** erscheint danach unter den Bildern. Misslungene lassen sich mit ✕ weglassen, ein Klick zeigt ein Bild groß.
+- Zu jedem Trainingsordner gibt es zusätzlich eine ZIP-Datei zum Hochladen bei einem Trainingsdienst.
+
+Dafür Kopfkino einmal neu starten.
+
 ## [0.8.0.1] - 2026-12-25
 ### Meine Bilder
 - Die Leiste mit den Knöpfen für angehakte Bilder bleibt in einer Reihe. Wird es eng, werden Knöpfe und Schrift kleiner.

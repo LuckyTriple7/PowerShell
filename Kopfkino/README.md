@@ -1,6 +1,6 @@
 # Kopfkino
 
-Aktuelle Version: **0.8.0.1**. Änderungen stehen in [`CHANGELOG.md`](CHANGELOG.md).
+Aktuelle Version: **0.9.0.0**. Änderungen stehen in [`CHANGELOG.md`](CHANGELOG.md).
 
 Bilder mit KI auf dem eigenen Windows-Rechner erstellen, ohne Konto und ohne Cloud. Kopfkino ist eine einfache deutsche Oberfläche für [ComfyUI](https://github.com/Comfy-Org/ComfyUI). Der Installer richtet alles ein: ComfyUI, die Bildmodelle, die Seite und ein Desktop-Symbol.
 
@@ -109,7 +109,7 @@ Kopfkino öffnet sich in einem eigenen Fenster ohne Adressleiste (Chrome oder Ed
 - **Bereich ändern:** Die Stelle anmalen oder ein Wort eingeben, zum Beispiel „Jacke“, und auf **Markieren** klicken. Danach beschreiben, was dort zu sehen sein soll. Bei freigestellten Bildern muss das Original noch in **Meine Bilder** liegen.
 - **Papierkorb in Meine Bilder:** Der Mülleimer auf einem Bild blendet es sofort aus, ohne Rückfrage. Die Datei bleibt im Bilderordner. Unter **Papierkorb** holt der Pfeil ein Bild zurück, der Mülleimer löscht es nach einer Rückfrage endgültig, **Papierkorb leeren** alle zusammen. Gelöschte Dateien liegen dann noch im Papierkorb von Windows.
 - **Ordner in Meine Bilder:** **Neuer Ordner** anklicken, Bilder ankreuzen und unten **In Ordner legen** wählen. Im geöffneten Bild geht es über die Auswahl neben **Favorit**. Die Ordner gibt es nur in Kopfkino, auf der Festplatte bleiben alle Bilder zusammen im Bilderordner. Wird ein Ordner gelöscht, bleiben seine Bilder erhalten. Gespeichert ist die Zuordnung in `ComfyUI\user\default\picture-folders.json`, nicht in den Bildern.
-- **Trainingsbilder für eine eigene LoRA:** Unter **Meine Bilder** Bilder ankreuzen und **Als Trainingsbilder speichern** wählen. Kopfkino legt Kopien und zu jedem Bild eine Textdatei unter `Training` im Bilderordner ab, ohne den gespeicherten Prompt in der Bilddatei. Das Training selbst übernimmt ein anderes Programm.
+- **Trainingsbilder für eine eigene LoRA:** Unter **Meine Bilder** Bilder ankreuzen und **Als Trainingsbilder speichern** wählen. Kopfkino legt Kopien und zu jedem Bild eine Textdatei unter `Training` im Bilderordner ab, ohne den gespeicherten Prompt in der Bilddatei. Daneben liegt alles als ZIP-Datei. Das Training selbst übernimmt ein anderes Programm oder ein Dienst im Internet, siehe [Aus einem Bild eine eigene LoRA](#aus-einem-bild-eine-eigene-lora).
 
 Die Leiste oben bleibt beim Scrollen stehen und springt zu den Bereichen. Mit der Tastatur geht es auch:
 
@@ -130,6 +130,17 @@ Das Zahnrad oben rechts öffnet die Einstellungen: Ordner, Verschlüsselung und 
 Unter dem Bild stehen Auslastung und Temperatur. Der CPU-Wert kommt von dem Sensor, den Windows ohne Administratorrechte liefert. Er sitzt in der Nähe der CPU, im Kern ist es wärmer. Fehlt der Sensor, fehlt die Angabe.
 
 Die fertigen Bilder liegen im Installationsordner unter `Bilder` oder im Ordner aus `kopfkino.ini`. In jeder PNG-Datei stehen Prompt, Modell und LoRAs. Das ist beim Weitergeben zu bedenken.
+
+### Aus einem Bild eine eigene LoRA
+
+Mit einer LoRA erscheint eine erfundene Figur in jedem neuen Bild wieder gleich. Ein einziges Bild reicht als Ausgangspunkt, wenn es in Kopfkino aus Text entstanden ist. Freigestellt ist gut, aber nicht nötig. Mit Fotos geht es nicht.
+
+1. In **Meine Bilder** das Bild öffnen und auf **Trainingsbilder für LoRA machen** klicken. Kopfkino trägt 24 verschiedene Szenen ein: Gesicht, Oberkörper und ganze Figur, mit wechselnder Kleidung und Umgebung. Zeilen lassen sich ändern.
+2. Auf **24 Bilder erstellen** klicken.
+3. Unter den Bildern auf **Prüfen und als Trainingsbilder speichern** klicken. Mit ✕ alle Bilder weglassen, auf denen die Figur anders aussieht. 15 gute sind besser als 24 gemischte.
+4. Name und Kennwort eintragen, zum Beispiel „kinolook7 man“, und speichern. Der Ordner und die ZIP-Datei liegen unter `Training` im Bilderordner.
+5. Die ZIP-Datei bei einem Trainingsdienst hochladen, zum Beispiel beim [Krea 2 Trainer von fal.ai](https://fal.ai/models/fal-ai/krea-2-trainer) (kostenpflichtig, Anmeldung nötig). Er liest Bilder und Beschreibungen direkt aus der ZIP-Datei. Die Voreinstellung von 100 Schritten ist für eine Figur wohl zu wenig, 1000 sind ein brauchbarer Anfang. **Die Bilder verlassen dabei den eigenen Rechner.**
+6. Die fertige `.safetensors`-Datei in den Ordner `loras` legen, **Zurücksetzen** anklicken und das Kennwort im Prompt verwenden.
 
 ### Bilder verschlüsseln (optional)
 

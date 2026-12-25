@@ -367,6 +367,55 @@ def test_leiste():
         assert bar(1900)[:2] == [True, 14], "grows again"
 
 
+def test_trainingsbilder():
+    """From one invented figure to pictures with captions; nothing of the kind for photos."""
+    with kopfkino() as k:
+        page = k.page
+        k.create("Ein Mann in Badehose")
+        name, = k.pictures
+        k.pictures["foto.png"] = png()
+        k.gallery("foto.png")
+        page.click("#toSeries")
+        k.wait_text("#viewerInfo", "nicht mit Fotos")
+        assert not page.evaluate("document.querySelector('#photo').files.length")
+        page.click("#close")
+        page.select_option("#model", SDXL)  # cannot use pictures
+        k.gallery(name)
+        page.click("#toSeries")
+        k.wait_text("#notes", "Alles ist eingetragen")
+        scenes = k.value("#scenes").split("\n")
+        assert len(scenes) == len(set(scenes)) == 24 and k.value("#like") == "strong" and k.text("#go") == "24 Bilder erstellen"
+        page.evaluate("() => { const wait = setTimeout; window.setTimeout = (f, ms, ...x) => wait(f, Math.min(ms, 20), ...x); }")
+        made = k.create(jobs=24)
+        for g, scene in zip(made, scenes):
+            assert g["photo"]["_meta"] and g["save"]["_meta"]["title"] == scene and scene in json.dumps(g["prompt"])
+            assert g["latent"]["inputs"]["width"] == g["latent"]["inputs"]["height"], g["latent"]
+        page.click("#trainMade")
+        page.wait_for_selector("#trainer[open]")
+        captions = "[...document.querySelectorAll('#trainRows textarea')].map(x => x.value)"
+        assert page.evaluate(captions) == scenes
+        page.click("#trainRows .picked button >> nth=1")
+        assert k.text("#trainSave") == "23 Bilder speichern"
+        page.click("#trainRows img >> nth=0")
+        page.wait_for_selector("#zoom[open]")
+        page.click("#zoomClose")
+        page.fill("#trainName", "Figur")
+        page.fill("#trainWord", "kinolook7 man")
+        page.click("#trainSave")
+        k.wait_text("#trainInfo", "23 Bilder mit Beschreibung gespeichert")
+        sent = k.posts[-1][1]["pictures"]
+        assert len(sent) == 23 and sent[0]["text"] == "kinolook7 man, " + scenes[0] and sent[1]["text"].endswith(scenes[2])
+        page.click("#trainClose")
+        k.open()  # the captions are in the pictures, not only in the page
+        k.gallery()
+        last = list(k.pictures)[-1]
+        page.hover(f'#thumbs > div[data-name="{last}"]')
+        page.check(f'#thumbs > div[data-name="{last}"] [type=checkbox]')
+        page.click("#trainSelected")
+        page.wait_for_selector("#trainer[open]")
+        assert page.evaluate(captions) == scenes[-1:]
+
+
 def test_bereich():
     with kopfkino() as k:
         k.create("Ein Mann im Park")

@@ -145,6 +145,11 @@ def main():
         folder = Path(good("/einfache-seite/training", {"name": "t", "pictures": [{"name": new, "text": "x"}]})["folder"])
         assert (folder / "001.png").read_bytes().startswith(b"\x89PNG") and b"EmptyImage" not in (folder / "001.png").read_bytes()
 
+        import zipfile
+        with zipfile.ZipFile(str(folder) + ".zip") as packed:
+            assert sorted(packed.namelist()) == ["001.png", "001.txt"] and packed.read("001.png") == (folder / "001.png").read_bytes()
+        assert ask("/einfache-seite/training", {"name": "t", "pictures": [{"name": new, "text": "x"}]})[0] == 409
+
         # Links get the readable picture, with or without its prompt
         for keep in (True, False):
             assert good("/einfache-seite/share", {"names": [new], "password": "geheim12", "expires": 3600, "downloads": 1, "keep": keep})["url"]

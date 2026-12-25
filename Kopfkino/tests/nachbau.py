@@ -73,6 +73,9 @@ class Kopfkino:
             return reply({"server": ""})
         if path in ("/einfache-seite/settings", "/einfache-seite/vault", "/einfache-seite/password", "/einfache-seite/restart"):
             return self.behind_the_cog(path.rsplit("/", 1)[1], request, query, reply)
+        if path == "/einfache-seite/training":
+            self.posts.append(("training", request.post_data_json))
+            return reply({"folder": "D:\\Bilder\\Training\\x"})
         if path == "/einfache-seite/delete":
             name = request.post_data_json["name"]
             self.deleted.append(name)
