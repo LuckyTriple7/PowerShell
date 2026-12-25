@@ -654,7 +654,7 @@ dialog::backdrop { background: #0009; }
 </dialog>
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
-  <p>Kopfkino <span id="version">0.9.3.0</span><span id="comfyVersion"></span></p>
+  <p>Kopfkino <span id="version">0.9.3.1</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -3211,11 +3211,8 @@ $("toSeries").onclick = async () => {
     const { head } = now, scale = Math.sqrt(2 ** 20 / (shown.naturalWidth * shown.naturalHeight)), small = head && head.height * scale < 300; // below that eyes turned out blurred
     if (small) now.region = aroundHead(head, shown);
     now.portrait = head && !small;
-    $("seriesPortrait").classList.toggle("primary", !!small);
-    $("seriesGo").classList.toggle("primary", !small);
-    $("seriesInfo").textContent = !head ? "Kopfkino hat kein Gesicht gefunden. Prüfe die Bilder besonders genau."
-      : small ? "Das Gesicht ist auf diesem Bild klein, die Augen würden unscharf. Mach zuerst ein Porträt und starte die Trainingsbilder dann von dort."
-      : "Das Gesicht ist groß genug.";
+    $("seriesInfo").textContent = head ? "Das Gesicht ist groß genug." : "Kopfkino hat kein Gesicht gefunden. Prüfe die Bilder besonders genau.";
+    adviseSmall();
   } catch (err) {
     if (series === now) $("seriesInfo").textContent = err.message;
   } finally {
@@ -3223,6 +3220,16 @@ $("toSeries").onclick = async () => {
     if (series === now) $("seriesGo").disabled = $("seriesPortrait").disabled = false;
   }
 };
+// What to do about a small face. The pictures in swim shorts alone are about the body, they need no portrait
+function adviseSmall() {
+  if (!series?.region) return;
+  const body = $("outfit").value === "beach";
+  $("seriesPortrait").classList.toggle("primary", !body);
+  $("seriesGo").classList.toggle("primary", body);
+  $("seriesInfo").textContent = body ? "Alles passt. Klick auf „Trainingsbilder eintragen“."
+    : "Das Gesicht ist auf diesem Bild klein, die Augen würden unscharf. Mach zuerst ein Porträt und starte die Trainingsbilder dann von dort.";
+}
+$("outfit").onchange = adviseSmall;
 $("series").onclose = () => { if (series && !series.done) cancel(series.job); series = null; };
 $("seriesClose").onclick = () => $("series").close();
 // Fills the form for the open picture; returns whether that worked
