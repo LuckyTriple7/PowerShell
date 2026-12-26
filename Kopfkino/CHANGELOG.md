@@ -2,6 +2,11 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.9.10.0] - 2026-12-26
+### Modelle
+- Neu: **FLUX.2 Klein 4B**. Es braucht nur 4 Schritte, macht Bilder aus Text und bearbeitet Fotos und Bilder, auch mit zwei Figuren. Die Dateien dafür stehen in der README.
+- LoRAs für FLUX.2 Klein 4B werden erkannt. Dafür muss Kopfkino nach dem Update einmal neu gestartet werden.
+
 ## [0.9.9.0] - 2026-12-26
 ### Zwei Figuren in einem Bild
 - Im Zahnrad lässt sich ein Tag wählen. Zur Auswahl stehen dann nur noch LoRAs mit diesem Tag.

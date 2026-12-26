@@ -1,6 +1,6 @@
 # Kopfkino
 
-Aktuelle Version: **0.9.9.0**. Änderungen stehen in [`CHANGELOG.md`](CHANGELOG.md).
+Aktuelle Version: **0.9.10.0**. Änderungen stehen in [`CHANGELOG.md`](CHANGELOG.md).
 
 Bilder mit KI auf dem eigenen Windows-Rechner erstellen, ohne Konto und ohne Cloud. Kopfkino ist eine einfache deutsche Oberfläche für [ComfyUI](https://github.com/Comfy-Org/ComfyUI). Der Installer richtet alles ein: ComfyUI, die Bildmodelle, die Seite und ein Desktop-Symbol.
 
@@ -85,6 +85,14 @@ Verschlüsselung=aus
 
 **FLUX 3 Klein** verlangt eine Anmeldung bei Hugging Face, deshalb lädt der Installer es nicht.
 
+**FLUX.2 Klein 4B** (nur 4 Schritte, Bilder aus Text und aus Fotos) lädt der Installer ebenfalls nicht. Es braucht drei Dateien im Modellordner:
+
+- `diffusion_models`: [`flux-2-klein-4b-fp8.safetensors`](https://huggingface.co/black-forest-labs/FLUX.2-klein-4b-fp8) (4 GB)
+- `text_encoders`: `qwen_3_4b_fp8_mixed.safetensors`, kommt mit Z-Image-Turbo
+- `vae`: [`flux2-vae.safetensors`](https://huggingface.co/Comfy-Org/flux2-dev/tree/main/split_files/vae), in `flux2_vae.safetensors` umbenannt
+
+Die Version „base“ braucht andere Einstellungen und ist nicht vorgesehen.
+
 ## Benutzen
 
 Kopfkino öffnet sich in einem eigenen Fenster ohne Adressleiste (Chrome oder Edge). Das dunkle Textfenster gehört zum Programm. Es muss offen bleiben; wer es schließt, beendet Kopfkino. Stürzt das Programm ab, weil der Speicher der Grafikkarte voll ist, startet es dort von selbst neu. Das erste Bild dauert länger, weil die Modelle geladen werden.
@@ -106,7 +114,7 @@ Kopfkino öffnet sich in einem eigenen Fenster ohne Adressleiste (Chrome oder Ed
 - **JPG und PNG umwandeln:** Beliebige Bilder umwandeln, auch mehrere auf einmal. In **Meine Bilder** geht es direkt mit **Als JPG speichern**. Die neuen Dateien landen im Ordner „Downloads“, ohne Prompt und Aufnahmeort.
 - **Bilder hinzufügen:** Kopiert PNG-, JPG- und WebP-Dateien von der Festplatte nach **Meine Bilder**, in den gerade geöffneten Ordner. Die Originale bleiben, wo sie sind. Bilder aus Kopfkino behalten Prompt und Einstellungen. Alle anderen gelten als Foto, auch KI-Bilder von anderen Seiten.
 - **Kopieren nach …:** Legt ein geöffnetes oder mehrere angehakte Bilder aus **Meine Bilder** in einen Ordner deiner Wahl, immer unverschlüsselt und mit Prompt in der Datei. Vorhandene Dateien werden nicht überschrieben. Direkt auf dem Desktop oder in „Dokumente“ erlaubt der Browser das nicht, in einem Unterordner dort schon.
-- **Zwei Figuren in ein Bild (Krea 2, FLUX 3 und Qwen Image 2.1):** In **Meine Bilder** zwei Bilder anhaken und auf **Beide als Vorlage nehmen** klicken, das zuerst angehakte ist Bild 1. Einzeln geht es im geöffneten Bild mit **Bild bearbeiten** und **Als zweites Bild nehmen**. Im Text steht, was beide tun, zum Beispiel „Beide gehen Hand in Hand durch den Wald“. Das geht nur mit Bildern, die hier aus Text entstanden sind, nicht mit Fotos.
+- **Zwei Figuren in ein Bild (Krea 2, FLUX und Qwen Image 2.1):** In **Meine Bilder** zwei Bilder anhaken und auf **Beide als Vorlage nehmen** klicken, das zuerst angehakte ist Bild 1. Einzeln geht es im geöffneten Bild mit **Bild bearbeiten** und **Als zweites Bild nehmen**. Im Text steht, was beide tun, zum Beispiel „Beide gehen Hand in Hand durch den Wald“. Das geht nur mit Bildern, die hier aus Text entstanden sind, nicht mit Fotos.
 - **Meine Bilder:** Filtern nach Modell, LoRA, Datum, Text und Favoriten, senden, löschen (Papierkorb von Windows), Einstellungen ins Formular übernehmen, ganze Bilder bearbeiten und einzelne Bereiche ändern.
 - **Bereich ändern:** Die Stelle anmalen oder ein Wort eingeben, zum Beispiel „Jacke“, und auf **Markieren** klicken. Danach beschreiben, was dort zu sehen sein soll. Bei freigestellten Bildern muss das Original noch in **Meine Bilder** liegen.
 - **Papierkorb in Meine Bilder:** Der Mülleimer auf einem Bild blendet es sofort aus, ohne Rückfrage. Die Datei bleibt im Bilderordner. Unter **Papierkorb** holt der Pfeil ein Bild zurück, der Mülleimer löscht es nach einer Rückfrage endgültig, **Papierkorb leeren** alle zusammen. Gelöschte Dateien liegen dann noch im Papierkorb von Windows.

@@ -10,7 +10,7 @@ import traceback
 from multiprocessing import Pool
 from pathlib import Path
 
-from nachbau import APP, CHROMA, CODE, FLUX, KREA, POSE_LORA, QWEN, REBUILT, SDXL, ZIMAGE, file, kopfkino, png
+from nachbau import APP, CHROMA, CODE, FLUX, KLEIN, KREA, POSE_LORA, QWEN, REBUILT, SDXL, ZIMAGE, file, kopfkino, png
 
 ROOT = APP.parents[1]
 
@@ -154,7 +154,7 @@ def test_zwei_figuren():
 
 def test_modelle():
     with kopfkino() as k:
-        for model, kind in [(FLUX, "EmptyFlux2LatentImage"), (ZIMAGE, "ModelSamplingAuraFlow"), (CHROMA, "ModelSamplingAuraFlow"), (SDXL, "CheckpointLoaderSimple"),
+        for model, kind in [(FLUX, "EmptyFlux2LatentImage"), (KLEIN, "EmptyFlux2LatentImage"), (ZIMAGE, "ModelSamplingAuraFlow"), (CHROMA, "ModelSamplingAuraFlow"), (SDXL, "CheckpointLoaderSimple"),
                             (QWEN, "TextEncodeQwenImage21"), (REBUILT, "EmptySD3LatentImage")]:
             k.page.select_option("#model", model)
             negative = k.page.is_visible("#negative")
@@ -166,6 +166,8 @@ def test_modelle():
             assert ("unscharf" in json.dumps(g)) == negative, model
             links = [v[0] for x in g.values() for v in x["inputs"].values() if isinstance(v, list)]
             assert all(x in g for x in links), (model, links)
+            if model == KLEIN:
+                assert g["sample"]["inputs"]["steps"] == 4 and g["clip"]["inputs"]["type"] == "flux2", g
 
 
 def test_mehrere():
@@ -278,7 +280,7 @@ def test_zweites_bild():
         one, two = k.page.evaluate("['#preview', '#secondShown'].map(x => document.querySelector(x).getBoundingClientRect().toJSON())")  # at once, the page still scrolls
         assert one["y"] == two["y"] and one["x"] + one["width"] <= two["x"] and abs(two["width"] - two["height"]) < 1, (one, two)
         k.page.select_option("#format", "3:2")
-        for model in (KREA, FLUX, QWEN):
+        for model in (KREA, FLUX, KLEIN, QWEN):
             k.page.select_option("#model", model)
             g, = k.create("Beide gehen spazieren")
             readers = {x: {y["class_type"] for y in g.values() if [x, 0] in y["inputs"].values()} for x in ("photo", "photo2")}
@@ -824,6 +826,10 @@ def test_dateien():
     for key, found in [("txt_fusion.a.lora_A.weight", ("krea2", True)), ("distilled_guidance_layer.x", ("chroma", False)), ("conditioner.embedders.1.model.x", ("SDXL", False)),
                        ("noise_refiner.0.x", ("zimage", False)), ("irgendwas", ("unbekannt", False))]:
         assert detect({key: {}}) == found, (key, detect({key: {}}))
+    for key, shape, found in [("double_blocks.0.img_mlp.0.lora_B.weight", [18432, 32], "flux2klein"), ("single_blocks.0.linear1.lora_B.weight", [27648, 16], "flux2klein"),
+                              ("transformer.single_transformer_blocks.0.attn.to_qkv_mlp_proj.lora_B.weight", [27648, 16], "flux2klein"),
+                              ("double_blocks.0.img_mod.lin.lora_B.weight", [18432, 16], "FLUX 1 oder 2"), ("double_blocks.0.img_mlp.0.lora_B.weight", [24576, 32], "FLUX 1 oder 2")]:
+        assert detect({key: {"shape": shape}}) == (found, True), (key, shape)
     for tags, word in [('{"1_x": {" haru7 ": 1}}', "haru7"), ('{"x": {"rot": 3, "blau": 2}}', ""), ('{"x": {"": 1}}', ""), ("kaputt", ""), ("[]", ""), ('{"x": 1}', "")]:
         assert trigger({"__metadata__": {"ss_tag_frequency": tags}}) == word, tags
     assert trigger({}) == ""

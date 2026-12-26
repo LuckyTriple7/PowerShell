@@ -14,9 +14,15 @@ STRUCTURE = [
     ("flux3", r"mode_blocks_|(^|_)single_blocks_\d+_(q_proj|k_proj|v_proj|qkv|mlp_in|mlp_out|attn_out)(_|$)"),
     ("zimage", r"noise_refiner_|context_refiner_|(^|_)layers_\d+_(attention|feed_forward|adaLN)"),
 ]
-NAMES = [("krea", "krea2"), ("chroma", "chroma"), ("flux3", "flux3"), ("zimage", "zimage"), ("sdxl|stablediffusionxl", "SDXL"), ("flux2", "FLUX 2"), ("flux1", "FLUX 1"),
+NAMES = [("krea", "krea2"), ("chroma", "chroma"), ("flux3", "flux3"), ("zimage", "zimage"), ("sdxl|stablediffusionxl", "SDXL"), ("flux2klein(base)?4b", "flux2klein"), ("flux2", "FLUX 2"), ("flux1", "FLUX 1"),
          ("minimaxh3", "MiniMax H3"), ("qwen", "Qwen-Image"), ("wan", "Wan"), ("sdv1|sd1|stablediffusionv1", "SD 1.5")]
 LORA = re.compile(r"lora|lokr|hada|dora|\.diff(_b)?$|\.alpha$")
+
+
+def is_klein_4b(header):
+    """All FLUX models name their parts alike, only the sizes of FLUX.2 Klein 4B differ. 18432 also occurs in FLUX 1, but not in these parts."""
+    return any(27648 in (size := part.get("shape", [])) or 18432 in size and re.search(r"_mlp[._]0[._]|ff(_context)?[._]linear_in", name)
+               for name, part in header.items() if name != "__metadata__" and re.search(r"(single|double|transformer)_blocks", name))
 
 
 def detect(header):
@@ -28,6 +34,8 @@ def detect(header):
     for name, pattern in STRUCTURE:
         if any(re.search(pattern, k) for k in flat):
             return name, is_lora
+    if is_klein_4b(header):
+        return "flux2klein", is_lora
     said = re.sub(r"[^a-z0-9]", "", f"{meta.get('ss_base_model_version', '')} {meta.get('modelspec.architecture', '')}".lower())
     for pattern, name in NAMES:
         if re.search(pattern, said):
