@@ -1421,6 +1421,10 @@ def test_bereich():
 
 def test_groesser():
     with kopfkino() as k:
+        assert k.page.is_hidden("#bigPhoto") and k.page.is_hidden("#convertFiles"), "folded at first"
+        k.page.keyboard.press("Alt+Digit5")
+        k.page.wait_for_selector("#bigPhoto", state="visible")
+        assert k.page.evaluate("document.activeElement.parentElement.id") == "toolsFold"
         for way, factor, kind in [("fast", "2", "ImageScaleBy"), ("fast", "4", "ImageUpscaleWithModel"), ("good", "2", "SeedVR2Conditioning")]:
             before = len(k.jobs)
             k.page.set_input_files("#bigPhoto", file("foto.png", png()))
@@ -1444,13 +1448,19 @@ def test_groesser():
 
 def test_umwandeln():
     with kopfkino() as k:
+        k.page.click("#jump [data-to=toolsTitle]")
         k.page.set_input_files("#convertFiles", file("a.png", png(graph={"geheim": {}})))
         assert k.value("#convertTo") == "image/jpeg"
-        assert k.page.evaluate("[...document.querySelector('#convertTo').options].map(o => o.disabled)") == [False, True]
+        assert k.page.evaluate("[...document.querySelector('#convertTo').options].map(o => o.disabled)") == [False, False, True]
         with k.page.expect_download() as got:
             k.page.click("#convertGo")
         data = Path(got.value.path()).read_bytes()
         assert got.value.suggested_filename == "a.jpg" and data[:2] == b"\xff\xd8" and b"geheim" not in data
+        k.page.select_option("#convertTo", "image/webp")
+        with k.page.expect_download() as got:
+            k.page.click("#convertGo")
+        data = Path(got.value.path()).read_bytes()
+        assert got.value.suggested_filename == "a.webp" and data[:4] == b"RIFF" and data[8:12] == b"WEBP" and b"geheim" not in data
 
         def files():
             return k.page.evaluate("[...document.querySelector('#convertFiles').files].map(x => x.name)")
@@ -1494,9 +1504,11 @@ def test_fehler():
 
 def test_fehlende_modelle():
     with kopfkino() as k:
+        k.page.evaluate("document.querySelector('#toolsFold').open = true")
         assert k.page.is_visible("#poseBox") and k.page.is_visible("#way")
     with kopfkino(missing={POSE_LORA, "seedvr2_ema_vae_fp16.safetensors", "birefnet.safetensors", KREA}) as k:
-        assert k.page.is_hidden("#poseBox") and k.page.is_hidden("#way")
+        k.page.evaluate("document.querySelector('#toolsFold').open = true")
+        assert k.page.is_hidden("#poseBox") and k.page.is_hidden("#way") and k.page.is_visible("#bigPhoto")
         assert KREA not in k.page.locator("#model option").evaluate_all("x => x.map(o => o.value)")
         k.create("Ein Baum")
         k.gallery(next(iter(k.pictures)))

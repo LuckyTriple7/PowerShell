@@ -2,6 +2,11 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.9.33.0] - 2026-12-26
+### Tools
+- Neu: Bilder lassen sich auch in **WebP** umwandeln.
+- Geändert: „Bild größer machen“ und „Format umwandeln“ stehen zusammen unter **Tools**. Der Bereich ist zugeklappt und merkt sich, wenn er offen war.
+
 ## [0.9.32.0] - 2026-12-26
 Kopfkino danach einmal schließen und neu starten.
 

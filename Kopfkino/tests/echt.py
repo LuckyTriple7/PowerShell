@@ -266,7 +266,9 @@ def main():
         # The program ends with its last page, but only if start.ps1 started it; test_schliessen has the page's part
         env["KOPFKINO_BRANCH"] = "main"
         start()
-        assert ask("/einfache-seite/closed", {})[0] == 200 and server.wait(25) == 0
+        status = ask("/einfache-seite/closed", {})
+        code = server.wait(25)
+        assert (status[0], code) == (200, 0), (status, code, (home / "log.txt").read_text(encoding="utf-8", errors="replace")[-1500:])
         print("ok")
     finally:
         if server:

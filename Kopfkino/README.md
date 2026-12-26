@@ -1,6 +1,6 @@
 # Kopfkino
 
-Aktuelle Version: **0.9.32.0**. Änderungen stehen in [`CHANGELOG.md`](CHANGELOG.md).
+Aktuelle Version: **0.9.33.0**. Änderungen stehen in [`CHANGELOG.md`](CHANGELOG.md).
 
 Bilder mit KI auf dem eigenen Windows-Rechner erstellen, ohne Konto und ohne Cloud. Kopfkino ist eine einfache deutsche Oberfläche für [ComfyUI](https://github.com/Comfy-Org/ComfyUI). Der Installer richtet alles ein: ComfyUI, die Bildmodelle, die Seite und ein Desktop-Symbol.
 
@@ -118,10 +118,10 @@ Kopfkino öffnet sich in einem eigenen Fenster ohne Adressleiste (Chrome oder Ed
 - **Zwei Figuren in einem Bild:** Unter den LoRAs zwei Figuren wählen und im Prompt ihre Namen verwenden, zum Beispiel „Anna und Ben laufen Hand in Hand durch den Wald“. Zwei LoRAs auf einmal geben sonst oft beiden dasselbe Gesicht. Kopfkino macht deshalb von jeder Figur einmal ein Einzelbild und setzt beide danach ohne LoRA zusammen. Prompt und Modell sind frei wählbar, am ähnlichsten werden die Figuren mit Krea 2. Haben die LoRAs mit Figuren einen eigenen Tag, lässt sich die Auswahl im Zahnrad darauf begrenzen.
 - **Fertige Prompts einfügen:** Modell, LoRAs und Werte aus kopierten Prompts werden übernommen. Heißt eine Datei hier anders als im Prompt, lässt sich der Name einmalig verknüpfen.
 - **Person freistellen:** Schneidet im geöffneten Bild unter **Meine Bilder** den Vordergrund aus und setzt ihn auf hellgrauen Hintergrund, zum Beispiel als Vorlage für neue Szenen. Gesicht und Pose bleiben dabei genau gleich. Fehlt der Knopf, `Install.cmd` noch einmal starten, dann wird das nötige Modell geladen.
-- **Bild größer machen:** Doppelte oder vierfache Größe, oder gleich groß und nur schärfer. Das Verfahren **Gründlich** (SeedVR2) holt auch aus alten und unscharfen Fotos Einzelheiten heraus und bleibt näher am Original als **Foto auffrischen**. Fehlende Einzelheiten errät es. In **Meine Bilder** geht es direkt aus dem geöffneten Bild.
+- **Bild größer machen (unter Tools):** Doppelte oder vierfache Größe, oder gleich groß und nur schärfer. Das Verfahren **Gründlich** (SeedVR2) holt auch aus alten und unscharfen Fotos Einzelheiten heraus und bleibt näher am Original als **Foto auffrischen**. Fehlende Einzelheiten errät es. In **Meine Bilder** geht es direkt aus dem geöffneten Bild.
 - **Bild groß ansehen:** Ein Klick auf ein fertiges oder geöffnetes Bild oder auf den Doppelpfeil in **Meine Bilder** zeigt es über die ganze Seite, ein weiterer Klick in voller Auflösung. Esc schließt. Mit Strg+Klick öffnet es sich in einem neuen Tab.
 - **Zwei Bilder vergleichen:** In **Meine Bilder** zwei Bilder ankreuzen und auf **Vergleichen** klicken. Sie stehen groß nebeneinander. Ein Klick zeigt beide in voller Auflösung an derselben Stelle.
-- **JPG und PNG umwandeln:** Beliebige Bilder umwandeln, auch mehrere auf einmal. In **Meine Bilder** geht es direkt mit **Als JPG speichern**. Die neuen Dateien landen im Ordner „Downloads“, ohne Prompt und Aufnahmeort.
+- **Format umwandeln (unter Tools):** Beliebige Bilder in JPG, PNG oder WebP umwandeln, auch mehrere auf einmal. In **Meine Bilder** geht es direkt mit **Als JPG speichern**. Die neuen Dateien landen im Ordner „Downloads“, ohne Prompt und Aufnahmeort.
 - **Bilder hinzufügen:** Kopiert PNG-, JPG- und WebP-Dateien von der Festplatte nach **Meine Bilder**, in den gerade geöffneten Ordner. Die Originale bleiben, wo sie sind. Bilder aus Kopfkino behalten Prompt und Einstellungen. Alle anderen gelten als Foto, auch KI-Bilder von anderen Seiten.
 - **Kopieren nach …:** Legt ein geöffnetes oder mehrere angehakte Bilder aus **Meine Bilder** in einen Ordner deiner Wahl, immer unverschlüsselt und mit Prompt in der Datei. Vorhandene Dateien werden nicht überschrieben. Direkt auf dem Desktop oder in „Dokumente“ erlaubt der Browser das nicht, in einem Unterordner dort schon.
 - **Zwei Figuren in ein Bild (Krea 2, FLUX und Qwen Image 2.1):** In **Meine Bilder** zwei Bilder anhaken und auf **Beide als Vorlage nehmen** klicken, das zuerst angehakte ist Bild 1. Einzeln geht es im geöffneten Bild mit **Bild bearbeiten** und **Als zweites Bild nehmen**. Im Text steht, was beide tun, zum Beispiel „Beide gehen Hand in Hand durch den Wald“. Das geht nur mit Bildern, die hier aus Text entstanden sind, nicht mit Fotos.
@@ -141,7 +141,7 @@ Die Leiste oben bleibt beim Scrollen stehen und springt zu den Bereichen. Mit de
 | **Alt+2** | Modell |
 | **Alt+3** | Bildformat |
 | **Alt+4** | LoRAs |
-| **Alt+5** | Bild größer machen |
+| **Alt+5** | Tools |
 | **Alt+6** | Meine Bilder |
 | **Strg+Enter** | Bild erstellen (im Formular) |
 | **Alt+R** | Zurücksetzen, leert das ganze Formular |
