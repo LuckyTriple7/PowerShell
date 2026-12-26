@@ -164,6 +164,10 @@ form:has(#secondBox[hidden], #second:disabled) .picked:has(> #secondShown) { dis
 .words .choices { margin: 8px 0; }
 #wordSearch { margin-top: 16px; }
 #wordSearch p { font-size: 13px; color: var(--second); }
+#pairFold { margin-top: 24px; }
+#pairFold p { font-size: 13px; color: var(--second); }
+#pairShown { display: flex; gap: 8px; margin: 12px 0; }
+#pairShown img { height: 120px; border-radius: 8px; }
 .choices { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
 #traits { margin: 0 0 8px; }
 .choices button { min-height: 32px; padding: 4px 12px; font-size: 13px; font-weight: 400; overflow-wrap: anywhere; }
@@ -408,6 +412,16 @@ dialog::backdrop { background: #0009; }
         <p id="compareInfo" role="status"></p>
       </div>
     </div>
+    </details>
+    <details id="pairFold">
+      <summary>Zwei Figuren in einem Bild<span id="pairCount"></span></summary>
+      <p id="pairInfo">Wähle zwei LoRAs mit Figuren und schreib oben im Prompt, was beide zusammen tun, zum Beispiel „Anna und Ben laufen Hand in Hand durch den Wald“. Kopfkino macht von jeder Figur einmal ein Einzelbild. Daraus setzt das Modell oben beide zusammen, am besten Krea 2. Die LoRAs dafür nicht ankreuzen.</p>
+      <label for="pairOne">Erste Figur</label>
+      <select id="pairOne" autocomplete="off" aria-describedby="pairInfo"></select>
+      <label for="pairTwo">Zweite Figur</label>
+      <select id="pairTwo" autocomplete="off" aria-describedby="pairInfo"></select>
+      <div id="pairShown"></div>
+      <button type="button" id="pairAgain" title="Beim nächsten Bild entstehen beide Einzelbilder neu" hidden>Neue Einzelbilder machen</button>
     </details>
   </div>
   <div id="formatbox">
@@ -677,7 +691,7 @@ dialog::backdrop { background: #0009; }
 </dialog>
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
-  <p>Kopfkino <span id="version">0.9.7.0</span><span id="comfyVersion"></span></p>
+  <p>Kopfkino <span id="version">0.9.8.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -1436,7 +1450,7 @@ async function listLoras() {
       $("loras").append(row);
     }
     showFamily();
-    await Promise.allSettled([loraTags.load(), modelTags.load(), loraLinks.load(), loraNames.load(), loraWords.load(), loraTriggers.load(), modelNames.load(), modelLinks.load(), loraHashes.load(), modelHashes.load(), loraAliases.load(), modelAliases.load()]); // the editor reports it, the LoRAs work without tags
+    await Promise.allSettled([loraTags.load(), modelTags.load(), loraLinks.load(), loraNames.load(), loraWords.load(), loraTriggers.load(), loraFigures.load(), modelNames.load(), modelLinks.load(), loraHashes.load(), modelHashes.load(), loraAliases.load(), modelAliases.load()]); // the editor reports it, the LoRAs work without tags
     showNames();
   } catch (err) {
     $("loraInfo").textContent = "LoRAs konnten nicht geladen werden. " + err.message;
@@ -1467,7 +1481,7 @@ function loraStore(file) {
   };
   return store;
 }
-const loraTags = loraStore("lora-tags.json"), modelTags = loraStore("model-tags.json"), loraLinks = loraStore("lora-links.json"), loraNames = loraStore("lora-names.json"), loraWords = loraStore("lora-words.json"), loraTriggers = loraStore("lora-triggers.json"), modelNames = loraStore("model-names.json"), modelLinks = loraStore("model-links.json"), loraHashes = loraStore("lora-hashes.json"), modelHashes = loraStore("model-hashes.json");
+const loraTags = loraStore("lora-tags.json"), modelTags = loraStore("model-tags.json"), loraLinks = loraStore("lora-links.json"), loraNames = loraStore("lora-names.json"), loraWords = loraStore("lora-words.json"), loraTriggers = loraStore("lora-triggers.json"), loraFigures = loraStore("lora-figures.json"), modelNames = loraStore("model-names.json"), modelLinks = loraStore("model-links.json"), loraHashes = loraStore("lora-hashes.json"), modelHashes = loraStore("model-hashes.json");
 // Names used in prompts of others, by their plain form, for files that are called differently here
 const loraAliases = loraStore("lora-aliases.json"), modelAliases = loraStore("model-aliases.json");
 const shownName = lora => loraNames.all[lora] || plainName(lora), shownModel = model => modelNames.all[model] || plainName(model);
@@ -1496,8 +1510,8 @@ const saveWord = () => {
 };
 // The LoRA only knows the word of its training, the prompt may use its name here. Already written words stay as they are
 function withWords(text, words) {
-  for (const [name, word] of words) {
-    const either = [word, name].map(x => x.replace(/[\\^$.*+?()[\]{}|]/g, "\\$&")).join("|");
+  for (const [spellings, word] of words) {
+    const either = spellings.map(x => x.replace(/[\\^$.*+?()[\]{}|]/g, "\\$&")).join("|");
     text = text.replace(new RegExp(`(?<![\\p{L}\\p{N}_])(?:${either})(?![\\p{L}\\p{N}_])`, "giu"), () => word);
   }
   return text;
@@ -1538,6 +1552,7 @@ function showNames() {
   showModelLink();
   showModelTags();
   showTags();
+  showPair();
   showFilterChoices();
 }
 const showEditorTitle = () => {
@@ -1576,9 +1591,10 @@ const allTags = (store = loraTags) => [...new Set(Object.values(store.all).flat(
 
 // Words written in the file itself; loraTriggers has those from Civitai, an empty list means it knows none
 const fileWords = new Map(), openWords = new Set();
+const wordsOf = name => [...new Set([loraWords.all[name], ...loraTriggers.all[name] ?? [], fileWords.get(name)].filter(Boolean))];
 // The "i" of a LoRA and below it the words it listens to, or "" if none are known
 function wordButton(row) {
-  const name = row.dataset.name, words = [...new Set([loraWords.all[name], ...loraTriggers.all[name] ?? [], fileWords.get(name)].filter(Boolean))];
+  const name = row.dataset.name, words = wordsOf(name);
   row.querySelector(".words")?.remove();
   if (!words.length) return "";
   const button = document.createElement("button"), box = document.createElement("div"), list = document.createElement("div"), info = document.createElement("p");
@@ -1803,6 +1819,53 @@ const loraRows = () => [...document.querySelectorAll(".lora")];
 const fits = row => ["unbekannt", familyOf($("model").value)].includes(row.dataset.family);
 const readable = family => ({ krea2: "Krea 2", flux3: "FLUX 3", zimage: "Z-Image", chroma: "Chroma", qwen21: "Qwen Image 2.1" })[family] ?? family;
 
+// Two figures in one picture. A LoRA changes the whole picture, two would give both the same face.
+// So each figure gets a picture of its own first, kept in loraFigures, and both serve as originals without any LoRA
+const figureModel = name => {
+  const family = loraRows().find(row => row.dataset.name === name)?.dataset.family;
+  return Object.keys(MODELS).find(model => MODELS[model] === family && has("model", model));
+};
+const pairOf = () => $("pairFold").hidden || !$("pairOne").value || !$("pairTwo").value ? null : [$("pairOne").value, $("pairTwo").value];
+function showPair() {
+  $("pairFold").hidden = $("photo").files.length > 0;
+  const names = loraRows().map(row => row.dataset.name).filter(figureModel);
+  for (const id of ["pairOne", "pairTwo"]) {
+    const value = $(id).value;
+    $(id).replaceChildren(new Option("Keine", ""), ...names.map(x => new Option(shownName(x), x)));
+    $(id).value = names.includes(value) ? value : "";
+    $(id).disabled = $("pairFold").hidden; // hidden fields must not block the form
+  }
+  const one = $("pairOne").value, two = $("pairTwo").value, pair = pairOf(), unable = TEXT_MODELS.includes(familyOf($("model").value));
+  $("pairOne").setCustomValidity(two && !one ? "Wähle auch die erste Figur, oder stell die zweite auf „Keine“." : pair && unable ? "Das gewählte Modell kann keine zwei Figuren zusammensetzen. Nimm oben zum Beispiel Krea 2." : "");
+  $("pairTwo").setCustomValidity(one && !two ? "Wähle auch die zweite Figur, oder stell die erste auf „Keine“." : pair && one === two ? "Wähle zwei verschiedene Figuren." : "");
+  $("pairCount").textContent = pair ? ` · ${pair.map(shownName).join(" und ")}` : ""; // also seen while folded
+  const made = (pair ?? []).filter(x => loraFigures.all[x]);
+  $("pairShown").replaceChildren(...made.map(x => Object.assign(new Image(), { src: pictureUrl(loraFigures.all[x]), alt: "Einzelbild von " + shownName(x), title: shownName(x), onerror() { this.remove(); } })));
+  $("pairAgain").hidden = !made.length;
+}
+$("pairOne").onchange = $("pairTwo").onchange = showPair;
+$("pairAgain").onclick = async () => {
+  const pair = pairOf();
+  try { await loraFigures.change(all => { for (const x of pair) delete all[x]; }); } catch { $("status").textContent = "Das konnte nicht gespeichert werden. Läuft das Programm noch?"; }
+  showPair();
+};
+// The picture of one figure as a file, made now if there is none yet
+async function figureFile(name, clothes, job) {
+  const model = figureModel(name), f = FAMILIES[MODELS[model]], word = wordsOf(name)[0];
+  if (loraFigures.all[name]) try {
+    const [file] = await fileList(loraFigures.all[name]);
+    if (await madeFromText(file)) return file;
+  } catch { /* deleted meanwhile */ }
+  job.step = `Einzelbild von ${shownName(name)} wird erstellt`;
+  const url = await create(null, `Upper body photo of ${word ? word + ", " : ""}one adult person, alone, facing the camera, slight smile, whole head visible, wearing a plain ${clothes} T-shirt, plain light gray background, soft even light, sharp focus on the face`,
+    false, "normal", 1, null, [{ name, strength: 1 }], model, { seed: String(Math.floor(Math.random() * 2 ** 48)), steps: f.steps, sampler: f.sampler, scheduler: f.scheduler ?? "simple", negative: "", cfg: f.cfg }, job);
+  job.step = "";
+  const picture = new URL(url, location).searchParams.get("filename");
+  await loraFigures.save(name, picture).catch(() => {}); // then it is made again next time
+  showPair();
+  return (await fileList(picture))[0];
+}
+
 function showOthers() {
   const others = loraRows().filter(row => !fits(row));
   $("loraOther").querySelector("summary").textContent = `Passen nicht zu diesem Modell (${others.length})`;
@@ -1826,6 +1889,7 @@ function showFamily() {
   showModelTags();
   showPose();
   showSecond();
+  showPair();
   $("variant").hidden = family !== "krea2" || !hasRebalance; // an extension that not everyone has
   $("photobox").hidden = TEXT_MODELS.includes(family);
   $("negbox").hidden = $("cfgbox").hidden = $("cfg").disabled = !FAMILIES[family].cfg;
@@ -2241,7 +2305,7 @@ $("scene").oninput = () => { $("notes").hidden = true; };
 $("seed").oninput = () => { $("keep").checked = $("seed").value !== ""; };
 $("size").onchange = $("format").onchange = () => { $("width").value = $("height").value = ""; };
 // A closed <details> would hide the browser's message about an invalid field
-for (const id of ["exact", "loraFold"]) $(id).addEventListener("invalid", () => { $(id).open = true; }, true);
+for (const id of ["exact", "loraFold", "pairFold"]) $(id).addEventListener("invalid", () => { $(id).open = true; }, true);
 $("loraFold").open = !localStorage.lorasFolded;
 $("loraFold").ontoggle = () => { localStorage.lorasFolded = $("loraFold").open ? "" : "1"; };
 
@@ -3704,7 +3768,16 @@ $("form").onsubmit = async e => {
       : !$("formatbox").hidden && $("format").value ? fit(...$("format").value.split(":").map(Number), Number($("size").value)) : null };
   exact.pose = poseFile();
   exact.second = secondFile();
-  const words = locked ? [] : settings[4].filter(x => loraWords.all[x.name]).map(x => [shownName(x.name), loraWords.all[x.name]]);
+  const pair = pairOf();
+  let originals = [];
+  if (pair) {
+    settings[0] = true; // the strong likeness; with two originals the pose stays free
+    settings[4] = settings[4].filter(x => !pair.includes(x.name));
+    exact.size ??= fit(3, 2, settings[2]);
+    exact.pose = undefined;
+  }
+  const words = locked ? [] : settings[4].filter(x => loraWords.all[x.name]).map(x => [[loraWords.all[x.name], shownName(x.name)], loraWords.all[x.name]]);
+  pair?.forEach((x, i) => words.push([[wordsOf(x)[0], shownName(x)].filter(Boolean), `the person from image ${i + 1}`]));
   if (tryout) {
     // SDXL falls apart far below its trained size
     const small = familyOf(settings[5]) === "SDXL" ? .5 : .25, { size } = exact;
@@ -3720,11 +3793,12 @@ $("form").onsubmit = async e => {
         [base, exact.negative, ...scenes] = texts;
         picks = scenes.splice(ownScenes.length);
       }
+      if (pair && !originals.length) originals = [await figureFile(pair[0], "white", job), await figureFile(pair[1], "dark green", job)];
       // Every scene starts from the same seeds, so the pictures stay alike; so do the strengths of one variant
       const at = Math.floor(i / k), seed = String(BigInt.asUintN(64, first + BigInt(at % each))), scene = scenes[Math.floor(at / each)] ?? "", text = withStyle(withWords(withScene(withScene(base, scene), picks[at] ?? ""), words), style, photo && !exact.second), chosen = [...settings];
       if (strengths.length) chosen[4] = settings[4].map(x => x.name === compared ? { ...x, strength: strengths[i % k] } : x);
       const note = [tryout && "Vorschau, nicht gespeichert", strengths.length && `${shownName(compared)} ${strengths[i % k].toLocaleString("de-DE")}`, ownScenes[Math.floor(at / each)], ownPicks[at]].filter(Boolean).join(" · ");
-      return { url: await create(photo, text, ...chosen, { ...exact, seed, caption: photo && scene }, job), seed, note, english: texts ? text : "" };
+      return { url: await create(originals[0] ?? photo, text, ...chosen, { ...exact, second: originals[1] ?? exact.second, seed, caption: photo && scene }, job), seed, note, english: texts ? text : "" };
     },
   });
 };
@@ -3778,7 +3852,7 @@ async function work() {
 async function makePictures({ count, german, picture }) {
   const start = Date.now(), texts = german?.filter(Boolean).length ?? 0;
   let done = 0, translated = 0, job = {}, english = null, error = null;
-  const tick = () => { $("status").textContent = `${translated < texts ? `Text ${translated + 1} von ${texts} wird übersetzt, danach entsteht das Bild` : `${count > 1 ? `Bild ${done + 1} von ${count}` : "Bild"} wird erstellt, das dauert ein paar Minuten`} … ${Math.round((Date.now() - start) / 1000)} s`; showProgress(job); };
+  const tick = () => { $("status").textContent = `${translated < texts ? `Text ${translated + 1} von ${texts} wird übersetzt, danach entsteht das Bild` : job.step ? job.step : `${count > 1 ? `Bild ${done + 1} von ${count}` : "Bild"} wird erstellt, das dauert ein paar Minuten`} … ${Math.round((Date.now() - start) / 1000)} s`; showProgress(job); };
   $("variants").hidden = $("variants").children.length + count < 2;
   $("stop").hidden = count === 1 || !!german;
   $("running").hidden = $("cancel").disabled = $("stop").disabled = false;

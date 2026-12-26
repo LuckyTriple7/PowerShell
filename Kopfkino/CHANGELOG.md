@@ -2,6 +2,11 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.9.8.0] - 2026-12-26
+### Zwei Figuren in einem Bild
+- Neu unter den LoRAs: zwei Figuren wählen, im Prompt schreiben, was beide tun, und das Bild erstellen. Kopfkino macht von jeder Figur ein Einzelbild und setzt beide zusammen, damit nicht zweimal dieselbe Person zu sehen ist. Prompt und Modell sind frei wählbar.
+- Die Einzelbilder liegen in **Meine Bilder** und werden wiederverwendet.
+
 ## [0.9.7.0] - 2026-12-26
 ### LoRAs
 - Neben LoRAs mit bekannten Trigger Words steht jetzt ein **i**. Es zeigt die Wörter an, ein Klick darauf setzt sie in den Prompt.

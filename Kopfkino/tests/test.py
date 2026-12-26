@@ -106,6 +106,37 @@ def test_trigger():
         assert page.is_hidden('.lora[data-name="stil.safetensors"] .words')
 
 
+def test_zwei_figuren():
+    with kopfkino() as k:
+        page = k.page
+        page.click("#pairFold > summary")
+        page.select_option("#pairOne", "stil.safetensors")
+        page.fill("#scene", "stil und dat1 laufen durch den Wald")
+        page.click("#go")
+        assert not k.jobs, "one figure alone"
+        page.select_option("#pairTwo", "zweite.safetensors")
+        tick(k, "stil.safetensors")
+        one, two, both = k.create(jobs=3)
+        assert [model_chain(g) for g in (one, two)] == [["stil.safetensors"], ["zweite.safetensors"]] and "dat1, one adult person" in two["prompt"]["inputs"]["text"]
+        assert not [x for x in both.values() if x["inputs"].get("lora_name") in ("stil.safetensors", "zweite.safetensors")], "no LoRA of a figure in the common picture"
+        assert "the person from image 1 und the person from image 2 laufen" in both["prompt"]["inputs"]["prompt"] and "photo2" in both
+        assert both["latent"]["inputs"]["width"] > both["latent"]["inputs"]["height"] and k.value("#scene").startswith("stil und dat1")
+        assert k.uploads["eingabe.png"] and page.locator("#pairShown img").count() == 2
+        page.select_option("#model", FLUX)
+        both, = k.create()
+        assert both["unet"]["inputs"]["unet_name"] == FLUX and "edit2" in both, "the single pictures are kept, any model may join them"
+        page.click("#pairAgain")
+        k.create(jobs=3)
+        page.select_option("#model", SDXL)
+        page.click("#go")
+        assert "keine zwei Figuren" in page.evaluate("document.querySelector('#pairOne').validationMessage")
+        page.select_option("#model", KREA)
+        page.set_input_files("#photo", file("x.png", png()))
+        page.wait_for_selector("#origin:not([hidden])")
+        g, = k.create("Ein Hut")
+        assert page.is_hidden("#pairFold") and "photo2" not in g, "not with a photo"
+
+
 def test_modelle():
     with kopfkino() as k:
         for model, kind in [(FLUX, "EmptyFlux2LatentImage"), (ZIMAGE, "ModelSamplingAuraFlow"), (CHROMA, "ModelSamplingAuraFlow"), (SDXL, "CheckpointLoaderSimple"),
