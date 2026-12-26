@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.9.24.1] - 2026-12-26
+### Meine Bilder
+- **Papierkorb**, **Bilder hinzufügen**, **Neuer Ordner** und die übrigen Knöpfe daneben haben jetzt eine eigene Farbe und heben sich von den Ordnern ab.
+
 ## [0.9.24.0] - 2026-12-26
 ### Trainingsbilder
 - Welche Bilder entstehen, wird jetzt angekreuzt: **Alltag**, **Unterwäsche**, **Körper rundherum** und **Kamera oben und unten**. Darunter stehen die Anzahl und die ungefähre Dauer.

@@ -188,6 +188,8 @@ form:has(#secondBox[hidden], #second:disabled) .picked:has(> #secondShown) { dis
 #bigDiscard:has(+ #bigLink[hidden]) { display: none; }
 #folderBox { display: flex; flex-wrap: wrap; gap: 0 24px; }
 #folders:empty { display: none; }
+/* Amber: these do something, the others are folders */
+#folderTools button, #folders [data-tag=trash] { --raised: light-dark(#f3dfba, #4d3b1c); }
 #folders .start { --blue: light-dark(#1f5fa8, #93bdf0); background: color-mix(in srgb, var(--blue) 22%, var(--raised)); }
 #folders .start[aria-pressed=true] { background: var(--blue); }
 #pictureFilter { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0 12px; }
@@ -781,7 +783,7 @@ dialog::backdrop { background: #0009; }
 </dialog>
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
-  <p>Kopfkino <span id="version">0.9.24.0</span><span id="comfyVersion"></span></p>
+  <p>Kopfkino <span id="version">0.9.24.1</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
