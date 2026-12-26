@@ -1590,7 +1590,8 @@ def test_collage():
         k.page.click("#toolGo")
         k.wait_text("#toolInfo", "liegt in „Meine Bilder“")
         made = [x for x in k.pictures if x.startswith("collage_")]
-        assert len(made) == 1 and k.page.is_visible("#bigResult")
+        k.page.wait_for_selector("#bigResult")
+        assert len(made) == 1
         picture = Image.open(BytesIO(k.pictures[made[0]]))
         assert picture.format == "JPEG" and picture.width > 2 * 1000 and picture.height > 1024
         rest = k.value("#captions").split("\n")[1]
@@ -1699,12 +1700,12 @@ def test_katalog():
     with kopfkino() as k:
         known = k.page.evaluate("Object.values(CATALOG)")
         shapes = k.page.evaluate("[...document.querySelector('#format').options].map(o => o.value)")
-        assert len(known) == 95 and all(x["shape"] in shapes and x["shape"] and x["text"] and x["info"] for x in known), len(known)
+        assert len(known) == 97 and all(x["shape"] in shapes and x["shape"] and x["text"] and x["info"] for x in known), len(known)
         assert not [x["title"] for x in known if x["group"] != "In Gesellschaft" and re.search(r"\b(he|his|him|she|her|man|woman)\b", x["text"])], "for everybody"
         assert not [x["title"] for x in known if "full body" in x["text"] and not ("complete head" in x["text"] and re.search("look|smil|laugh|eyes on|expression", x["text"]))], "nobody without a head"
         k.page.click("#catalogOpen")
         k.page.wait_for_selector(".sceneRow")
-        assert k.page.is_disabled("#catalogGo") and k.page.locator(".sceneRow").count() == 95
+        assert k.page.is_disabled("#catalogGo") and k.page.locator(".sceneRow").count() == 97
 
         def tick(title):
             k.page.check(f".sceneRow:has(b:text-is('{title}')) input")
@@ -1743,7 +1744,7 @@ def test_katalog():
         k.open()
         k.page.click("#catalogOpen")
         k.page.wait_for_selector(".sceneRow")
-        assert k.page.locator(".sceneRow").count() == 96
+        assert k.page.locator(".sceneRow").count() == 98
         k.page.click("[aria-label='„Barista“ ändern']")
         assert k.page.is_hidden("#sceneDelete")
         k.page.fill("#sceneName", "Kaffeebar")
@@ -1754,7 +1755,7 @@ def test_katalog():
         k.page.wait_for_selector("[aria-label='„Barista“ ändern']")
         k.page.click("[aria-label='„Auf dem Mond“ ändern']")
         k.page.click("#sceneDelete")
-        k.page.wait_for_function("document.querySelectorAll('.sceneRow').length === 95")
+        k.page.wait_for_function("document.querySelectorAll('.sceneRow').length === 97")
         assert k.stored["/userdata/scene-catalog.json"] == {}
 
 

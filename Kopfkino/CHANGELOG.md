@@ -2,6 +2,11 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.12.2.0] - 2026-12-27
+### Bilder erstellen
+- Neu: Szenen **Wasserski** und **Jetski** im **Szenenkatalog**.
+- Geändert: **Surfen**, **Mit Surfbrett** und **Stand-up-Paddling** im **Szenenkatalog** jetzt mit Badeshorts statt Shirt oder Neoprenanzug.
+
 ## [0.12.1.0] - 2026-12-27
 ### Bilder erstellen
 - Neu: 13 Szenen im **Szenenkatalog**: Surfen, drei vom Tag am Strand und die Gruppe **Mit Tieren**, zum Beispiel Reiten, Katze und Alpaka.
