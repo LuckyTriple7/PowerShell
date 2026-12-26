@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.10.1.0] - 2026-12-26
+### Trainingsbilder
+- Geändert: Die Szene mit dem Joggen spielt auf einem gepflasterten Weg und nennt die Kleidung genau. Vorher kam manchmal ein Sandstrand ohne Fußspuren heraus.
+
 ## [0.10.0.0] - 2026-12-26
 Kopfkino danach einmal schließen und neu starten.
 
