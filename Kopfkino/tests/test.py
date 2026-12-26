@@ -165,6 +165,38 @@ def test_uebersicht():
         assert card("stil.safetensors", ".cover").is_disabled() and card(REBUILT, ".cover").is_disabled() and card(KREA, ".cover").is_enabled()
 
 
+def test_datei_loeschen():
+    with kopfkino() as k:
+        page = k.page
+
+        def bin_of(name):
+            return page.locator(f'#browserList .card[data-name="{name}"] .bin')
+        page.evaluate("document.querySelector('.lora[data-name=\"zweite.safetensors\"]').dataset.family = 'FLUX 1'")
+        page.click("#browserOpen")
+        page.click("#browserGroups button:has-text('Modell fehlt (1)')")
+        card = page.locator("#browserList .card")
+        assert card.count() == 1 and "FLUX 1" in card.text_content() and card.locator(".cover").is_disabled()
+        k.file_status = 500
+        bin_of("zweite.safetensors").click()
+        k.wait_text("#browserInfo", "Nicht gelöscht")
+        assert card.count() == 1 and page.locator(".lora[data-name='zweite.safetensors']").count()
+        k.file_status = 200
+        bin_of("zweite.safetensors").click()
+        k.wait_text("#browserInfo", "liegt jetzt im Papierkorb")
+        assert k.posts[-1] == ("delete-file", {"name": "zweite.safetensors", "model": False})
+        assert not page.locator(".lora[data-name='zweite.safetensors']").count() and "Modell fehlt" not in k.text("#browserGroups")
+        # The chosen model: the page goes on with another one
+        page.click(f'#browserList .card[data-name="{KREA}"] .bin')
+        k.wait_text("#browserInfo", "liegt jetzt im Papierkorb")
+        assert k.posts[-1] == ("delete-file", {"name": KREA, "model": True})
+        chosen = k.value("#model")
+        assert chosen and chosen != KREA and not page.locator(f'#model option[value="{KREA}"]').count()
+        # With a single model left there is nothing to delete
+        page.evaluate("[...document.querySelector('#model').options].slice(1).forEach(o => o.remove()); showBrowser()")
+        page.click("#browserGroups button:has-text('Alle')")
+        assert page.locator("#browserList .card[data-model='1'] .bin").is_disabled()
+
+
 def test_zwei_figuren():
     with kopfkino() as k:
         page = k.page

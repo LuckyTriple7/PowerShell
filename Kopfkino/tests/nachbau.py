@@ -48,6 +48,7 @@ class Kopfkino:
         self.page, self.missing = page, missing
         self.jobs, self.pictures, self.stored, self.uploads, self.errors = [], {}, {}, {}, []
         self.deleted, self.posts = [], []
+        self.file_status = 200  # answer when a model or LoRA is deleted
         self.failure = None  # what the next job reports instead of a picture
         self.settings = {"Bilder": "D:\\Bilder", "Modelle": "D:\\Modelle", "SkySend": "", "Branch": ""}
         self.vault = {"on": False, "ready": False, "has_key": False, "encrypted": 0, "total": 3, "missing": False, "password": False,
@@ -88,6 +89,9 @@ class Kopfkino:
             name = request.post_data_json["name"]
             self.deleted.append(name)
             return reply({}, 200 if self.pictures.pop(name, None) else 404)
+        if path == "/einfache-seite/delete-file":
+            self.posts.append(("delete-file", request.post_data_json))
+            return reply({}, self.file_status)
         if path == "/object_info/ConditioningKrea2Rebalance":
             return reply({"ConditioningKrea2Rebalance": {}})
         if path == "/object_info/KSampler":

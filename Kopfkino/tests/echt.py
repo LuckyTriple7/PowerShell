@@ -141,6 +141,12 @@ def main():
         for name in (copy, mixed):
             assert Image.open(BytesIO(good("/view?type=output&filename=" + name))).convert("RGB").getpixel((5, 5)) == (0x11, 0x22, 0x33), name
 
+        # Models: only what ComfyUI lists; nothing is really deleted here, it would land in the recycle bin of this computer
+        for bad in ("../../kopfkino.ini", str(ini), "fehlt.safetensors", "", None):
+            for model in (True, False):
+                assert ask("/einfache-seite/delete-file", {"name": bad, "model": model})[0] == 410, (bad, model)
+        assert ini.exists() and ask("/einfache-seite/source", {"name": "../../kopfkino.ini", "model": True})[0] == 410
+
         # Training pictures are readable
         folder = Path(good("/einfache-seite/training", {"name": "t", "pictures": [{"name": new, "text": "x"}]})["folder"])
         assert (folder / "001.png").read_bytes().startswith(b"\x89PNG") and b"EmptyImage" not in (folder / "001.png").read_bytes()

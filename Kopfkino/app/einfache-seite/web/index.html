@@ -229,13 +229,14 @@ dialog::backdrop { background: #0009; }
 #browserList h3 { margin: 24px 0 0; font-size: 16px; line-height: 24px; font-weight: 600; }
 #browserList h4 { margin: 16px 0 8px; font-weight: 500; }
 #browserList p { margin: 4px 0; font-size: 13px; color: var(--second); }
+#browserList p + .cards { margin-top: 12px; }
 .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 20px 16px; }
 .cover { display: grid; place-items: center; width: 100%; aspect-ratio: 4 / 5; padding: 0; overflow: hidden; font-size: 13px; font-weight: 400; color: var(--second); background: var(--stage); }
 .cover img { width: 100%; height: 100%; object-fit: cover; border-radius: 8px; }
 .cover[aria-pressed=true] { outline: 3px solid var(--accent); outline-offset: 2px; }
 .card > div:not(.tags) { display: flex; gap: 4px; align-items: start; margin-top: 8px; }
 .card .name { flex: 1; min-width: 0; font-weight: 500; overflow-wrap: anywhere; }
-.card .name + *, .card .name ~ a { flex: none; min-height: 24px; padding: 4px; line-height: 0; background: none; color: var(--second); }
+.card .name ~ * { flex: none; min-height: 24px; padding: 4px; line-height: 0; background: none; color: var(--second); }
 .card .name ~ :hover { color: var(--text); }
 .card .tags { margin: 4px 0 0; }
 #tagEditor h2 { overflow-wrap: anywhere; }
@@ -731,7 +732,7 @@ dialog::backdrop { background: #0009; }
 </dialog>
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
-  <p>Kopfkino <span id="version">0.9.14.0</span><span id="comfyVersion"></span></p>
+  <p>Kopfkino <span id="version">0.9.15.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -1884,10 +1885,11 @@ const readable = family => ({ krea2: "Krea 2", flux3: "FLUX 3", flux2klein: "FLU
 // Overview of all models and LoRAs, grouped by what they are made for. The file itself does not tell
 // SDXL and what others built on it apart, so there Civitai's answer counts, else the file name
 const BUILT_ON_SDXL = { Illustrious: /illustrious/i, Pony: /pony/i, NoobAI: /noob/i };
-const UNKNOWN_BASE = "Basis unbekannt", WRONG_FOLDER = "Falscher Ordner";
+const UNKNOWN_BASE = "Basis unbekannt", WRONG_FOLDER = "Falscher Ordner", NO_MODEL = "Modell fehlt";
 function groupOf(file, family) {
   if (family === "unbekannt") return UNKNOWN_BASE;
   if (family.startsWith("ganzes Modell")) return WRONG_FOLDER;
+  if (![...$("model").options].some(o => familyOf(o.value) === family)) return NO_MODEL;
   if (family !== "SDXL" || MODELS[file]) return readable(family);
   const said = fileBases.all[file], text = said && said !== "?" ? said : file;
   return Object.keys(BUILT_ON_SDXL).find(x => BUILT_ON_SDXL[x].test(text)) ?? "SDXL";
@@ -1896,7 +1898,7 @@ const loraRow = name => loraRows().find(row => row.dataset.name === name);
 const browserFiles = () => [
   ...[...$("model").options].map(o => ({ file: o.value, isModel: true, label: o.text.replace(" (umgebautes Modell)", ""), tags: tagsOf(o.value, modelTags), family: familyOf(o.value), note: MODELS[o.value] ? "Original" : "Umgebautes Modell" })),
   ...loraRows().map(row => ({ file: row.dataset.name, isModel: false, label: shownName(row.dataset.name), tags: tagsOf(row.dataset.name), family: row.dataset.family, note: row.dataset.family.startsWith("ganzes Modell") ? row.dataset.family : "" })),
-].map(x => ({ ...x, group: groupOf(x.file, x.family) }));
+].map(x => ({ ...x, group: groupOf(x.file, x.family) })).map(x => x.group === NO_MODEL ? { ...x, note: readable(x.family) } : x);
 const withoutBase = () => browserFiles().filter(x => x.family === "SDXL" && !MODELS[x.file] && !fileBases.all[x.file]);
 // The model a LoRA needs: the chosen one if it fits, else the first of its group or family that is not locked
 function modelFor(row) {
@@ -1921,13 +1923,13 @@ function showBrowser() {
     const section = document.createElement("section"), hasModel = all.some(x => x.isModel);
     const hint = name === UNKNOWN_BASE ? "Kopfkino erkennt nicht, zu welchem Modell diese LoRAs gehören. Sie lassen sich bei jedem auswählen."
       : name in BUILT_ON_SDXL ? (hasModel ? "Baut auf SDXL auf. LoRAs für SDXL laufen hier auch, wirken aber oft schwächer." : "Dafür ist kein eigenes Modell installiert. Diese LoRAs laufen auch mit SDXL, wirken dort aber oft schwächer.")
-      : !hasModel && name !== WRONG_FOLDER && "Dafür ist kein passendes Modell installiert.";
+      : name === NO_MODEL && "Für diese LoRAs ist kein Modell installiert, deshalb lassen sie sich nicht auswählen. Unter dem Namen steht, wofür sie gemacht sind.";
     section.append(element("h3", name));
     if (hint) section.append(element("p", hint));
     for (const [title, part] of [["Modelle", models], ["Passende LoRAs", loras]]) if (part.length) {
       const grid = Object.assign(document.createElement("div"), { className: "cards" });
       grid.append(...part.map(fileCard));
-      if (name !== UNKNOWN_BASE && name !== WRONG_FOLDER) section.append(element("h4", `${title} (${part.length})`));
+      if (![UNKNOWN_BASE, WRONG_FOLDER, NO_MODEL].includes(name)) section.append(element("h4", `${title} (${part.length})`));
       section.append(grid);
     }
     return section;
@@ -1945,13 +1947,46 @@ function fileCard({ file, isModel, label, tags, note }) {
   card.dataset.name = file;
   card.dataset.model = isModel ? "1" : "";
   Object.assign(cover, { type: "button", className: "cover", ariaLabel: label + " verwenden", textContent: "Noch kein Bild", onclick: () => useFile(file, isModel) });
-  line.append(Object.assign(document.createElement("span"), { className: "name", textContent: label, title: file }), editButton(file, isModel, label), sourceLink((isModel ? modelLinks : loraLinks).all[file], label));
+  line.append(Object.assign(document.createElement("span"), { className: "name", textContent: label, title: file }), editButton(file, isModel, label), binButton(file, isModel, label), sourceLink((isModel ? modelLinks : loraLinks).all[file], label));
   signs.className = "tags";
   signs.append(...tagSigns(tags));
   card.append(cover, line);
   if (note) card.append(Object.assign(document.createElement("p"), { textContent: note }));
   if (tags.length) card.append(signs);
   return card;
+}
+function binButton(file, isModel, label) {
+  const last = isModel && $("model").options.length === 1, title = last ? "Das letzte Modell muss bleiben" : "In den Papierkorb";
+  const bin = Object.assign(document.createElement("button"), { type: "button", className: "bin", title, ariaLabel: `${label}: ${title}`, disabled: last, onclick: () => removeFile(file, isModel, label) });
+  bin.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M5 6l1 15h12l1-15M10 11v6M14 11v6"/></svg>';
+  return bin;
+}
+// Name, tags and source stay saved, so they are back when the file is
+async function removeFile(file, isModel, label) {
+  const info = $("browserInfo");
+  if (working) { info.textContent = "Gerade entsteht ein Bild. Lösche die Datei danach."; return; }
+  if (!confirm(`${isModel ? "Modell" : "LoRA"} „${label}“ löschen?\n\nDie Datei ${file} kommt in den Papierkorb von Windows. Der Platz auf der Festplatte wird erst frei, wenn du den Papierkorb leerst.`)) return;
+  info.textContent = `„${label}“ kommt in den Papierkorb …`;
+  let status = 0;
+  try { status = (await fetch("/einfache-seite/delete-file", { method: "POST", body: JSON.stringify({ name: file, model: isModel }) })).status; } catch { /* reported below */ }
+  if (status !== 200 && status !== 410) { // 410: already gone
+    info.textContent = "Nicht gelöscht. " + (status === 404 || status === 405 ? RESTART_FIRST : status ? "Windows hat die Datei nicht freigegeben, vielleicht ist sie noch geladen. Klick auf „Speicher freigeben“ und versuche es noch einmal." : "Läuft das Programm noch?");
+    return;
+  }
+  if (isModel) {
+    const option = modelOption(file), chosen = option.selected;
+    const next = [...$("model").options].find(o => o !== option && !o.disabled) ?? [...$("model").options].find(o => o !== option);
+    if (option.defaultSelected) next.defaultSelected = true;
+    if (chosen) $("model").value = next.value;
+    option.remove();
+    delete extraModels[file]; // so it is found again after it was restored
+    if (chosen) $("model").onchange();
+  } else loraRow(file).remove();
+  showFamily();
+  showWordSearch();
+  showBrowser();
+  $("browserClose").focus();
+  info.textContent = status === 410 ? `„${label}“ war schon nicht mehr im Ordner.` : `„${label}“ liegt jetzt im Papierkorb von Windows.`;
 }
 function useFile(file, isModel) {
   const row = isModel ? null : loraRow(file), model = isModel ? file : modelFor(row);

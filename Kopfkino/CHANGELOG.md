@@ -2,6 +2,11 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.9.15.0] - 2026-12-26
+### Modelle und LoRAs
+- Neu: Modelle und LoRAs lassen sich in der Übersicht löschen. Der Mülleimer legt die Datei in den Papierkorb von Windows. Dafür muss Kopfkino nach dem Update einmal neu gestartet werden.
+- LoRAs, für die kein Modell installiert ist, stehen jetzt zusammen unter **Modell fehlt**. Auf der Karte steht, wofür sie gemacht sind.
+
 ## [0.9.14.0] - 2026-12-26
 ### Modelle und LoRAs
 - Neu: **Modelle und LoRAs ansehen**, neben der Modellauswahl. Die Übersicht zeigt alle Modelle, auch umgebaute, und darunter die passenden LoRAs mit einem deiner Bilder.

@@ -105,17 +105,21 @@ class FileOperation(ctypes.Structure):
                 ("aborted", ctypes.c_int), ("mappings", ctypes.c_void_p), ("title", ctypes.c_wchar_p)]
 
 
-def recycle(name):
-    """Moves one picture of the output folder to the Windows recycle bin; False if there is no such picture."""
+def recycle(path, warn=0):
+    """Moves a file to the Windows recycle bin."""
+    # 3 = delete; undo, no confirmation, silent, no error window. The list of files ends with a double zero
+    job = FileOperation(func=3, source=path + "\0", flags=0x40 | 0x10 | 0x4 | 0x400 | warn)
+    if ctypes.windll.shell32.SHFileOperationW(ctypes.byref(job)) or job.aborted or os.path.exists(path):
+        raise OSError("recycle bin refused the file")
+
+
+def recycle_picture(name):
+    """Recycles one picture of the output folder; False if there is no such picture."""
     folder = os.path.abspath(folder_paths.get_output_directory())
     # Only names the folder really contains, so no path can lead elsewhere
     if name not in os.listdir(folder) or not name.lower().endswith((".png", ".jpg", ".jpeg", ".webp")):
         return False
-    path = os.path.join(folder, name)
-    # 3 = delete; undo, no confirmation, silent, no error window. The list of files ends with a double zero
-    job = FileOperation(func=3, source=path + "\0", flags=0x40 | 0x10 | 0x4 | 0x400)
-    if ctypes.windll.shell32.SHFileOperationW(ctypes.byref(job)) or job.aborted or os.path.exists(path):
-        raise OSError("recycle bin refused the file")
+    recycle(os.path.join(folder, name))
     return True
 
 
@@ -123,10 +127,33 @@ def recycle(name):
 async def delete_picture(request):
     name = (await request.json()).get("name")
     try:
-        found = isinstance(name, str) and await asyncio.to_thread(recycle, name)
+        found = isinstance(name, str) and await asyncio.to_thread(recycle_picture, name)
     except OSError:
         return web.json_response({}, status=500)
     return web.json_response({}, status=200 if found else 404)
+
+
+def file_path(name, model):
+    """Where a model or LoRA of the page lies, or None. Only names from ComfyUI's own lists, so no path can lead elsewhere."""
+    def find(folder):
+        return folder_paths.get_full_path(folder, name) if name in folder_paths.get_filename_list(folder) else None
+    if not model:
+        return find("loras")
+    path = find("checkpoints")
+    return path if path and detect_file(path)[0] == "SDXL" else find("diffusion_models")  # as in families()
+
+
+@PromptServer.instance.routes.post("/einfache-seite/delete-file")
+async def delete_file(request):
+    data = await request.json()
+    path = await asyncio.to_thread(file_path, data.get("name"), data.get("model"))
+    if not path:
+        return web.json_response({}, status=410)
+    try:
+        await asyncio.to_thread(recycle, path, 0x4000)  # Windows asks if the file is too big for the bin and would be gone for good
+    except OSError:
+        return web.json_response({}, status=500)
+    return web.json_response({})
 
 
 def clean_copy(source, target):
@@ -191,10 +218,7 @@ def checksum(path):
 async def find_source(request):
     """Asks Civitai for the page of a model or LoRA. Only the checksum of the file is sent, and only when someone clicks."""
     data = await request.json()
-    name, folders = data.get("name"), ("checkpoints", "diffusion_models") if data.get("model") else ("loras",)
-    # Only names from ComfyUI's own lists, so no path can lead elsewhere
-    folder = next((x for x in folders if name in folder_paths.get_filename_list(x)), None)
-    path = folder and folder_paths.get_full_path(folder, name)
+    path = await asyncio.to_thread(file_path, data.get("name"), data.get("model"))
     if not path:
         return web.json_response({}, status=410)
     try:
