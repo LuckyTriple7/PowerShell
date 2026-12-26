@@ -18,7 +18,7 @@ from PIL import Image
 from PIL.PngImagePlugin import PngInfo
 from server import PromptServer
 
-from .tresor import Tresor, TresorError, key_id
+from .tresor import Tresor, TresorError, derive, key_id
 
 HOME = os.path.dirname(os.path.abspath(folder_paths.base_path))
 INI = os.path.join(HOME, "kopfkino.ini")
@@ -227,6 +227,12 @@ async def post_vault(request):
         return web.json_response({"error": str(err)}, status=400)
     except OSError:
         return web.json_response({"error": "kopfkino.ini oder der Schlüssel ließ sich nicht speichern."}, status=500)
+
+
+@routes.get("/einfache-seite/key")
+async def get_key(request):
+    """A key of its own for the waiting orders, which the browser keeps: they hold prompts and photos too."""
+    return web.json_response({"on": switched_on, "key": derive(tresor.secrets[tresor.saved["current"]], b"orders").hex() if tresor.ready else ""})
 
 
 @routes.post("/einfache-seite/password")

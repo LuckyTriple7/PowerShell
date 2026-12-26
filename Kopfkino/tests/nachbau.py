@@ -79,6 +79,8 @@ class Kopfkino:
             return reply({"server": ""})
         if path in ("/einfache-seite/settings", "/einfache-seite/vault", "/einfache-seite/password", "/einfache-seite/restart"):
             return self.behind_the_cog(path.rsplit("/", 1)[1], request, query, reply)
+        if path == "/einfache-seite/key":
+            return reply({"on": self.vault["on"], "key": "ab" * 32 if self.vault["ready"] else ""})
         if path == "/einfache-seite/source":
             self.posts.append(("source", request.post_data_json))
             return reply(*self.source.get(request.post_data_json["name"], ({"sha256": "00"}, 404)))
@@ -252,7 +254,7 @@ class Kopfkino:
 def kopfkino(missing=(), width=1500):
     with sync_playwright() as p:
         browser = p.chromium.launch(channel="msedge")
-        page = browser.new_page(viewport={"width": width, "height": 900})
+        page = browser.new_context(viewport={"width": width, "height": 900}).new_page()
         page.set_default_timeout(8000)
         k = Kopfkino(page, missing)
         # The page asks every 1.5 s for the result; here it is there at once

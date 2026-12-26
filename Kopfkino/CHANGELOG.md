@@ -2,6 +2,20 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.9.32.0] - 2026-12-26
+Kopfkino danach einmal schließen und neu starten.
+
+### Bilder erstellen
+- Neu: Die **Warteliste** bleibt erhalten, wenn die Seite neu geladen oder Kopfkino geschlossen wird. Ein Bild, das beim Neuladen gerade entsteht, wird übernommen. Bei verschlüsselten Bildern ist auch die Liste verschlüsselt.
+- Neu: Stürzt das Programm ab, geht der laufende Auftrag nicht mehr verloren. **Weitermachen** setzt ihn fort.
+- Neu: **Werte vergleichen** macht je Schrittzahl, Rechenverfahren oder Scheduler ein Bild. Ein Knopf unter dem Bild merkt sich den Wert als Standard.
+- Geändert: Beim **Bildformat** steht jetzt, was ohne eigene Auswahl herauskommt, zum Beispiel „Automatisch: quadratisch“.
+- Neu: **Eigene Vorlagen** speichern Modell, LoRAs, Stil, Bildformat und Werte unter einem Namen.
+
+### Meine Bilder
+- Neu: **Vergleichen** zeigt zwei angekreuzte Bilder groß nebeneinander.
+- Neu: Der **Doppelpfeil** auf einem Bild zeigt es groß, auch wenn schon andere angekreuzt sind.
+
 ## [0.9.31.0] - 2026-12-26
 ### Einstellungen
 - Neu: Ein **„i“** neben Rechenverfahren und Scheduler zeigt eine Tabelle für das gewählte Modell: was gut passt, was länger dauert und was du besser nicht nimmst.

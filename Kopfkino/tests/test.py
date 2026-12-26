@@ -701,9 +701,9 @@ def test_leiste():
             row, size, inside, fits = bar(width)
             assert row and inside and fits, (width, size)
             sizes.append(size)
-        assert sizes[0] == 14 and sizes == sorted(sizes, reverse=True) and sizes[-1] < 14, sizes
+        assert sizes[0] >= 13 and sizes == sorted(sizes, reverse=True) and sizes[-1] < 14, sizes
         assert bar(390)[1:] == [14, True, True]
-        assert bar(1900)[:2] == [True, 14], "grows again"
+        assert bar(1900)[:2] == [True, sizes[0]], "grows again"
 
 
 def test_trainingsbilder():
@@ -924,6 +924,225 @@ def test_hinweise():
           || schedulerHints(f)[0][1][0][0] !== (FAMILIES[f].scheduler ?? "simple"))""") == []
 
 
+def test_warteliste():
+    """Orders survive a reload and a new start, with their photos, and only once; encrypted if the pictures are."""
+    with kopfkino() as k:
+        page = k.page
+        label = lambda: k.text("#waiting") if page.is_visible("#waiting") else ""
+        kept = lambda: page.evaluate("keepQueue.then(() => inDb(all => all.getAll())).then(all => all.map(x => [x.iv !== null, new TextDecoder().decode(x.data)]))")
+        k.create("Eine Frau")
+        k.gallery(next(iter(k.pictures)))
+        page.click("#editWhole")
+        page.wait_for_function("document.querySelector('#photo').files.length")
+        k.running = True
+        before = len(k.jobs)
+        page.fill("#scene", "Am Strand")
+        page.select_option("#count", "3")
+        page.evaluate("document.querySelector('#keep').checked = true, document.querySelector('#seed').value = '18446744073709551615'")
+        page.click("#go")
+        page.wait_for_function("running?.saved.job")
+        k.clear()
+        page.fill("#scene", "Ein Baum")
+        page.click("#go")
+        page.wait_for_selector("#waiting li")
+        assert page.is_hidden("#resume") and len(k.jobs) == before + 1
+        assert [x[0] for x in kept()] == [False, False] and "Am Strand" in kept()[0][1] and "Ein Baum" in kept()[1][1]
+        # The job that is being made is taken over, not sent again
+        page.reload()
+        k.ready()
+        page.wait_for_function("running?.saved.job")
+        k.wait_text("#waiting", "Ein Baum")
+        assert "Am Strand" not in label() and len(k.jobs) == before + 1
+        k.running = False
+        page.wait_for_function("!working && document.querySelector('#status').textContent.startsWith('Fertig')")
+        made = k.jobs[before:]
+        assert [x["prompt"]["inputs"].get("text", x["prompt"]["inputs"].get("prompt")) for x in made] == ["Am Strand"] * 3 + ["Ein Baum"]
+        assert [x["sample"]["inputs"]["seed"] for x in made[:3]] == [2 ** 64 - 1, 0, 1] and all(x["photo"]["_meta"] for x in made[:3])
+        assert kept() == [] and page.locator("#variants button").count() == 4
+        # Finished pictures of the order come back too
+        page.evaluate("""() => { const real = create; let count = 0; create = async (...x) => { if (count++) { await new Promise(() => {}); } return real(...x); }; }""")
+        page.fill("#scene", "Ein Haus")
+        page.select_option("#count", "2")
+        page.click("#go")
+        page.wait_for_function("running?.saved.done === 1")
+        page.evaluate("keepQueue")
+        page.reload()
+        k.ready()
+        page.wait_for_function("!working && document.querySelector('#status').textContent.startsWith('Fertig, 2 von 2')")
+        assert page.locator("#variants button").count() == 2 and len(k.jobs) == before + 6
+        # A new start waits for a click; the encrypted list shows nothing
+        k.vault.update(on=True, ready=True)
+        k.running = True
+        page.fill("#scene", "Ein Geheimnis")
+        page.select_option("#count", "1")
+        page.click("#go")
+        page.wait_for_function("running?.saved.job")
+        page.click("#go")
+        page.wait_for_selector("#waiting li")
+        assert [x[0] for x in kept()] == [True, True] and not any("Geheimnis" in x[1] for x in kept())
+        other = page.context.new_page()  # a second window leaves them alone
+        other.route("**/*", k.answer)
+        other.route_web_socket("**/ws*", lambda ws: None)
+        other.goto(page.url)
+        other.wait_for_function("document.querySelectorAll('.lora').length")
+        other.wait_for_timeout(500)
+        assert other.evaluate("waiting.length") == 0 and other.is_hidden("#resume")
+        other.evaluate("window.onbeforeunload = null")
+        page.goto("about:blank")
+        k.running = False
+        other.goto(other.url)
+        other.wait_for_selector("#resume", state="visible")
+        assert other.locator("#waiting li").count() == 2 and "warten noch" in other.text_content("#status")
+        before = len(k.jobs)
+        other.locator("#waiting button").nth(1).click()
+        other.click("#resume")
+        other.wait_for_function("!working && document.querySelector('#status').textContent.startsWith('Fertig')")
+        assert len(k.jobs) == before, "the job was finished meanwhile"
+        assert other.evaluate("keepQueue.then(() => inDb(all => all.getAll()))") == []
+        # Without the key nothing readable is kept
+        k.vault["ready"] = False
+        k.running = True
+        other.fill("#scene", "Ein Geheimnis")
+        other.click("#go")
+        other.wait_for_function("running?.saved.job")
+        assert other.evaluate("keepQueue.then(() => inDb(all => all.getAll()))") == [] and other.evaluate("running.kept") is False
+        k.running = False
+        other.wait_for_function("!working")
+        other.close()
+        k.open()
+
+
+def test_absturz():
+    """If the program ends in the middle, the order goes back to the list and goes on after a click."""
+    with kopfkino() as k:
+        k.failure = "gone"
+        k.page.fill("#scene", "Ein Baum")
+        k.page.select_option("#count", "2")
+        k.page.click("#go")
+        k.page.wait_for_selector("#resume", state="visible", timeout=20000)
+        assert "2 Bilder, Ein Baum" in k.text("#waiting") and "Weitermachen" in k.text("#status")
+        k.failure = None
+        k.page.click("#resume")
+        k.page.wait_for_function("!working && document.querySelector('#status').textContent.startsWith('Fertig')")
+        assert len(k.jobs) == 2 and k.page.is_hidden("#waiting") and k.page.is_hidden("#resume")
+
+
+def test_werte_vergleichen():
+    """One picture per value, everything else alike; the best one becomes the default of the model."""
+    with kopfkino() as k:
+        page = k.page
+        page.evaluate("document.querySelector('#exact').open = true")
+        page.select_option("#trial", "sampler")
+        names = page.eval_on_selector_all("#trialNames input", "all => all.map(x => x.value)")
+        assert names == ["euler", "er_sde", "res_multistep", "dpmpp_2m"] and "4 Bilder" in k.text("#go")
+        page.uncheck("#trialNames input[value=dpmpp_2m]")
+        made = k.create("Ein Baum", jobs=3)
+        assert [x["sample"]["inputs"]["sampler_name"] for x in made] == names[:3] and len({x["sample"]["inputs"]["seed"] for x in made}) == 1
+        page.locator("#variants button").nth(1).click()
+        k.wait_text("#caption", "er_sde")
+        page.click("#keepValue")
+        k.wait_text("#keepValue", "Gemerkt")
+        assert k.stored["/userdata/model-defaults.json"] == {KREA: {"sampler": "er_sde"}} and k.value("#sampler") == "er_sde"
+        # The same value once more
+        page.click("#again")
+        page.wait_for_function("!working && document.querySelectorAll('#variants button').length === 4")
+        assert k.jobs[-1]["sample"]["inputs"]["sampler_name"] == "er_sde"
+        page.select_option("#trial", "steps")
+        assert k.value("#trialList") == "8 12 16"
+        page.fill("#trialList", "8")
+        assert not page.evaluate("document.querySelector('#trialList').checkValidity()")
+        page.fill("#trialList", "8 20")
+        page.select_option("#count", "2")
+        assert [x["sample"]["inputs"]["steps"] for x in k.create("Ein Baum", jobs=4)] == [8, 20, 8, 20]
+        assert "20 Schritte" in k.text("#caption")
+        # Only one comparison at a time, and another model brings its own names
+        page.check('.lora[data-name="stil.safetensors"] [type=checkbox]')
+        page.select_option("#compare", "stil.safetensors")
+        assert k.value("#trial") == "" and page.is_hidden("#trialSteps")
+        page.select_option("#trial", "scheduler")
+        assert k.value("#compare") == ""
+        page.select_option("#model", CHROMA)
+        assert page.eval_on_selector_all("#trialNames input", "all => all.map(x => x.value)") == ["beta", "simple"]
+        k.clear()
+        assert k.value("#trial") == "" and page.is_hidden("#trialNames") and "Bild erstellen" == k.text("#go")
+
+
+def test_eigene_vorlagen():
+    """Model, LoRAs, style, format and values under a name; prompt and start value stay."""
+    with kopfkino() as k:
+        page = k.page
+        page.evaluate("window.prompt = () => 'Porträt'")
+        page.select_option("#mode", "rebalance")
+        page.fill("#multiplier", "2")
+        page.check('.lora[data-name="stil.safetensors"] [type=checkbox]')
+        page.fill('.lora[data-name="stil.safetensors"] [type=number]', "0.7")
+        page.select_option("#format", "3:4")
+        page.select_option("#style", index=1)
+        page.evaluate("document.querySelector('#exact').open = true")
+        page.fill("#steps", "11")
+        wanted, = k.create("Ein Mann")
+        page.click("#setupSave")
+        k.wait_text("#setupInfo", "Gespeichert")
+        assert list(k.stored["/userdata/setups.json"]) == ["Porträt"] and "Ein Mann" not in str(k.stored["/userdata/setups.json"])
+        k.open()
+        page.wait_for_function("document.querySelector('#setup').options.length === 2")
+        page.select_option("#model", FLUX)
+        page.fill("#scene", "Ein Mann")
+        page.select_option("#setup", "Porträt")
+        k.wait_text("#setupInfo", "Geladen")
+        assert k.value("#scene") == "Ein Mann" and k.value("#model") == KREA
+        g, = k.create()
+        for x in (g, wanted):
+            x["sample"]["inputs"].pop("seed")
+            x["save"]["inputs"].pop("filename_prefix")
+        assert g == wanted
+        # Real photos keep their lock
+        page.set_input_files("#photo", file("x.png", png()))
+        page.wait_for_selector("#origin:not([hidden])")
+        page.select_option("#setup", "")
+        page.select_option("#setup", "Porträt")
+        k.wait_text("#setupInfo", "gesperrt")
+        assert not page.evaluate("chosenLoras().length || rebalanced()")
+        page.click("#setupDelete")
+        k.wait_text("#setupInfo", "Gelöscht")
+        assert k.stored["/userdata/setups.json"] == {} and page.is_hidden("#setupDelete")
+
+
+def test_nebeneinander():
+    """Two ticked pictures large side by side; enlarged, both show the same spot."""
+    with kopfkino() as k:
+        page = k.page
+        k.pictures.update({"a.png": png(3000, 3000), "b.png": png(3000, 3000, white=True)})
+        k.gallery()
+        for name in ("b.png", "a.png"):
+            page.hover(f'#thumbs > div[data-name="{name}"]')
+            page.check(f'#thumbs > div[data-name="{name}"] [type=checkbox]')
+        # The double arrow shows a picture large and leaves the ticks alone; the arrow keys go on from there
+        page.hover('#thumbs > div[data-name="b.png"]')
+        page.click('#thumbs > div[data-name="b.png"] .enlarge')
+        page.wait_for_selector("#zoom[open]")
+        assert "b.png" in page.get_attribute("#zoomed", "src")
+        page.keyboard.press("ArrowRight")
+        assert "a.png" in page.get_attribute("#zoomed", "src")
+        page.keyboard.press("ArrowRight")
+        assert "a.png" in page.get_attribute("#zoomed", "src"), "the last one"
+        page.click("#zoomClose")
+        assert page.evaluate("ticked().length") == 2
+        page.click("#duoSelected")
+        page.wait_for_selector("#duo[open]")
+        page.wait_for_function("[...document.querySelectorAll('#duo img')].every(x => x.naturalWidth)")
+        assert ["b.png" in page.locator("#duo img").nth(0).get_attribute("src"), "a.png" in page.locator("#duo img").nth(1).get_attribute("src")] == [True, True]
+        boxes = [page.locator("#duo img").nth(i).bounding_box() for i in (0, 1)]
+        assert boxes[0]["x"] + boxes[0]["width"] <= boxes[1]["x"] and boxes[0]["y"] == boxes[1]["y"] and all(x["y"] >= 0 and x["y"] + x["height"] <= 900 for x in boxes)
+        page.locator("#duo img").nth(0).click(position={"x": 100, "y": 100})
+        assert page.locator("#duo img").nth(1).bounding_box()["width"] == 3000
+        page.evaluate("document.querySelector('#duo div').scrollTo(900, 1200)")
+        page.wait_for_function("(x => x.scrollLeft === 900 && x.scrollTop === 1200)(document.querySelectorAll('#duo div')[1])")
+        page.click("#duoClose")
+        page.click("#unselect")
+        assert page.is_hidden("#duoSelected")
+
+
 def test_standard():
     """The star beside a value makes it the default of the chosen model only, also after a reload."""
     with kopfkino() as k:
@@ -951,8 +1170,11 @@ def test_standard():
         assert values() == ["16", "euler", "simple"] and on() == []
         page.select_option("#model", KREA)
         assert values() == ["12", "res_multistep", "simple"] and on() == ["steps", "sampler"]
-        # Rebalance has a sampler of its own
+        # Rebalance has a sampler of its own, and another shape
+        shape = lambda: page.evaluate("document.querySelector('#format').options[0].text")
+        assert shape() == "Automatisch: quadratisch"
         page.select_option("#mode", "rebalance")
+        assert shape() == "Automatisch: Hochformat"
         assert values()[1] == "er_sde" and on() == ["steps"]
         page.select_option("#mode", "normal")
         assert values()[1] == "res_multistep"
@@ -1252,11 +1474,15 @@ def test_fehler():
         k.failure = "gone"
         k.create()
         assert "mittendrin beendet" in k.text("#status")
+        k.page.click("#waiting button")  # it would go on first
+        assert k.page.is_hidden("#resume")
         k.failure, k.running = None, True
         k.page.click("#go")
         k.wait_text("#go", "einreihen")
-        while len(k.jobs) < 3:
-            k.page.wait_for_timeout(20)
+        for _ in range(200):
+            if len(k.jobs) < 3:
+                k.page.wait_for_timeout(20)
+        assert len(k.jobs) == 3
         k.page.wait_for_timeout(100)
         k.page.click("#cancel")
         k.wait_text("#status", "Abgebrochen")

@@ -221,7 +221,7 @@ def main():
         assert vault(action="code")[0] == 400 and vault(action="code", password="geheim1")[1]["code"] == code
         again()
         assert b"Kopfkino ist gesperrt" in good("/extensions/einfache-seite/index.html")
-        for path in ("/", "/view?type=output&filename=" + old, "/api/view?type=output&filename=" + old, "/internal/files/output", "/api/internal/files/output", "/history", "/queue", "/einfache-seite/vault",
+        for path in ("/", "/view?type=output&filename=" + old, "/api/view?type=output&filename=" + old, "/internal/files/output", "/api/internal/files/output", "/history", "/queue", "/einfache-seite/key", "/einfache-seite/vault",
                      "/einfache-seite/settings", "/userdata/favorites.json", "/object_info/KSampler", "/ws", "/extensions/einfache-seite/../../view", "/einfache-seite/unlock/"):
             assert ask(path)[0] == 423, path
         assert ask("/prompt", {"prompt": make})[0] == ask("/einfache-seite/password", {"old": "", "new": ""})[0] == ask("/einfache-seite/vault", {"action": "decrypt"})[0] == 423
@@ -229,12 +229,17 @@ def main():
         assert ask("/einfache-seite/unlock", {"password": "geheim1"})[0] == 200 and good("/view?type=output&filename=" + old) == plain
         assert b"Kopfkino ist gesperrt" not in good("/extensions/einfache-seite/index.html")
 
+        # The key for the waiting orders is one of its own, and comes only with an unlocked program
+        answer = good("/einfache-seite/key")
+        assert answer["on"] and len(answer["key"]) == 64 and answer == good("/einfache-seite/key")
+
         # A backup without the small key file: nothing readable, nothing overwritten, until the key is typed in
         (home / "kopfkino-tresor.json").unlink()
         again()
         state = good("/einfache-seite/vault")
         assert state["missing"] and not state["ready"] and state["on"], state
         assert ask("/view?type=output&filename=" + old)[0] == 409 and ask("/prompt", {"prompt": make})[0] == 409 and upload("eingabe.png", plain)[0] == 409
+        assert good("/einfache-seite/key") == {"on": True, "key": ""}
         assert vault(action="create")[0] == 400, "a new key would hide that the old one is missing"
         assert vault(action="recover", code=code[:-1] + ("A" if code[-1] != "A" else "B"))[0] == 400
         assert vault(action="recover", code=code)[0] == 200 and good("/view?type=output&filename=" + old) == plain
