@@ -34,11 +34,11 @@ Ideen für Kopfkino, die noch nicht umgesetzt sind.
 - [ ] Knopf, der eine passende Kopie macht: nur die Namen im Kopf der Datei ändern, die Daten bleiben gleich. Das Original und vorhandene Dateien nie überschreiben.
 - [ ] README: den Schritt nach dem Training ergänzen.
 
-## Kurze Videos aus Bildern (Wan 2.2)
+## Kurze Videos aus Bildern (Wan 2.2 5B)
 
-**Stand 25.12.2026:** ComfyUI kann Wan 2.2 von Haus aus. Aus einem Bild und einem Text entsteht ein kurzes Video.
+**Stand 26.12.2026:** ComfyUI kann Wan 2.2 von Haus aus. Aus einem Bild und einem Text entsteht ein kurzes Video. Geplant ist die kleine Version Wan 2.2 5B (Text und Bild zu Video, 720p, 24 Bilder pro Sekunde, etwa 5 Sekunden). Die Modelldatei hat rund 10 GB (fp16), dazu kommen Textmodell und VAE. Laut ComfyUI-Anleitung passt sie mit Auslagern auf 8 GB Grafikspeicher. Die große Version 14B besteht aus zwei Dateien mit je 14,3 GB (FP8) und kommt nur infrage, wenn die Qualität von 5B nicht reicht.
 
-**Zuerst prüfen:** Läuft es auf 8 GB Grafikspeicher und 32 GB Arbeitsspeicher, und wie lange dauert ein Video? Das Modell für Bild zu Video besteht aus zwei Dateien mit je 14,3 GB (FP8), dazu kommen Textmodell und VAE. ComfyUI müsste viel auslagern. Vorher ansehen, ob das kleinere Modell mit 5 Milliarden Parametern reicht.
+**Zuerst prüfen:** Ein einzelnes Testvideo mit 5B direkt in ComfyUI machen, auf 8 GB Grafikspeicher und 32 GB Arbeitsspeicher. Wie lange dauert es, reicht die Qualität, und bleibt das Gesicht aus dem Startbild gleich? Erst danach einbauen.
 
 **Zu tun:**
 - [ ] Knopf „Video daraus machen“ im geöffneten Bild unter „Meine Bilder“, dazu Länge und Größe.
