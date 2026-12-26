@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.9.15.1] - 2026-12-26
+### Modelle und LoRAs
+- Der Knopf **Fertig** in der Übersicht heißt jetzt **Weiter zum Prompt** und springt direkt ins Prompt-Feld.
+
 ## [0.9.15.0] - 2026-12-26
 ### Modelle und LoRAs
 - Neu: Modelle und LoRAs lassen sich in der Übersicht löschen. Der Mülleimer legt die Datei in den Papierkorb von Windows. Dafür muss Kopfkino nach dem Update einmal neu gestartet werden.

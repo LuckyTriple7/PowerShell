@@ -158,6 +158,7 @@ def test_uebersicht():
         k.wait_text("#browserInfo", "Civitai kennt 1 von 1")
         assert "Illustrious" in page.text_content("#browserList h3") and not page.locator("#findBases").count()
         page.click("#browserClose")
+        assert not page.is_visible("#browser") and page.evaluate("document.activeElement.id") == "scene"
         # A real photo locks LoRAs and rebuilt models here too
         page.select_option("#model", KREA)
         assert is_locked(k, png())

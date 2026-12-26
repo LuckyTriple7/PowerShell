@@ -564,7 +564,7 @@ dialog::backdrop { background: #0009; }
 </details>
 </section>
 <dialog id="browser" aria-labelledby="browserTitle">
-  <div id="browserHead"><h2 id="browserTitle">Modelle und LoRAs</h2><button type="button" id="browserClose">Fertig</button></div>
+  <div id="browserHead"><h2 id="browserTitle">Modelle und LoRAs</h2><button type="button" id="browserClose">Weiter zum Prompt</button></div>
   <input type="search" id="browserText" autocomplete="off" aria-label="Modelle und LoRAs suchen" placeholder="Suchen (Name oder Tag)">
   <div id="browserGroups" class="choices" role="group" aria-label="Nach Basis filtern"></div>
   <p id="browserInfo" role="status"></p>
@@ -732,7 +732,7 @@ dialog::backdrop { background: #0009; }
 </dialog>
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
-  <p>Kopfkino <span id="version">0.9.15.0</span><span id="comfyVersion"></span></p>
+  <p>Kopfkino <span id="version">0.9.15.1</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -2060,7 +2060,7 @@ $("browserOpen").onclick = async () => {
   } catch { /* the overview also works without pictures */ }
 };
 $("browserText").oninput = showBrowser;
-$("browserClose").onclick = () => $("browser").close();
+$("browserClose").onclick = () => { $("browser").close(); jumpTo("scene"); };
 $("tagEditor").onclose = () => { if ($("browser").open) showBrowser(); };
 
 // Two figures in one picture. A LoRA changes the whole picture, two would give both the same face.
