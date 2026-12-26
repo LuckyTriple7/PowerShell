@@ -147,6 +147,31 @@ def main():
                 assert ask("/einfache-seite/delete-file", {"name": bad, "model": model})[0] == 410, (bad, model)
         assert ini.exists() and ask("/einfache-seite/source", {"name": "../../kopfkino.ini", "model": True})[0] == 410
 
+        # Taking LoRAs out of the settings of a picture, once encrypted and once not
+        def lora(source, name):
+            return node("LoraLoader", model=[source, 0], clip=[source, 1], lora_name=name, strength_model=1, strength_clip=1)
+        seed = 2**63 + 1
+        g = {"base": node("CheckpointLoaderSimple", ckpt_name="x"), "lora0": lora("base", "a"), "lora1": lora("lora0", "b"), "lora2": lora("lora1", "c"),
+             "sample": node("KSampler", model=["lora2", 0], seed=seed), "text": node("CLIPTextEncode", clip=["lora2", 1], text="Bär")}
+        picture = png(300, 200, g)
+        for on in (True, False):
+            assert vault(action="on" if on else "off")[0] == 200
+            name = good("/einfache-seite/import?name=mit-lora.png", picture)["name"]
+            os.utime(bilder / name, (10**9, 10**9))
+            good("/einfache-seite/drop-loras", {"name": name, "loras": ["b", "c"]})
+            kept = good("/view?type=output&filename=" + name)
+            with Image.open(BytesIO(kept)) as image:
+                now = json.loads(image.info["prompt"])
+                assert image.tobytes() == Image.open(BytesIO(picture)).tobytes()
+            assert now == {"base": g["base"], "lora0": g["lora0"], "sample": node("KSampler", model=["lora0", 0], seed=seed), "text": node("CLIPTextEncode", clip=["lora0", 1], text="Bär")}, now
+            assert (bilder / name).read_bytes().startswith(MAGIC) == on and (bilder / name).stat().st_mtime == 10**9 and not list(bilder.glob("*.neu"))
+            before = (bilder / name).read_bytes()
+            for wrong in ({"name": name, "loras": ["b"]}, {"name": name}, {"name": "../../kopfkino.ini", "loras": ["b"]}, {"name": old, "loras": ["b"]}, {"loras": ["b"]}):
+                assert ask("/einfache-seite/drop-loras", wrong)[0] == 410, wrong
+            assert (bilder / name).read_bytes() == before
+            (bilder / name).unlink()
+        assert vault(action="on")[0] == 200
+
         # Training pictures are readable
         folder = Path(good("/einfache-seite/training", {"name": "t", "pictures": [{"name": new, "text": "x"}]})["folder"])
         assert (folder / "001.png").read_bytes().startswith(b"\x89PNG") and b"EmptyImage" not in (folder / "001.png").read_bytes()

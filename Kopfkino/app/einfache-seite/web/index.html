@@ -316,6 +316,7 @@ dialog::backdrop { background: #0009; }
 #keys dt { font-weight: 500; }
 #keys dd { margin: 0; color: var(--second); }
 .facts { margin: 0; }
+.facts dd button { display: block; min-height: 32px; margin-top: 8px; padding: 4px 12px; font-size: 13px; }
 .facts dt { font-size: 13px; color: var(--second); }
 .facts dd { margin: 0 0 12px; white-space: pre-wrap; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
 
@@ -732,7 +733,7 @@ dialog::backdrop { background: #0009; }
 </dialog>
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
-  <p>Kopfkino <span id="version">0.9.15.2</span><span id="comfyVersion"></span></p>
+  <p>Kopfkino <span id="version">0.9.16.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -1900,6 +1901,8 @@ const browserFiles = () => [
   ...loraRows().map(row => ({ file: row.dataset.name, isModel: false, label: shownName(row.dataset.name), tags: tagsOf(row.dataset.name), family: row.dataset.family, note: row.dataset.family.startsWith("ganzes Modell") ? row.dataset.family : "" })),
 ].map(x => ({ ...x, group: groupOf(x.file, x.family) })).map(x => x.group === NO_MODEL ? { ...x, note: readable(x.family) } : x);
 const withoutBase = () => browserFiles().filter(x => x.family === "SDXL" && !MODELS[x.file] && !fileBases.all[x.file]);
+// Older pictures can name a LoRA made for another model: it did nothing there. Unknown and deleted files count as fitting
+const worked = (lora, model) => !familyOf(model) || ["unbekannt", "unlesbar", familyOf(model), undefined].includes(loraRow(lora)?.dataset.family);
 // The model a LoRA needs: the chosen one if it fits, else the first of its group or family that is not locked
 function modelFor(row) {
   if (fits(row)) return $("model").value;
@@ -2014,8 +2017,6 @@ function showChosen() {
 function showCovers() {
   if (!$("browser").open) return;
   const known = coverPictures.filter(name => details.has(name) && !isTrashed(name));
-  // Older pictures can name a LoRA made for another model: it did nothing, so they do not show what it does
-  const worked = (lora, model) => !familyOf(model) || ["unbekannt", familyOf(model)].includes(loraRow(lora).dataset.family);
   for (const card of $("browserList").querySelectorAll(".card")) {
     const file = card.dataset.name, made = known.filter(name => card.dataset.model ? details.get(name).model === file : details.get(name).loras.includes(file) && worked(file, details.get(name).model));
     const name = made.find(isStar) ?? (!card.dataset.model && made.find(x => details.get(x).loras.length === 1) || made[0]);
@@ -2889,7 +2890,7 @@ function facts(g, x) {
   if (!x) return [["Angaben", Object.values(g ?? {}).some(y => ["ImageUpscaleWithModel", "SeedVR2Conditioning"].includes(y.class_type)) ? "Vergrößertes Bild, der Prompt steht nur im Original." : Object.values(g ?? {}).some(y => y.class_type === "RemoveBackground") ? `Freigestellt aus ${sourceOf(g)}, der Prompt steht nur im Original.` : "In dieser Datei stehen keine Angaben."]];
   return [
     ["Prompt", x.prompt], ["Nicht zu sehen", x.negative], ["Modell", modelNames.all[x.model] ? `${shownModel(x.model)} (Datei ${plainName(x.model)})` : plainName(x.model)],
-    ["LoRAs", x.loras.map(l => `${shownName(l.name)} (Stärke ${l.strength}${loraNames.all[l.name] ? `, Datei ${plainName(l.name)}` : ""})`).join("\n") || "keine"],
+    ["LoRAs", x.loras.map(l => `${shownName(l.name)} (Stärke ${l.strength}${loraNames.all[l.name] ? `, Datei ${plainName(l.name)}` : ""}${worked(l.name, x.model) ? "" : ", ohne Wirkung, weil für ein anderes Modell"})`).join("\n") || "keine"],
     ["Rebalance", x.balance && `${x.balance.per_layer_weights}, Gesamtregler ${x.balance.multiplier}`],
     ["Vorlage", x.part ? `ein Bereich geändert in ${sourceOf(g)}` : x.pose ? "Körperhaltung aus einem Bild" : x.two ? "aus zwei Bildern" : x.photo && "aus einem Foto oder Bild"],
     ["Seed", x.sample.seed], ["Schritte", x.sample.steps], ["CFG", x.sample.cfg], ["Sampler", `${x.sample.sampler_name}, ${x.sample.scheduler}`],
@@ -3003,6 +3004,29 @@ async function showPicture(i) {
   const mp = (width * height / 2 ** 20).toLocaleString("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   rows.push(["Größe", `${width} × ${height} (${mp} MP)`], ["Datei", name]);
   $("facts").replaceChildren(...factList(rows));
+  const useless = settings?.loras.map(l => l.name).filter(lora => !worked(lora, settings.model)) ?? [];
+  if (useless.length) $("facts").children[2 * rows.findIndex(([title]) => title === "LoRAs") + 1].append(Object.assign(document.createElement("button"), {
+    type: "button", textContent: useless.length > 1 ? "Unpassende LoRAs entfernen" : "Unpassende LoRA entfernen", onclick: e => dropLoras(e.target, name, useless) }));
+}
+// Takes them out of the stored settings; the picture itself stays as it is
+async function dropLoras(button, name, loras) {
+  if (!confirm(`${loras.map(x => `„${shownName(x)}“`).join(" und ")} aus den Angaben dieses Bildes entfernen? Das Bild selbst ändert sich nicht. Rückgängig machen lässt sich das nicht.`)) return;
+  button.disabled = true;
+  let problem = "Läuft das Programm noch?";
+  try {
+    const r = await fetch("/einfache-seite/drop-loras", { method: "POST", body: JSON.stringify({ name, loras }) });
+    problem = r.ok ? "" : r.status === 404 || r.status === 405 ? RESTART_FIRST : (await r.json().catch(() => ({}))).error ?? "In dieser Datei ließ sich der Eintrag nicht finden.";
+  } catch { /* reported below */ }
+  button.disabled = false;
+  if (!problem) details.delete(name);
+  if (name === pictures[current] && $("viewer").open) {
+    if (!problem) await showPicture(current);
+    else {
+      $("viewerInfo").textContent = "Nicht entfernt. " + problem;
+      $("viewerInfo").hidden = false;
+    }
+  }
+  if (!problem) await readDetails();
 }
 // The next picture in this direction that the filter lets through, or -1
 function neighbour(i, step) {

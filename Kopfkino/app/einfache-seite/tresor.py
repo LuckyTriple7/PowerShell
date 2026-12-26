@@ -252,7 +252,13 @@ class Tresor:
             return False
         with open(path, "rb") as file:
             old = file.read()
-        new, times, copy = (self.encrypt if encrypted else self.decrypt)(old), os.stat(path), path + ".neu"
+        new = (self.encrypt if encrypted else self.decrypt)(old)
+        self.replace(path, new, old if encrypted else new)
+        return True
+
+    def replace(self, path, new, plain):
+        """Puts new content into a file, which must give plain when read back. Until then the old file stays; its time is kept."""
+        times, copy = os.stat(path), path + ".neu"
         try:
             with open(copy, "wb") as file:
                 file.write(new)
@@ -260,13 +266,13 @@ class Tresor:
                 os.fsync(file.fileno())
             with open(copy, "rb") as file:
                 back = file.read()
-            if back != new or encrypted and self.decrypt(back) != old:
+            if back != new or self.decrypt(back) != plain:
                 raise TresorError("Die neue Datei ließ sich nicht lesen.")
             os.utime(copy, ns=(times.st_atime_ns, times.st_mtime_ns))  # the page sorts by it
             for attempt in range(10):
                 try:
                     os.replace(copy, path)
-                    return True
+                    return
                 except PermissionError:  # the page is just loading it
                     if attempt == 9:
                         raise

@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.9.16.0] - 2026-12-26
+### Meine Bilder
+- Neu: **Unpassende LoRA entfernen**. Nennt ein Bild eine LoRA, die für ein anderes Modell gemacht ist, steht das jetzt dabei, und ein Knopf nimmt den Eintrag aus der Bilddatei. Das Bild selbst bleibt gleich. Dafür muss Kopfkino nach dem Update einmal neu gestartet werden.
+
 ## [0.9.15.2] - 2026-12-26
 ### Modelle und LoRAs
 - Die Übersicht zeigt bei einer LoRA kein Bild mehr, das mit einem unpassenden Modell entstanden ist. Dort hatte die LoRA keine Wirkung.

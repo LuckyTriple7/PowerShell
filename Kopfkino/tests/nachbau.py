@@ -89,6 +89,11 @@ class Kopfkino:
             name = request.post_data_json["name"]
             self.deleted.append(name)
             return reply({}, 200 if self.pictures.pop(name, None) else 404)
+        if path == "/einfache-seite/drop-loras":
+            self.posts.append(("drop-loras", request.post_data_json))
+            if self.file_status == 200:
+                self.pictures[request.post_data_json["name"]] = self.found
+            return reply({}, self.file_status)
         if path == "/einfache-seite/delete-file":
             self.posts.append(("delete-file", request.post_data_json))
             return reply({}, self.file_status)

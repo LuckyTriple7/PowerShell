@@ -527,6 +527,32 @@ def test_uebernehmen():
             assert first == again, (first, again)
 
 
+def test_unpassende_lora():
+    with kopfkino() as k:
+        tick(k, "stil.safetensors")
+        clean, = k.create("Ein Haus")
+        name, = k.pictures
+        k.gallery(name)
+        button = k.page.locator("#facts button")
+        assert not button.count() and "ohne Wirkung" not in k.text("#facts")
+        g = copy.deepcopy(clean)
+        g["lora1"] = {"class_type": "LoraLoaderModelOnly", "inputs": {"model": g["sample"]["inputs"]["model"], "lora_name": "alt.safetensors", "strength_model": 1}}
+        g["sample"]["inputs"]["model"] = ["lora1", 0]
+        k.pictures[name], k.found = png(graph=g), png(graph=clean)
+        k.page.click("#close")
+        k.gallery(name)
+        assert button.text_content() == "Unpassende LoRA entfernen" and k.text("#facts").count("ohne Wirkung") == 1
+        k.file_status = 405
+        button.click()
+        k.wait_text("#viewerInfo", "neu gestartet")
+        k.file_status = 200
+        button.click()
+        k.page.wait_for_function("!document.querySelector('#facts').textContent.includes('ohne Wirkung')")
+        assert k.posts[-1] == ("drop-loras", {"name": name, "loras": ["alt.safetensors"]})
+        k.page.wait_for_function("document.querySelector('#facts').textContent.includes('stil')")
+        assert not button.count() and k.page.is_hidden("#viewerInfo")
+
+
 def test_bilder():
     with kopfkino() as k:
         k.create("Ein Baum")

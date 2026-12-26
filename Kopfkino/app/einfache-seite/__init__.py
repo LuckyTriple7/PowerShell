@@ -10,6 +10,7 @@ import subprocess
 import sys
 import tempfile
 import threading
+import zlib
 from ctypes import wintypes
 from io import BytesIO
 
@@ -113,14 +114,59 @@ def recycle(path, warn=0):
         raise OSError("recycle bin refused the file")
 
 
+def picture_path(name):
+    """Where a picture of the output folder lies, or None. Only names the folder really contains, so no path can lead elsewhere."""
+    folder = os.path.abspath(folder_paths.get_output_directory())
+    return os.path.join(folder, name) if name in os.listdir(folder) and name.lower().endswith((".png", ".jpg", ".jpeg", ".webp")) else None
+
+
 def recycle_picture(name):
     """Recycles one picture of the output folder; False if there is no such picture."""
-    folder = os.path.abspath(folder_paths.get_output_directory())
-    # Only names the folder really contains, so no path can lead elsewhere
-    if name not in os.listdir(folder) or not name.lower().endswith((".png", ".jpg", ".jpeg", ".webp")):
-        return False
-    recycle(os.path.join(folder, name))
-    return True
+    path = picture_path(name)
+    if path:
+        recycle(path)
+    return bool(path)
+
+
+def without_loras(data, names):
+    """The same PNG without these LoRAs in its stored graph, every other byte unchanged; None if it does not name them."""
+    at = 8
+    while data.startswith(b"\x89PNG") and at < len(data):
+        end = at + 12 + int.from_bytes(data[at:at + 4])
+        if data[at + 4:at + 8] == b"tEXt" and data.startswith(b"prompt\0", at + 8):
+            graph = json.loads(data[at + 15:end - 4])
+            gone = [key for key, x in graph.items() if x["class_type"] in ("LoraLoader", "LoraLoaderModelOnly") and x["inputs"]["lora_name"] in names]
+            for key in gone:
+                before = graph.pop(key)["inputs"]
+                # What came out of the LoRA now comes from where the LoRA got it
+                for x in graph.values():
+                    x["inputs"] = {field: before[("model", "clip")[value[1]]] if isinstance(value, list) and value[:1] == [key] else value for field, value in x["inputs"].items()}
+            chunk = b"tEXtprompt\0" + json.dumps(graph).encode()
+            return data[:at] + (len(chunk) - 4).to_bytes(4) + chunk + zlib.crc32(chunk).to_bytes(4) + data[end:] if gone else None
+        at = end
+    return None
+
+
+def drop_loras(name, loras):
+    path = picture_path(name)
+    new = path and without_loras(tresor.read(path), loras)
+    if new:
+        tresor.replace(path, tresor.encrypt(new) if key_id(path) else new, new)
+    return bool(new)
+
+
+@PromptServer.instance.routes.post("/einfache-seite/drop-loras")
+async def post_drop_loras(request):
+    data = await request.json()
+    try:
+        found = await asyncio.to_thread(drop_loras, data.get("name"), data.get("loras") or [])
+    except (KeyError, IndexError, TypeError, AttributeError, ValueError):  # not written by this page
+        found = False
+    except TresorError as err:
+        return web.json_response({"error": str(err)}, status=400)
+    except OSError:
+        return web.json_response({"error": "Die Datei ließ sich nicht speichern."}, status=500)
+    return web.json_response({}, status=200 if found else 410)
 
 
 @PromptServer.instance.routes.post("/einfache-seite/delete")
