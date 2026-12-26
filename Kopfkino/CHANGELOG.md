@@ -2,6 +2,11 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.12.1.0] - 2026-12-27
+### Bilder erstellen
+- Neu: 13 Szenen im **Szenenkatalog**: Surfen, drei vom Tag am Strand und die Gruppe **Mit Tieren**, zum Beispiel Reiten, Katze und Alpaka.
+- Geändert: **Stand-up-Paddling** ist neu geschrieben. Bei **Bergwanderung** und **Fußball im Park** steht die Kamera höher, weil Beine von unten zu dick wirken.
+
 ## [0.12.0.0] - 2026-12-27
 ### Bilder erstellen
 - Neu: Der **Szenenkatalog** geht auch ohne Charakter-LoRA. Ist ein selbst erstelltes Bild zum Bearbeiten ausgewählt, kommt die Figur aus diesem Bild. Kopfkino trägt den Text dafür ein und stellt **Ähnlichkeit zum Bild** auf „Stark“.
