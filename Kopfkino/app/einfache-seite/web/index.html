@@ -43,8 +43,8 @@ form > label:first-child { margin-top: 0; }
 input, textarea, select { width: 100%; min-height: 40px; font: inherit; color: inherit; background: var(--field); border: 1px solid var(--edge); border-radius: 8px; padding: 8px 12px; }
 textarea { display: block; min-height: 128px; resize: vertical; }
 #scenes, #random { min-height: 88px; }
-#refining, #listing, #freeing { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 8px; }
-#refineInfo, #listInfo, #freeInfo { margin: 0; }
+#refining, #listing, #wilding, #freeing { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 8px; }
+#refineInfo, #listInfo, #wildInfo, #freeInfo { margin: 0; }
 #freeing { margin-top: 16px; }
 #loraOther summary { margin-top: 8px; font-weight: inherit; }
 #loraOther ul { margin: 8px 0 0; padding-left: 20px; }
@@ -52,7 +52,7 @@ textarea { display: block; min-height: 128px; resize: vertical; }
 #waiting li { display: flex; gap: 12px; align-items: center; justify-content: space-between; padding: 4px 0; border-bottom: 1px solid var(--hair); }
 #waiting span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 #waiting button { min-height: 32px; padding: 4px 12px; font-size: 13px; }
-#sceneLists { flex: 1 1 200px; width: auto; }
+#sceneLists, #wildList { flex: 1 1 200px; width: auto; }
 #listing .check { margin: 0; }
 ::placeholder { color: var(--second); opacity: 1; }
 input[type=file] { padding: 4px; color: var(--second); }
@@ -124,7 +124,7 @@ img { display: block; max-width: 100%; border-radius: 4px; }
 form:has(#secondBox[hidden], #second:disabled) .picked:has(> #secondShown) { display: none; }
 #restore { display: block; margin-top: 12px; }
 #restore[hidden] { display: none; }
-#refineInfo, #listInfo, #freeInfo, #wordSearchInfo, #notifyInfo, #compareInfo, #painterInfo, #scenesInfo, #randomInfo, #poseInfo, #secondInfo, #convertInfo, #bodyInfo, #outfitInfo, #settings p, #origin, #modelInfo, #loraInfo, #loraOther, #filterInfo, #importInfo, #galleryInfo, #tagInfo, #fileInfo, #modelFilterInfo { font-size: 13px; color: var(--second); overflow-wrap: anywhere; }
+#refineInfo, #listInfo, #wildInfo, #freeInfo, #wordSearchInfo, #notifyInfo, #compareInfo, #painterInfo, #scenesInfo, #randomInfo, #poseInfo, #secondInfo, #convertInfo, #bodyInfo, #outfitInfo, #settings p, #origin, #modelInfo, #loraInfo, #loraOther, #filterInfo, #importInfo, #galleryInfo, #tagInfo, #fileInfo, #modelFilterInfo { font-size: 13px; color: var(--second); overflow-wrap: anywhere; }
 #notes { margin: 12px 0 0; padding: 12px 12px 12px 32px; background: var(--raised); border-radius: 8px; overflow-wrap: anywhere; }
 #notes .info { min-height: 24px; padding: 4px; line-height: 0; vertical-align: middle; background: none; color: var(--second); }
 #notes .info:hover { color: var(--text); }
@@ -335,6 +335,7 @@ dialog::backdrop { background: #0009; }
   <div id="traits" class="choices" role="group" aria-label="Merkmal hinzufügen"></div>
   <textarea id="random" rows="3" aria-describedby="randomInfo" placeholder="Haare: blond, braun, rot"></textarea>
   <p id="randomInfo">Klick ein Merkmal an oder schreib selbst eines, pro Zeile. Jedes Bild bekommt aus jeder Zeile eine andere Möglichkeit. Lohnt sich ab zwei Varianten.</p>
+  <div id="wilding"><select id="wildList" aria-label="Wildcard-Liste" autocomplete="off" hidden></select><button type="button" id="wildAdd" hidden>Einfügen</button><button type="button" id="wildDelete" hidden>Datei löschen</button><button type="button" id="wildGo" title="Listen mit Wörtern, zum Beispiel von Civitai, als .txt oder .zip">Wildcard-Datei laden</button><input type="file" id="wildFiles" accept=".txt,.zip" multiple hidden><p id="wildInfo" role="status"></p></div>
   <label class="check"><input type="checkbox" id="english"> Für das Bildmodell ins Englische übersetzen (deine Texte hier bleiben deutsch)</label>
   <ul id="notes" role="status" hidden></ul>
   <div id="taken" popover role="dialog" aria-labelledby="takenTitle">
@@ -696,7 +697,7 @@ dialog::backdrop { background: #0009; }
 </dialog>
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
-  <p>Kopfkino <span id="version">0.9.11.0</span><span id="comfyVersion"></span></p>
+  <p>Kopfkino <span id="version">0.9.12.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -2147,17 +2148,102 @@ const randomLines = () => $("random").value.split("\n").map(line => {
 // One option per line for each picture. All options of a line come once before one repeats
 function drawRandom(count) {
   const lines = randomLines().map(({ name, options }) => {
+    options = options.flatMap(x => { const list = /^__(.+?)__$/.exec(x); return list ? wildcardLines(list[1]) : x; });
     const row = [];
     while (row.length < count) {
       const left = [...options], next = [];
-      while (left.length) next.push(...left.splice(Math.floor(Math.random() * left.length), 1));
+      while (left.length && row.length + next.length <= count) next.push(...left.splice(Math.floor(Math.random() * left.length), 1));
       if (next.length > 1 && next[0] === row.at(-1)) next.push(next.shift());
       row.push(...next);
     }
-    return row.map(x => name ? `${name}: ${x}` : x);
+    return row.map(fillIn).map(x => name ? `${name}: ${x}` : x);
   });
   return Array.from({ length: lines.length ? count : 0 }, (_, i) => lines.map(row => row[i]).join(", "));
 }
+// Wildcards are text files with one phrase per line, and __name__ stands for one of them. Stored as file: { list: lines }
+const wildcards = loraStore("wildcards.json"), WILD_LIMIT = 5e6;
+const wildcardLists = () => Object.entries(wildcards.all).flatMap(([file, lists]) => Object.entries(lists).map(([list, lines]) => ({ file, list, lines, full: list === file ? file : `${file}/${list}` })));
+// Lists name each other by the end of their path; * stands for anything
+function wildcardLines(name) {
+  const wanted = new RegExp("(^|/)" + name.split("*").map(x => x.replace(/[.+?^${}()|[\]\\]/g, "\\$&")).join(".*") + "$", "i");
+  return wildcardLists().filter(x => wanted.test(x.full)).flatMap(x => x.lines);
+}
+// A phrase can contain choices like {red|blue} and further lists.
+// shortcut: how many to take (2$$) and how often (3::) are ignored, build it when someone misses it
+function fillIn(text, depth = 0) {
+  const one = all => all[Math.floor(Math.random() * all.length)] ?? "";
+  for (let before; before !== text;) {
+    before = text;
+    text = text.replace(/\{([^{}]*)\}/, (_, all) => one(all.replace(/^.*\$\$/, "").split("|")).replace(/^\s*[\d.]+::/, "").trim());
+  }
+  return text.replace(/__(.+?)__/g, (_, name) => depth < 5 ? fillIn(one(wildcardLines(name)), depth + 1) : ""); // lists may name themselves
+}
+const readText = bytes => { try { return new TextDecoder("utf-8", { fatal: true }).decode(bytes); } catch { return new TextDecoder("windows-1252").decode(bytes); } };
+// The text files in a ZIP as [path, bytes]. The browser can only unpack, finding the parts is up to us
+async function unzipTexts(file) {
+  const bytes = new Uint8Array(await file.arrayBuffer()), view = new DataView(bytes.buffer), two = at => view.getUint16(at, true), four = at => view.getUint32(at, true), found = [];
+  let end = bytes.length - 22, total = 0;
+  while (four(end) !== 0x06054b50) end--; // throws in front of the file if it is no ZIP
+  for (let i = two(end + 10), at = four(end + 16); i > 0; i--) {
+    const path = readText(bytes.subarray(at + 46, at + 46 + two(at + 28))), locked = two(at + 8) & 1, start = four(at + 42);
+    if (/\.txt$/i.test(path) && !path.startsWith("__MACOSX/") && !locked) {
+      if ((total += four(at + 24)) > WILD_LIMIT) return null;
+      const from = start + 30 + two(start + 26) + two(start + 28), part = bytes.subarray(from, from + four(at + 20));
+      found.push([path, two(at + 10) ? new Uint8Array(await new Response(new Blob([part]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).arrayBuffer()) : part]);
+    }
+    at += 46 + two(at + 28) + two(at + 30) + two(at + 32);
+  }
+  return found;
+}
+async function readWildcards(file) {
+  // Comma and colon separate things in the field
+  const tidy = path => path.replace(/\.\w+$/, "").replaceAll("\\", "/").replace(/[,:\s]+/g, " ").replace(/_{2,}/g, "_").replace(/^[_ ]+|[_ ]+$/g, ""), lists = {};
+  let texts;
+  try { texts = /\.zip$/i.test(file.name) ? await unzipTexts(file) : file.size > WILD_LIMIT ? null : [[file.name, new Uint8Array(await file.arrayBuffer())]]; } catch { throw new Error(`„${file.name}“ lässt sich nicht lesen.`); }
+  if (!texts) throw new Error(`„${file.name}“ ist zu groß. Erlaubt sind 5 MB Text.`);
+  for (const [path, bytes] of texts) {
+    // LoRAs named in a phrase only work in other programs
+    const lines = readText(bytes).split(/[\r\n]+/).map(x => x.replace(/<\w+:[^>]*>/g, "").trim()).filter(x => x && !x.startsWith("#"));
+    if (lines.length) lists[tidy(path) || "Liste"] = lines;
+  }
+  if (!Object.keys(lists).length) throw new Error(`In „${file.name}“ sind keine Textdateien (.txt) mit Wörtern.`);
+  return [tidy(file.name) || "Liste", lists];
+}
+function showWildcards(chosen = $("wildList").value) {
+  $("wildList").replaceChildren(...Object.keys(wildcards.all).sort((a, b) => a.localeCompare(b, "de", { numeric: true })).map(file => {
+    const group = Object.assign(document.createElement("optgroup"), { label: file });
+    group.append(...wildcardLists().filter(x => x.file === file).map(x => new Option(`${x.list} (${x.lines.length})`, x.full)));
+    return group;
+  }));
+  if ([...$("wildList").options].some(o => o.value === chosen)) $("wildList").value = chosen;
+  $("wildList").hidden = $("wildAdd").hidden = $("wildDelete").hidden = !$("wildList").options.length;
+}
+$("wildGo").onclick = () => $("wildFiles").click();
+$("wildFiles").onchange = async () => {
+  const files = [...$("wildFiles").files], news = [];
+  $("wildFiles").value = ""; // so the same file can be chosen again
+  let problem = "", first;
+  for (const file of files) try { news.push(await readWildcards(file)); } catch (err) { problem = err.message; }
+  try {
+    if (news.length) await wildcards.change(all => { for (const [file, lists] of news) all[file] = lists; });
+    first = news.length && wildcardLists().find(x => x.file === news[0][0]).full;
+  } catch { $("wildInfo").textContent = "Das konnte nicht gespeichert werden. Läuft das Programm noch?"; return; }
+  showWildcards(first || undefined);
+  const count = news.reduce((sum, [, lists]) => sum + Object.keys(lists).length, 0);
+  $("wildInfo").textContent = [count && `${count === 1 ? "1 Liste" : count + " Listen"} geladen. Wähl eine aus und klick auf „Einfügen“.`, problem].filter(Boolean).join(" ");
+};
+$("wildAdd").onclick = () => {
+  $("random").value = [$("random").value.trimEnd(), `__${$("wildList").value}__`].filter(Boolean).join("\n");
+  $("wildInfo").textContent = "Eingefügt. Jedes Bild bekommt eine andere Zeile aus dieser Liste.";
+};
+$("wildDelete").onclick = async () => {
+  const { file } = wildcardLists().find(x => x.full === $("wildList").value), count = Object.keys(wildcards.all[file]).length;
+  if (!confirm(`„${file}“ aus Kopfkino löschen${count > 1 ? `, mit allen ${count} Listen` : ""}? Die geladene Datei auf der Festplatte bleibt.`)) return;
+  try { await wildcards.save(file, null); } catch { $("wildInfo").textContent = "Das konnte nicht gespeichert werden. Läuft das Programm noch?"; return; }
+  showWildcards();
+  $("wildInfo").textContent = "Gelöscht.";
+};
+wildcards.load().then(() => showWildcards()).catch(() => {}); // starting a picture tells which list is missing
 $("traits").append(...TRAITS.map(line => Object.assign(document.createElement("button"), { type: "button", textContent: traitName(line), onclick: () => {
   $("random").value = [$("random").value.trimEnd(), line].filter(Boolean).join("\n");
   showTraits();
@@ -3772,6 +3858,11 @@ $("form").onsubmit = async e => {
   e.preventDefault();
   if (await importPrompt()) {
     $("status").textContent = "Einstellungen übernommen. Schau kurz drüber und klick dann noch einmal.";
+    return;
+  }
+  const lost = [...$("random").value.matchAll(/__(.+?)__/g)].find(x => !wildcardLines(x[1]).length);
+  if (lost) {
+    $("status").textContent = `Die Wildcard-Liste „${lost[1]}“ gibt es hier nicht. Lade die Datei noch einmal oder lösche die Zeile bei „Zufällig abwechseln“.`;
     return;
   }
   if (!$("keep").checked || !$("seed").value) $("seed").value = Math.floor(Math.random() * 2 ** 48);

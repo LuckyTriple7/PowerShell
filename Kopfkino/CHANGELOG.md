@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.9.12.0] - 2026-12-26
+### Zufällig abwechseln
+- Neu: **Wildcard-Datei laden**. Wortlisten von Civitai und eigene Listen (`.txt` oder `.zip`) lassen sich laden, auswählen und einfügen. Sie bleiben gespeichert.
+
 ## [0.9.11.0] - 2026-12-26
 ### Modelle
 - Neu: **Anima Turbo v1.2** für Anime und Zeichnungen, nur aus Text. Die Dateien dafür stehen in der README.

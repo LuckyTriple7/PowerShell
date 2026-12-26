@@ -1,5 +1,6 @@
 """Runs all tests, or only the named ones: python test.py sperre haltung"""
 import copy
+import io
 import json
 import re
 import struct
@@ -7,6 +8,7 @@ import subprocess
 import sys
 import time
 import traceback
+import zipfile
 from multiprocessing import Pool
 from pathlib import Path
 
@@ -198,6 +200,47 @@ def test_zufall():
         texts = [g["prompt"]["inputs"]["text"] for g in k.create("Eine Frau", jobs=4)]
         assert all(re.fullmatch(r"Eine Frau\W+Haare: (blond|rot), (Hut|Mütze)", x) for x in texts), texts
         assert sum("blond" in x for x in texts) == 2 and sum("Hut" in x for x in texts) == 2, texts
+
+
+def test_wildcards():
+    """Lists from a text file and from a ZIP, which name each other and stay after a reload."""
+    packed = io.BytesIO()
+    with zipfile.ZipFile(packed, "w", zipfile.ZIP_DEFLATED) as z:
+        z.writestr("pack/orte.txt", "# Orte\r\nim {tiefen|dunklen} Wald, mit __wetter__\r\n\r\n<lora:x:1> am Strand, mit __wetter__\r\n")
+        z.writestr("pack/wetter.txt", "Regen\nNebel", zipfile.ZIP_STORED)
+        z.writestr("pack/kreis.txt", "x __kreis__ __kreis__")
+        z.writestr("bild.png", b"x")
+
+    def text(name, content):
+        return {"name": name, "mimeType": "application/octet-stream", "buffer": content}
+    with kopfkino() as k:
+        page = k.page
+        assert page.is_hidden("#wildList") and page.is_hidden("#wildAdd")
+        page.set_input_files("#wildFiles", [text("Hüte, alt.txt", "Zylinder\nMütze".encode("cp1252")), text("Welt.zip", packed.getvalue()), text("kaputt.zip", b"nichts")])
+        k.wait_text("#wildInfo", "4 Listen geladen")
+        assert "kaputt.zip“ lässt sich nicht lesen" in k.text("#wildInfo")
+        names = page.evaluate("[...document.querySelector('#wildList').options].map(o => o.value)")
+        assert sorted(names) == ["Hüte alt", "Welt/pack/kreis", "Welt/pack/orte", "Welt/pack/wetter"], names
+        k.open()
+        page.wait_for_selector("#wildList", state="visible")
+        page.fill("#random", "Hut: __Hüte alt__")
+        page.select_option("#wildList", "Welt/pack/orte")
+        page.click("#wildAdd")
+        assert k.value("#random") == "Hut: __Hüte alt__\n__Welt/pack/orte__"
+        page.select_option("#count", "4")
+        texts = [g["prompt"]["inputs"]["text"] for g in k.create("Eine Frau", jobs=4)]
+        assert all(re.fullmatch(r"Eine Frau, Hut: (Zylinder|Mütze), (im (tiefen|dunklen) Wald|am Strand), mit (Regen|Nebel)", x) for x in texts), texts
+        assert sum("Mütze" in x for x in texts) == 2 and sum("Strand" in x for x in texts) == 2, texts
+        page.select_option("#count", "1")
+        page.fill("#random", "__kreis__")
+        assert "__" not in k.create("Eine Frau")[0]["prompt"]["inputs"]["text"]
+        page.fill("#random", "__fehlt__")
+        page.click("#go")
+        k.wait_text("#status", "„fehlt“ gibt es hier nicht")
+        page.select_option("#wildList", "Welt/pack/orte")
+        page.click("#wildDelete")
+        k.wait_text("#wildInfo", "Gelöscht")
+        assert list(k.stored["/userdata/wildcards.json"]) == ["Hüte alt"]
 
 
 def test_vorschau():
