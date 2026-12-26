@@ -631,6 +631,11 @@ dialog::backdrop { background: #0009; }
     <div class="buttons"><button class="primary" id="iniSave">Speichern</button><button type="button" id="restart" hidden>Jetzt neu starten</button></div>
     <p id="iniInfo" role="status"></p>
   </form>
+  <h3>Zwei Figuren in einem Bild</h3>
+  <label for="figureTag">Diese LoRAs zur Auswahl anbieten</label>
+  <select id="figureTag" autocomplete="off" aria-describedby="figureTagHelp"></select>
+  <p id="figureTagHelp">Gilt sofort. Tags vergibst du mit dem Stift neben der LoRA.</p>
+  <p id="figureTagInfo" role="status"></p>
   <h3>Bilder verschlüsseln</h3>
   <div id="vaultBox">
     <p>Verschlüsselte Bilder kann nur Kopfkino an diesem PC öffnen, mit deinem Windows-Konto. Andere Programme und der Explorer zeigen sie nicht mehr an.</p>
@@ -691,7 +696,7 @@ dialog::backdrop { background: #0009; }
 </dialog>
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
-  <p>Kopfkino <span id="version">0.9.8.0</span><span id="comfyVersion"></span></p>
+  <p>Kopfkino <span id="version">0.9.9.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -839,8 +844,10 @@ function hideCode() {
 }
 $("settingsOpen").onclick = $("keyHintOpen").onclick = async () => {
   hideCode();
-  for (const id of ["iniInfo", "vaultInfo", "passwordInfo"]) $(id).textContent = "";
+  for (const id of ["iniInfo", "figureTagInfo", "vaultInfo", "passwordInfo"]) $(id).textContent = "";
   $("recoverCode").value = $("oldPassword").value = $("newPassword").value = "";
+  $("figureTag").replaceChildren(new Option("Alle LoRAs", ""), ...allTags().map(tag => new Option(`Nur mit dem Tag „${tag}“`, tag)));
+  $("figureTag").value = figureTag();
   $("settings").showModal();
   $("settings").focus();
   $("settings").scrollTop = 0;
@@ -1450,7 +1457,7 @@ async function listLoras() {
       $("loras").append(row);
     }
     showFamily();
-    await Promise.allSettled([loraTags.load(), modelTags.load(), loraLinks.load(), loraNames.load(), loraWords.load(), loraTriggers.load(), loraFigures.load(), modelNames.load(), modelLinks.load(), loraHashes.load(), modelHashes.load(), loraAliases.load(), modelAliases.load()]); // the editor reports it, the LoRAs work without tags
+    await Promise.allSettled([loraTags.load(), modelTags.load(), loraLinks.load(), loraNames.load(), loraWords.load(), loraTriggers.load(), loraFigures.load(), pageSettings.load(), modelNames.load(), modelLinks.load(), loraHashes.load(), modelHashes.load(), loraAliases.load(), modelAliases.load()]); // the editor reports it, the LoRAs work without tags
     showNames();
   } catch (err) {
     $("loraInfo").textContent = "LoRAs konnten nicht geladen werden. " + err.message;
@@ -1481,7 +1488,7 @@ function loraStore(file) {
   };
   return store;
 }
-const loraTags = loraStore("lora-tags.json"), modelTags = loraStore("model-tags.json"), loraLinks = loraStore("lora-links.json"), loraNames = loraStore("lora-names.json"), loraWords = loraStore("lora-words.json"), loraTriggers = loraStore("lora-triggers.json"), loraFigures = loraStore("lora-figures.json"), modelNames = loraStore("model-names.json"), modelLinks = loraStore("model-links.json"), loraHashes = loraStore("lora-hashes.json"), modelHashes = loraStore("model-hashes.json");
+const loraTags = loraStore("lora-tags.json"), modelTags = loraStore("model-tags.json"), loraLinks = loraStore("lora-links.json"), loraNames = loraStore("lora-names.json"), loraWords = loraStore("lora-words.json"), loraTriggers = loraStore("lora-triggers.json"), loraFigures = loraStore("lora-figures.json"), pageSettings = loraStore("page-settings.json"), modelNames = loraStore("model-names.json"), modelLinks = loraStore("model-links.json"), loraHashes = loraStore("lora-hashes.json"), modelHashes = loraStore("model-hashes.json");
 // Names used in prompts of others, by their plain form, for files that are called differently here
 const loraAliases = loraStore("lora-aliases.json"), modelAliases = loraStore("model-aliases.json");
 const shownName = lora => loraNames.all[lora] || plainName(lora), shownModel = model => modelNames.all[model] || plainName(model);
@@ -1552,7 +1559,6 @@ function showNames() {
   showModelLink();
   showModelTags();
   showTags();
-  showPair();
   showFilterChoices();
 }
 const showEditorTitle = () => {
@@ -1656,6 +1662,7 @@ function showTags() {
     row.querySelector(".tags").replaceChildren(...tagsOf(name).map(x => Object.assign(document.createElement("span"), { textContent: x })), wordButton(row), edit, sourceLink(loraLinks.all[name], shownName(name)));
   }
   showWordSearch();
+  showPair();
   showFilter();
 }
 
@@ -1825,10 +1832,19 @@ const figureModel = name => {
   const family = loraRows().find(row => row.dataset.name === name)?.dataset.family;
   return Object.keys(MODELS).find(model => MODELS[model] === family && has("model", model));
 };
+// Only LoRAs with this tag are offered as figures; one that no LoRA has any more would leave the lists empty
+const figureTag = () => allTags().includes(pageSettings.all.figureTag) ? pageSettings.all.figureTag : "";
+$("figureTag").onchange = async () => {
+  try {
+    await pageSettings.save("figureTag", $("figureTag").value);
+    $("figureTagInfo").textContent = "Gespeichert.";
+  } catch { $("figureTagInfo").textContent = "Das konnte nicht gespeichert werden. Läuft das Programm noch?"; }
+  showPair();
+};
 const pairOf = () => $("pairFold").hidden || !$("pairOne").value || !$("pairTwo").value ? null : [$("pairOne").value, $("pairTwo").value];
 function showPair() {
   $("pairFold").hidden = $("photo").files.length > 0;
-  const names = loraRows().map(row => row.dataset.name).filter(figureModel);
+  const tag = figureTag(), names = loraRows().map(row => row.dataset.name).filter(name => figureModel(name) && (!tag || tagsOf(name).includes(tag)));
   for (const id of ["pairOne", "pairTwo"]) {
     const value = $(id).value;
     $(id).replaceChildren(new Option("Keine", ""), ...names.map(x => new Option(shownName(x), x)));

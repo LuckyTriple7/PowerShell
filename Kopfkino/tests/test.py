@@ -136,6 +136,21 @@ def test_zwei_figuren():
         g, = k.create("Ein Hut")
         assert page.is_hidden("#pairFold") and "photo2" not in g, "not with a photo"
 
+        def offered():
+            return page.evaluate("[...document.querySelector('#pairOne').options].map(o => o.value)")
+        k.stored["/userdata/lora-tags.json"] = {"zweite.safetensors": ["Figur"], "stil.safetensors": ["Malerei"]}
+        k.clear()
+        assert offered() == ["", "alt.safetensors", "stil.safetensors", "zweite.safetensors"], offered()
+        page.click("#settingsOpen")
+        page.select_option("#figureTag", "Figur")
+        k.wait_text("#figureTagInfo", "Gespeichert")
+        assert offered() == ["", "zweite.safetensors"]
+        k.open()
+        assert offered() == ["", "zweite.safetensors"], "kept"
+        k.stored["/userdata/lora-tags.json"] = {"stil.safetensors": ["Malerei"]}
+        k.clear()
+        assert len(offered()) == 4, "a tag nobody has any more"
+
 
 def test_modelle():
     with kopfkino() as k:

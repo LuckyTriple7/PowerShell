@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.9.9.0] - 2026-12-26
+### Zwei Figuren in einem Bild
+- Im Zahnrad lässt sich ein Tag wählen. Zur Auswahl stehen dann nur noch LoRAs mit diesem Tag.
+
 ## [0.9.8.0] - 2026-12-26
 ### Zwei Figuren in einem Bild
 - Neu unter den LoRAs: zwei Figuren wählen, im Prompt schreiben, was beide tun, und das Bild erstellen. Kopfkino macht von jeder Figur ein Einzelbild und setzt beide zusammen, damit nicht zweimal dieselbe Person zu sehen ist. Prompt und Modell sind frei wählbar.
