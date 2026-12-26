@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.9.15.2] - 2026-12-26
+### Modelle und LoRAs
+- Die Übersicht zeigt bei einer LoRA kein Bild mehr, das mit einem unpassenden Modell entstanden ist. Dort hatte die LoRA keine Wirkung.
+
 ## [0.9.15.1] - 2026-12-26
 ### Modelle und LoRAs
 - Der Knopf **Fertig** in der Übersicht heißt jetzt **Weiter zum Prompt** und springt direkt ins Prompt-Feld.

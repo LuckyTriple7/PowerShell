@@ -124,6 +124,11 @@ def test_uebersicht():
         assert card(REBUILT).count() and not card("alt.safetensors").count(), "opens with the group of the chosen model"
         card("stil.safetensors", "img").wait_for()
         assert house in unquote(card("stil.safetensors", "img").get_attribute("src")) and "Noch kein Bild" in card("zweite.safetensors").text_content()
+        # An old picture that names a LoRA of another model is no example for it
+        page.evaluate("house => { details.get(house).loras.push('alt.safetensors'); browserGroup = ''; showBrowser(); }", house)
+        assert not card("alt.safetensors", "img").count() and card("stil.safetensors", "img").count()
+        page.evaluate("house => { details.get(house).model = 'sd_xl_base_1.0.safetensors'; showBrowser(); }", house)
+        assert card("alt.safetensors", "img").count() and not card("stil.safetensors", "img").count()
         # A model that is not the chosen one
         card(REBUILT, ".edit").click()
         assert page.input_value("#nameNew") == "" and "umbau_krea" in k.text("#tagLora")

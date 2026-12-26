@@ -732,7 +732,7 @@ dialog::backdrop { background: #0009; }
 </dialog>
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
-  <p>Kopfkino <span id="version">0.9.15.1</span><span id="comfyVersion"></span></p>
+  <p>Kopfkino <span id="version">0.9.15.2</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -2014,8 +2014,10 @@ function showChosen() {
 function showCovers() {
   if (!$("browser").open) return;
   const known = coverPictures.filter(name => details.has(name) && !isTrashed(name));
+  // Older pictures can name a LoRA made for another model: it did nothing, so they do not show what it does
+  const worked = (lora, model) => !familyOf(model) || ["unbekannt", familyOf(model)].includes(loraRow(lora).dataset.family);
   for (const card of $("browserList").querySelectorAll(".card")) {
-    const file = card.dataset.name, made = known.filter(name => card.dataset.model ? details.get(name).model === file : details.get(name).loras.includes(file));
+    const file = card.dataset.name, made = known.filter(name => card.dataset.model ? details.get(name).model === file : details.get(name).loras.includes(file) && worked(file, details.get(name).model));
     const name = made.find(isStar) ?? (!card.dataset.model && made.find(x => details.get(x).loras.length === 1) || made[0]);
     if (!name || card.dataset.cover === name) continue;
     card.dataset.cover = name;
