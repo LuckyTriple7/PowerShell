@@ -847,13 +847,42 @@ def test_ganzer_koerper():
         assert page.evaluate("['photo', 'second'].map(x => document.getElementById(x).files[0].name)") == [face, whole]
         lines = k.value("#scenes").split("\n")
         assert len(set(lines)) == 12 and sum("full body" in x for x in lines) == 7 and sum("head outside" in x for x in lines) == 3 and sum("only the legs" in x for x in lines) == 2
-        assert sum("boxer briefs" in x for x in lines) == 8 and "bra " not in k.value("#scenes") and "[" not in k.value("#scenes") and "adult man" in k.value("#scene")
+        assert sum("boxer briefs" in x for x in lines) == 10 and "bra " not in k.value("#scenes") and "[" not in k.value("#scenes") and "adult man" in k.value("#scene")
         page.fill("#scenes", lines[0])
         for model in (KREA, FLUX, KLEIN, QWEN):
             page.select_option("#model", model)
             g, = k.create()
             text = g["prompt"]["inputs"].get("text", g["prompt"]["inputs"].get("prompt"))
             assert g["photo"]["_meta"] and g["photo2"]["_meta"] and "same single person" in text and "together in one" not in text, (model, text)
+        # Close views come from the body picture alone, also when one is made again, here and after loading the run
+        page.evaluate("() => { const wait = setTimeout; window.setTimeout = (f, ms, ...x) => wait(f, Math.min(ms, 20), ...x); }")
+        page.fill("#scenes", lines[-1] + "\n" + lines[0])
+        words = lambda g: g["prompt"]["inputs"].get("text", g["prompt"]["inputs"].get("prompt"))
+
+        def right(close, full, note):
+            assert "photo2" not in close and close["photo"]["_meta"]["source"] == whole and close["save"]["_meta"]["title"] == lines[-1], (note, close)
+            assert lines[-1] in words(close) and "adult man" in words(close) and "image 1" not in words(close) and "face" not in words(close), (note, words(close))
+            assert full["photo"]["_meta"]["source"] == face and full["photo2"]["_meta"]["source"] == whole and "same single person" in words(full), (note, full)
+        for model in (FLUX, KLEIN, QWEN, KREA):
+            page.select_option("#model", model)
+            close, full = k.create(jobs=2)
+            right(close, full, model)
+        assert close["edit"]["inputs"]["ref_position"].startswith("beside") and close["edit"]["inputs"]["ref_boost"] == 2 and k.value("#like") == "strong", close["edit"]
+        page.click("#variants button >> nth=0")
+        again, = k.create(button="#again")
+        right(again, full, "again")
+        k.open()
+        page.evaluate("() => { const wait = setTimeout; window.setTimeout = (f, ms, ...x) => wait(f, Math.min(ms, 20), ...x); }")
+        k.gallery()
+        page.wait_for_function("document.querySelector('#byRun').options.length > 2")
+        page.select_option("#byRun", index=2)
+        page.click("#runOpen")
+        k.wait_text("#notes", "Trainingslauf mit")
+        assert page.evaluate("['photo', 'second'].map(x => document.getElementById(x).files[0].name)") == [face, whole] and "same single person" in k.value("#scene") and set(k.value("#scenes").split("\n")) == {lines[0], lines[-1]}
+        page.click(f'#variants button[title="{lines[-1]}"]')
+        again, = k.create(button="#again")
+        right(again, full, "loaded")
+        page.select_option("#byRun", "")
         # The next figure starts without the old body
         k.gallery(face)
         page.click("#toSeries")

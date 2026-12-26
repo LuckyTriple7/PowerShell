@@ -2,6 +2,11 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.9.28.0] - 2026-12-26
+### Trainingsbilder
+- Die 5 Nahaufnahmen bei **Körper rundherum** entstehen jetzt nur aus dem Bild mit dem ganzen Körper. Mit dem Gesicht als zweiter Vorlage wurden manche zu einem Porträt.
+- Bei den Nahaufnahmen der Beine steht jetzt in der Beschreibung, was die Figur trägt.
+
 ## [0.9.27.0] - 2026-12-26
 ### Ergebnis
 - Neu: Bei mehreren Bildern steht ab dem zweiten, wann ungefähr alle fertig sind. Gerechnet wird mit den Zeiten des laufenden Auftrags. Die bisherige Dauer steht jetzt in Minuten und Sekunden.

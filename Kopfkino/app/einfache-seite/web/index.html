@@ -783,7 +783,7 @@ dialog::backdrop { background: #0009; }
 </dialog>
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
-  <p>Kopfkino <span id="version">0.9.27.0</span><span id="comfyVersion"></span></p>
+  <p>Kopfkino <span id="version">0.9.28.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -1187,6 +1187,11 @@ const timestamp = () => new Date().toLocaleString("sv-SE").replace(" ", "_").rep
 const TOGETHER = "Put the figure from image 1 and the figure from image 2 together in one new picture and keep both recognizable. ";
 // Stands in the scene of the training pictures when a second picture shows the body
 const SAME_PERSON = "Image 1 and image 2 show the same single person.";
+// Scenes that start like this show only a part of the body. They are made from the body picture alone: with the face as an original, a portrait came out
+const CLOSE_VIEW = "close view of only";
+const BODY_PART = "A close photo of one part of the body of the person from the picture. The picture is cropped so that only this part fills the whole frame.";
+const bodyPart = base => `${BODY_PART} It is the same body with the same build, proportions and skin, in the same style. ${base.match(/The person is an adult \w+\. /)?.[0] ?? ""}New picture: {Szene}. Framing, viewing direction, clothes and background are exactly as described here and different from the original picture.`;
+const isBodyPart = g => (g.prompt?.inputs.text ?? g.prompt?.inputs.prompt ?? "").startsWith(BODY_PART);
 function graph(scene, photo, strong, mode, mp, balance, loras, model, exact) {
   const family = familyOf(model), f = FAMILIES[family], rebalance = mode === "rebalance" && family === "krea2";
   if (photo && !photo.invented && !MODELS[model]) throw new Error("Dieses Modell ist bei Fotos von echten Personen gesperrt.");
@@ -3492,13 +3497,13 @@ async function loadRun(names) {
     return g && { name, g, title: g.save._meta.title };
   }))).filter(Boolean);
   if (!rows.length) return "Das geht nur mit Bildern, die hier ganz aus Text entstanden sind.";
-  const { g, title } = rows[0], x = settingsOf(g), scene = x.prompt.replace(title, () => "{Szene}"), files = {};
+  const own = rows.filter(y => !isBodyPart(y.g)), { g, title } = own[0] ?? rows[0], x = settingsOf(g), scene = x.prompt.replace(title, () => "{Szene}"), files = {};
   if ($("scene").value.trim() && $("scene").value !== scene && !confirm("Dein Text, deine Szenen und die Merkmale im Formular werden ersetzt. Weiter?")) return "";
   await trainQueue;
   await trainStore.load().catch(() => {}); // then it asks
   // One picture that names the original speaks for the whole run
   for (const key of ["photo", "photo2"]) if (g[key]) {
-    files[key] = await sourceFile(g, key, rows.map(y => y.g[key]?._meta).find(meta => meta?.source));
+    files[key] = await sourceFile(g, key, (own.length ? own : rows).map(y => y.g[key]?._meta).find(meta => meta?.source));
     if (!files[key]) return "Ohne die Vorlage lässt sich der Lauf nicht laden.";
   }
   for (const [field, file] of [["photo", files.photo], ["second", files.photo2], ["pose", null]]) {
@@ -3519,7 +3524,7 @@ async function loadRun(names) {
   if (working) return "Warte bitte, bis der laufende Auftrag fertig ist."; // started meanwhile
   $("variants").replaceChildren();
   hold(true);
-  for (const { name, g, title } of rows) await addResult({ url: pictureUrl(name), seed: settingsOf(g).sample.seed, note: title, english: "", replaces: true, again: canRemake(g) && (button => enqueue(remakeOrder({ g, name, text: title, files: { ...files }, after: button }))) });
+  for (const { name, g, title } of rows) await addResult({ url: pictureUrl(name), seed: settingsOf(g).sample.seed, note: title, english: "", replaces: true, again: canRemake(g) && (button => enqueue(remakeOrder({ g, name, text: title, files: files.photo2 && isBodyPart(g) ? { photo: files.photo2 } : { ...files }, after: button }))) });
   runLoaded = true;
   $("variants").hidden = $("trainMade").hidden = false;
   $("variants").firstElementChild.click();
@@ -3551,10 +3556,10 @@ async function sourceFile(g, key, { source, crop } = g[key]._meta ?? {}) {
   return askOriginal(g, key);
 }
 // As a checksum, because the run of older pictures is told by their prompt, which must not lie around readable
-const sourceKey = async (g, key) => "lauf:" + [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(key + runOf(g))))].map(x => x.toString(16).padStart(2, "0")).join("");
+const sourceKey = async (g, key) => "lauf:" + [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode((isBodyPart(g) ? "photo2" : key) + runOf(g))))].map(x => x.toString(16).padStart(2, "0")).join("");
 async function askOriginal(g, key) {
   if (!$("gallery").open) await Promise.allSettled([folders.load(), trash.load()]).then(readFolders);
-  const name = await askPicture(key === "photo" ? "Aus welchem Bild sind die Trainingsbilder entstanden?" : "Welches war das zweite Bild, das mit dem ganzen Körper?", await listPictures());
+  const name = await askPicture(key === "photo" && !isBodyPart(g) ? "Aus welchem Bild sind die Trainingsbilder entstanden?" : "Welches war das zweite Bild, das mit dem ganzen Körper?", await listPictures());
   if (!name) return null;
   const [file] = await fileList(name);
   keepTrain(await sourceKey(g, key), { source: name });
@@ -3961,7 +3966,7 @@ const SERIES = ["close-up portrait, facing the camera, neutral expression, weari
   "full body from head to feet, seen from behind, wearing a backpack, a checked shirt and hiking trousers, on a mountain trail",
   "full body from head to feet, seen from the side, jogging, wearing sportswear and running shoes, along a river, morning light",
   "full body from head to feet, three-quarter view, leaning against a wall, wearing a denim jacket, a white T-shirt and dark trousers, golden evening light"];
-// Plain underwear shows the build, like in a clothing catalog. [set gray] and [top gray] become what a man or a woman wears
+// Plain underwear shows the build, like in a clothing catalog. [set gray], [top gray] and [legs gray] become what a man or a woman wears
 const UNDERWEAR = ["upper body, facing the camera, neutral expression, [set gray], plain light gray background, soft studio light",
   "upper body, three-quarter view, arms crossed, smiling, [set black], plain white background, soft studio light",
   "upper body, turned slightly to the left, looking out of a window, serious expression, [set white], in a bright bedroom, morning light",
@@ -3976,9 +3981,9 @@ const AROUND = ["seen from the front", "three-quarter view, turned to the left",
   .concat("close view of only the chest and belly, from the collarbones to the hips, seen from the front, head outside the picture, [set black], plain light gray background, soft side light",
     "close view of only the upper body, from the shoulders to the waist, seen from the side, head outside the picture, arm relaxed, [top gray], plain white background, soft side light",
     "close view of only the back and shoulders, seen from behind, head outside the picture, [top navy blue], plain light gray background, soft side light",
-    "close view of only the legs, from the thighs to the feet, seen from the front, upper body outside the picture, bare legs, barefoot, standing, plain beige background, even studio light",
-    "close view of only the legs, from the thighs to the feet, seen from behind, upper body outside the picture, bare legs, barefoot, standing, plain light gray background, even studio light");
-const wearing = (scene, figure) => scene.replace(/\[(set|top) (.+?)\]/, (_, part, color) => figure === "woman" ? part === "set" ? `wearing a plain ${color} bra and matching briefs` : `wearing a plain ${color} bra`
+    "close view of only the legs, from the thighs to the feet, seen from the front, upper body outside the picture, [legs gray], barefoot, standing, plain beige background, even studio light",
+    "close view of only the legs, from the thighs to the feet, seen from behind, upper body outside the picture, [legs black], barefoot, standing, plain light gray background, even studio light");
+const wearing = (scene, figure) => scene.replace(/\[(set|top|legs) (.+?)\]/, (_, part, color) => part === "legs" ? `wearing plain ${color} ${figure === "woman" ? "briefs" : "boxer briefs"}` : figure === "woman" ? part === "set" ? `wearing a plain ${color} bra and matching briefs` : `wearing a plain ${color} bra`
   : part === "set" ? `no shirt, wearing plain ${color} boxer briefs` : "no shirt");
 const ANGLES = ["close-up portrait, seen from slightly above, high camera angle, looking up at the camera, wearing a light gray T-shirt, in a bright room, soft daylight",
   "upper body, seen from slightly above, high camera angle, sitting on outdoor stairs, wearing a dark red sweater and jeans, overcast",
@@ -4153,7 +4158,7 @@ $("seriesForm").onsubmit = async e => {
   if (await fillSeries(`${files ? SAME_PERSON + " Take the face and hair from image 1 and only the build and body proportions from image 2. " : ""}One single picture of only one person, alone, shown once and centered. It is exactly the person from the picture, with the same face${own ? ", hair and body" : " and hair"}, in the same style, but in a new pose and place. The skin of the face looks exactly as in the original picture, with nothing added to it. ${own ? "" : `The person has ${body}. `}${bare ? `The person is an adult ${figure}. ` : ""}Plain clothes without logos. New picture: {Szene}. Pose, viewing direction, framing, clothes and background are exactly as described here and different from the original picture.`, scenes.join("\n"), "1", null,
     // "strong" lays the original onto the new picture: good for a face, but a whole figure keeps its pose. "normal" shows the figure twice now and then
     region ? "normal" : "strong", files))
-    showNotes(`Alles ist eingetragen: ${scenes.length} verschiedene Bilder deiner Figur, mit Beschreibungen fürs Training.`, ...files ? ["Das Gesicht kommt vom ersten Bild, der Körper vom zweiten. Achte darauf, dass die Figur nicht doppelt erscheint."] : [], ...$("around").checked ? ["Bei den 5 Nahaufnahmen soll kein Kopf zu sehen sein. Ist doch einer drauf, klick auf „Durch neues ersetzen“."] : [], "Hat die Figur ein Tattoo, wandert es leicht an andere Stellen. Entferne es am besten vorher mit „Bild bearbeiten“.", "Mit „Vorschau“ siehst du vorab ein kleines Probebild.",
+    showNotes(`Alles ist eingetragen: ${scenes.length} verschiedene Bilder deiner Figur, mit Beschreibungen fürs Training.`, ...files ? ["Das Gesicht kommt vom ersten Bild, der Körper vom zweiten. Achte darauf, dass die Figur nicht doppelt erscheint."] : [], ...$("around").checked ? ["Die 5 Nahaufnahmen entstehen nur aus dem Bild mit dem ganzen Körper. Ist dort doch ein Kopf zu sehen, klick auf „Durch neues ersetzen“."] : [], "Hat die Figur ein Tattoo, wandert es leicht an andere Stellen. Entferne es am besten vorher mit „Bild bearbeiten“.", "Mit „Vorschau“ siehst du vorab ein kleines Probebild.",
       "Dann auf den Knopf zum Erstellen klicken. Danach erscheint unter den Bildern „Prüfen und als Trainingsbilder speichern“.", "Zeilen darfst du ändern oder löschen, am besten auf Englisch.");
 };
 $("toSecond").onclick = async () => {
@@ -4572,10 +4577,12 @@ $("form").onsubmit = async e => {
       }
       if (pair && !originals.length) originals = [await figureFile(pair[0], "white", job), await figureFile(pair[1], "dark green", job)];
       // Every scene starts from the same seeds, so the pictures stay alike; so do the strengths of one variant
-      const at = Math.floor(i / k), seed = newSeed ?? String(BigInt.asUintN(64, first + BigInt(at % each))), scene = scenes[Math.floor(at / each)] ?? "", text = withStyle(withWords(withScene(withScene(base, scene), picks[at] ?? ""), words), style, photo && !exact.second), chosen = [...settings];
+      const at = Math.floor(i / k), seed = newSeed ?? String(BigInt.asUintN(64, first + BigInt(at % each))), scene = scenes[Math.floor(at / each)] ?? "", body = base.includes(SAME_PERSON) && ownScenes[Math.floor(at / each)]?.startsWith(CLOSE_VIEW) && exact.second,
+        text = withStyle(withWords(withScene(withScene(body ? bodyPart(base) : base, scene), picks[at] ?? ""), words), style, photo && !exact.second), chosen = [...settings];
+      if (body) chosen[0] = false; // the strong likeness would keep the whole figure
       if (strengths.length) chosen[4] = settings[4].map(x => x.name === compared ? { ...x, strength: strengths[i % k] } : x);
       const note = [tryout && "Vorschau, nicht gespeichert", strengths.length && `${shownName(compared)} ${strengths[i % k].toLocaleString("de-DE")}`, ownScenes[Math.floor(at / each)], ownPicks[at]].filter(Boolean).join(" · ");
-      return { url: await create(originals[0] ?? photo, text, ...chosen, { ...exact, second: originals[1] ?? exact.second, seed, caption: photo && scene }, job), seed, note, english: texts ? text : "" };
+      return { url: await create(originals[0] ?? (body || photo), text, ...chosen, { ...exact, second: body ? undefined : originals[1] ?? exact.second, seed, caption: photo && scene }, job), seed, note, english: texts ? text : "" };
     },
   });
 };
