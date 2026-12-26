@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.9.25.0] - 2026-12-26
+### Ergebnis
+- Neu: Die Pfeiltasten **←** und **→** wechseln zwischen den gerade erstellten Bildern, auch während weitere entstehen. Steht der Cursor in einem Textfeld, bewegen sie wie gewohnt den Cursor.
+
 ## [0.9.24.2] - 2026-12-26
 ### Trainingsbilder
 - Beim Ankreuzen der Trainingsbilder steht nur noch die Anzahl, die geschätzte Dauer ist weg.

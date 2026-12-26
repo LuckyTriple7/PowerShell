@@ -783,7 +783,7 @@ dialog::backdrop { background: #0009; }
 </dialog>
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
-  <p>Kopfkino <span id="version">0.9.24.2</span><span id="comfyVersion"></span></p>
+  <p>Kopfkino <span id="version">0.9.25.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -796,7 +796,7 @@ dialog::backdrop { background: #0009; }
     <dt>Alt+6</dt><dd>Meine Bilder</dd>
     <dt>Alt+R</dt><dd>Zurücksetzen, leert das ganze Formular</dd>
     <dt>Strg+Enter</dt><dd>Bild erstellen, wenn der Cursor im Formular steht</dd>
-    <dt>← und →</dt><dd>Im geöffneten Bild: neueres und älteres</dd>
+    <dt>← und →</dt><dd>Zwischen den gerade erstellten Bildern wechseln, wenn der Cursor in keinem Feld steht. Im geöffneten Bild: neueres und älteres</dd>
     <dt>Entf</dt><dd>Im geöffneten Bild: löschen</dd>
     <dt>Strg+Umschalt+R</dt><dd>Seite neu laden, nach jeder Aktualisierung nötig</dd>
   </dl>
@@ -4704,6 +4704,15 @@ $("watch").onclick = () => {
   $("live").hidden = false;
   $("link").hidden = true;
 };
+document.addEventListener("keydown", e => {
+  const way = { ArrowLeft: "previousElementSibling", ArrowRight: "nextElementSibling" }[e.key];
+  if (!way || e.defaultPrevented || e.altKey || e.ctrlKey || e.shiftKey || e.metaKey || document.querySelector("dialog[open]") || e.target.matches("input, select, textarea")) return;
+  const shown = [...$("variants").children].find(x => x.ariaPressed === "true"), next = $("link").hidden ? shown : shown?.[way]; // hidden: the preview is on, the newest picture comes first
+  if (!next) return;
+  e.preventDefault();
+  next.focus({ preventScroll: true });
+  next.click();
+});
 async function addResult({ url, seed, note, english, again, replaces }, after) {
   const button = document.createElement("button"), img = document.createElement("img");
   button.type = "button";

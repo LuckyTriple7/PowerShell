@@ -867,6 +867,22 @@ def test_nochmal():
         page.fill("#scenes", "\n".join(f"scene {i}" for i in range(10)))
         page.evaluate("() => { const wait = setTimeout; window.setTimeout = (f, ms, ...x) => wait(f, Math.min(ms, 20), ...x); }")
         made = k.create("A person", jobs=10)
+        # The arrow keys go through the strip, but not while typing or with Alt, which is the browser's way back
+        shown = lambda: page.evaluate("[...document.querySelectorAll('#variants button')].findIndex(x => x.ariaPressed === 'true')")
+        page.click("#variants button >> nth=1")
+        for key, at in (("ArrowLeft", 0), ("ArrowLeft", 0), ("ArrowRight", 1), ("ArrowRight", 2), ("Shift+ArrowRight", 2)):
+            page.keyboard.press(key)
+            assert shown() == at, (key, shown())
+        page.focus("#scene")
+        page.keyboard.press("ArrowLeft")
+        assert shown() == 2, "the cursor moves in the text"
+        page.click("#variants button >> nth=9")
+        page.keyboard.press("ArrowRight")
+        assert shown() == 9
+        page.evaluate("document.querySelector('#link').hidden = true")  # as while the preview is on
+        page.keyboard.press("ArrowLeft")
+        page.wait_for_selector("#link", state="visible")
+        assert shown() == 9
         page.click("#variants button >> nth=2")
         page.fill("#scene", "something else")
         page.fill("#scenes", "")
