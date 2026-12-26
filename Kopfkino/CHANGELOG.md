@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.9.17.1] - 2026-12-26
+### Meine Bilder
+- Der Startordner ist jetzt an der blauen Farbe zu erkennen statt am Wort „Start“.
+
 ## [0.9.17.0] - 2026-12-26
 ### Kopfkino schließen
 - Neu: Beim Schließen mit dem X fragt der Browser nach, damit es nicht aus Versehen passiert.

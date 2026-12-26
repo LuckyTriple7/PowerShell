@@ -187,6 +187,8 @@ form:has(#secondBox[hidden], #second:disabled) .picked:has(> #secondShown) { dis
 #bigDiscard:has(+ #bigLink[hidden]) { display: none; }
 #folderBox { display: flex; flex-wrap: wrap; gap: 0 24px; }
 #folders:empty { display: none; }
+#folders .start { --blue: light-dark(#1f5fa8, #93bdf0); background: color-mix(in srgb, var(--blue) 22%, var(--raised)); }
+#folders .start[aria-pressed=true] { background: var(--blue); }
 #pictureFilter { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0 12px; }
 #pictureFilter .check { align-self: end; min-height: 40px; margin-bottom: 0; } /* on one line with the fields */
 #thumbs { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; margin-top: 16px; }
@@ -738,7 +740,7 @@ dialog::backdrop { background: #0009; }
 </dialog>
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
-  <p>Kopfkino <span id="version">0.9.17.0</span><span id="comfyVersion"></span></p>
+  <p>Kopfkino <span id="version">0.9.17.1</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -3909,8 +3911,13 @@ function showFolders() {
   $("trashSelected").textContent = inTrash ? "Wiederherstellen" : "In den Papierkorb";
   $("folderRename").hidden = $("folderDelete").hidden = !own;
   tagButtons($("folders"), names.length || hidden || inTrash ? ["all", ...names.length ? ["none", ...names.map(x => "f:" + x)] : [], ...hidden || inTrash ? ["trash"] : []] : [], x => x === folder, openFolder,
-    x => `${x === "all" ? "Alle" : x === "none" ? "Ohne Ordner" : x === "trash" ? "Papierkorb" : x.slice(2)} (${x === "all" ? shown.length : x === "trash" ? hidden : counts.get(x)?.length ?? 0})${x === pageSettings.all.startFolder ? " · Start" : ""}`);
-  for (const button of $("folders").children) if (button.dataset.tag !== "trash") button.title = "Doppelklick: „Meine Bilder“ immer mit dieser Ansicht öffnen";
+    x => `${x === "all" ? "Alle" : x === "none" ? "Ohne Ordner" : x === "trash" ? "Papierkorb" : x.slice(2)} (${x === "all" ? shown.length : x === "trash" ? hidden : counts.get(x)?.length ?? 0})`);
+  for (const button of $("folders").children) {
+    const start = button.dataset.tag === pageSettings.all.startFolder;
+    button.classList.toggle("start", start);
+    if (start) button.ariaLabel = button.textContent + ", Startordner";
+    if (button.dataset.tag !== "trash") button.title = start ? "Startordner: Damit öffnet sich „Meine Bilder“. Ein Doppelklick auf „Alle“ stellt es zurück." : "Doppelklick: „Meine Bilder“ immer mit dieser Ansicht öffnen";
+  }
 }
 async function setStart(key) {
   try {

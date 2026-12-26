@@ -594,7 +594,8 @@ def test_startordner():
         k.gallery()
         assert k.shown() == [house, tree]
         page.dblclick(meer)
-        k.wait_text(meer, "Start")
+        page.wait_for_selector(meer + ".start")
+        assert k.text(meer) == "Meer (1)" and "Startordner" in page.get_attribute(meer, "aria-label")
         page.click("#folders button[data-tag='all']")
         k.gallery()
         assert k.shown() == [house]
@@ -605,9 +606,9 @@ def test_startordner():
         k.wait_text("#galleryInfo", "Neueste")
         page.evaluate("prompt = () => 'See'")
         page.click("#folderRename")
-        k.wait_text("#folders", "See (1) · Start")
+        page.wait_for_selector("#folders button[data-tag='f:See'].start")
         page.dblclick("#folders button[data-tag='all']")
-        page.wait_for_function("!document.querySelector('#folders').textContent.includes('Start')")
+        page.wait_for_function("!document.querySelector('#folders .start')")
         k.gallery()
         assert k.shown() == [house, tree]
 
