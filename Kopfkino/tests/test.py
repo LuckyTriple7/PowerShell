@@ -633,6 +633,62 @@ def test_bilder():
         assert k.deleted == [tree]
 
 
+def test_unterordner():
+    with kopfkino() as k:
+        page, stored = k.page, lambda: k.stored["/userdata/picture-folders.json"]
+        for text in ("Ein Baum", "Ein Haus", "Ein See"):
+            k.create(text)
+        tree, house, lake = k.pictures
+        k.stored["/userdata/picture-folders.json"] = {"Mia": [tree, house], "Mia 2": [], "Strand": [lake]}
+        k.gallery()
+
+        def tag(key):
+            return f"#folders button[data-tag='{key}']"
+
+        def texts():
+            return [x.inner_text() for x in page.query_selector_all("#folders button")]
+        page.click(tag("f:Strand"))
+        page.dblclick(tag("f:Strand"))
+        page.wait_for_selector(tag("f:Strand") + ".start")
+        page.select_option("#folderInto", "f:Mia")
+        page.wait_for_selector(tag("f:Mia/Strand") + ".start")
+        assert stored() == {"Mia": [tree, house], "Mia 2": [], "Mia/Strand": [lake]}, stored()
+        assert k.shown() == [lake] and page.get_attribute(tag("f:Mia"), "aria-pressed") == "true"
+        page.click(tag("f:Mia"))
+        assert k.shown() == [lake, house, tree], "with everything below it"
+        assert texts() == ["Alle (3)", "Ohne Ordner (0)", "Mia (3)", "Mia 2 (0)", "Ohne Unterordner (2)", "Strand (1)"], texts()
+        # A new one straight from the selection, a slash is no way to a deeper one
+        page.click(tag("n:Mia"))
+        assert k.shown() == [house, tree]
+        page.check(f'#thumbs > div[data-name="{tree}"] input')
+        page.evaluate("prompt = () => ' Wald / Wiese '")
+        page.select_option("#moveSelected", "sub")
+        page.wait_for_selector(tag("f:Mia/Wald - Wiese"))
+        assert stored()["Mia/Wald - Wiese"] == [tree] and k.shown() == [house]
+        # Renaming the upper one takes the others along, also the one it starts with
+        page.click(tag("f:Mia"))
+        page.evaluate("prompt = () => 'mia 2'")
+        page.click("#folderRename")
+        k.wait_text("#deleteInfo", "gibt es schon")
+        page.evaluate("prompt = () => 'Kim'")
+        page.click("#folderRename")
+        page.wait_for_selector(tag("f:Kim/Strand") + ".start")
+        assert sorted(stored()) == ["Kim", "Kim/Strand", "Kim/Wald - Wiese", "Mia 2"], stored()
+        # Deeper still, then away with the middle one
+        page.click(tag("f:Kim/Strand"))
+        page.evaluate("prompt = () => 'Abend'")
+        page.click("#folderSub")
+        page.wait_for_selector(tag("f:Kim/Strand/Abend") + "[aria-pressed=true]")
+        page.click(tag("f:Kim/Strand"))
+        page.click("#folderDelete")
+        page.wait_for_function("!document.querySelector('#folders').textContent.includes('Strand')")
+        assert stored() == {"Kim": [house, lake], "Mia 2": [], "Kim/Wald - Wiese": [tree]}, stored()
+        page.click("#folderDelete")
+        page.wait_for_function("!document.querySelector('#folders').textContent.includes('Kim')")
+        assert stored() == {"Mia 2": []} and len(k.shown()) == 3 and not k.deleted
+        assert not k.errors, k.errors
+
+
 def test_startordner():
     with kopfkino() as k:
         page, meer = k.page, "#folders button[data-tag='f:Meer']"

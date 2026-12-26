@@ -218,8 +218,10 @@ form:has(#secondBox[hidden], #second:disabled) .picked:has(> #secondShown) { dis
 #bigDiscard:has(+ #bigLink[hidden]) { display: none; }
 #folderBox { display: flex; flex-wrap: wrap; gap: 0 24px; }
 #folders:empty { display: none; }
+#folders .level { flex-basis: 100%; font-size: 13px; color: var(--second); }
+#folderTools select { width: auto; min-height: 32px; padding: 4px 8px; font-size: 13px; background: var(--raised); border-color: transparent; }
 /* Amber: these do something, the others are folders */
-#folderTools button, #folders [data-tag=trash] { --raised: light-dark(#f3dfba, #4d3b1c); }
+#folderTools button, #folderTools select, #folders [data-tag=trash] { --raised: light-dark(#f3dfba, #4d3b1c); }
 #folders .start { --blue: light-dark(#1f5fa8, #93bdf0); background: color-mix(in srgb, var(--blue) 22%, var(--raised)); }
 #folders .start[aria-pressed=true] { background: var(--blue); }
 #pictureFilter { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0 12px; }
@@ -680,7 +682,7 @@ section:first-child > .sceneHead { margin-top: 0; }
   <summary>Bilder anzeigen</summary>
   <div id="folderBox">
     <div id="folders" class="choices" role="group" aria-label="Ordner"></div>
-    <div id="folderTools" class="choices"><button type="button" id="importGo" title="Bilder von der Festplatte in „Meine Bilder“ kopieren">Bilder hinzufügen</button><input type="file" id="importFiles" accept=".png,.jpg,.jpeg,.webp" multiple hidden><button type="button" id="folderNew">Neuer Ordner</button><button type="button" id="folderRename" hidden>Umbenennen</button><button type="button" id="folderDelete" hidden>Ordner löschen</button><button type="button" id="trashEmpty" hidden>Papierkorb leeren</button></div>
+    <div id="folderTools" class="choices"><button type="button" id="importGo" title="Bilder von der Festplatte in „Meine Bilder“ kopieren">Bilder hinzufügen</button><input type="file" id="importFiles" accept=".png,.jpg,.jpeg,.webp" multiple hidden><button type="button" id="folderNew">Neuer Ordner</button><button type="button" id="folderSub" hidden>Neuer Unterordner</button><button type="button" id="folderRename" hidden>Umbenennen</button><select id="folderInto" aria-label="Diesen Ordner verschieben" autocomplete="off" hidden></select><button type="button" id="folderDelete" hidden>Ordner löschen</button><button type="button" id="trashEmpty" hidden>Papierkorb leeren</button></div>
   </div>
   <div id="pictureFilter" role="group" aria-label="Bilder filtern" hidden>
     <div><label for="byModel">Modell</label><select id="byModel" autocomplete="off"><option value="">Alle</option></select></div>
@@ -923,7 +925,7 @@ section:first-child > .sceneHead { margin-top: 0; }
 </dialog>
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
-  <p>Kopfkino <span id="version">0.12.2.0</span><span id="comfyVersion"></span></p>
+  <p>Kopfkino <span id="version">0.13.0.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -4662,7 +4664,7 @@ function showMarked() {
   $("pickerTake").textContent = marked?.length ? `${marked.length === 1 ? "1 Bild" : `${marked.length} Bilder`} übernehmen` : "Übernehmen";
 }
 function showPicker() {
-  const key = $("pickerFolder").value, names = pickable.filter(x => key === "all" || folderOf(x) === key);
+  const key = $("pickerFolder").value, names = pickable.filter(x => inFolder(x, key));
   $("pickerInfo").textContent = names.length ? "" : marked ? "Hier sind keine Bilder." : "Hier sind keine anderen Bilder.";
   $("pickerList").replaceChildren(...names.map(name => {
     const button = Object.assign(document.createElement("button"), { type: "button", ariaLabel: name }), img = Object.assign(new Image(), { loading: "lazy", alt: "" });
@@ -4688,8 +4690,8 @@ async function askPicture(title, names, several = null) {
   marked = several;
   $("pickerTitle").textContent = title;
   pickable = names.filter(x => !isTrashed(x));
-  $("pickerFolder").replaceChildren(new Option("Alle", "all"), new Option("Ohne Ordner", "none"), ...folderNames().map(x => new Option(x, "f:" + x)));
-  $("pickerFolder").value = folder === "trash" ? "all" : folder;
+  $("pickerFolder").replaceChildren(new Option("Alle", "all"), new Option("Ohne Ordner", "none"), ...folderNames().map(x => new Option(readablePath(x), "f:" + x)));
+  $("pickerFolder").value = openName() ? "f:" + openName() : folder === "trash" ? "all" : folder;
   $("picker").showModal();
   showPicker();
   return new Promise(r => { pickDone = r; });
@@ -4862,30 +4864,48 @@ document.onkeydown = e => {
 };
 
 // Folders exist only here: the files stay where they are, because changed parts refer to their original by its name.
-// Kept as folder name -> file names. Keys: "all", "none", "trash" and "f:" + name, so any name is possible
+// Kept as folder name -> file names, a subfolder as "Folder/Subfolder". Keys: "all", "none", "trash", "f:" + name with everything below it and "n:" + name for what lies in no subfolder of it
 const folders = loraStore("picture-folders.json");
 let folder = "all", placed = new Map(), folderQueue = Promise.resolve();
 const folderOf = name => placed.has(name) ? "f:" + placed.get(name) : "none";
-const folderNames = () => Object.keys(folders.all).sort((a, b) => a.localeCompare(b, "de", { numeric: true }));
+const byPath = (a, b) => {
+  const x = a.split("/"), y = b.split("/"), i = x.findIndex((part, n) => part !== y[n]);
+  return i < 0 ? x.length - y.length : i >= y.length ? 1 : x[i].localeCompare(y[i], "de", { numeric: true });
+};
+const folderNames = () => [...new Set(Object.keys(folders.all).flatMap(x => x.split("/").map((_, i, parts) => parts.slice(0, i + 1).join("/"))))].sort(byPath);
+const parentFolder = name => name.split("/").slice(0, -1).join("/"), lastPart = name => name.split("/").at(-1), readablePath = name => name.replaceAll("/", " › ");
+const isBelow = (name, top) => name === top || name.startsWith(top + "/");
+const openName = () => /^[fn]:/.test(folder) ? folder.slice(2) : "";
+const inFolder = (name, key) => key === "all" || (key.startsWith("f:") ? placed.has(name) && isBelow(placed.get(name), key.slice(2)) : folderOf(name) === key.replace(/^n:/, "f:"));
 function readFolders() {
-  placed = new Map(folderNames().flatMap(x => folders.all[x].map(name => [name, x])));
-  if (folder.startsWith("f:") && !Object.hasOwn(folders.all, folder.slice(2)) || folder === "none" && !folderNames().length) folder = "all";
-  const known = folderNames().map(x => new Option(x, "f:" + x)), more = () => new Option("Neuer Ordner …", "new");
-  $("moveSelected").replaceChildren(new Option("In Ordner legen …", ""), ...known, new Option("Aus dem Ordner nehmen", "none"), more());
-  $("moveShown").replaceChildren(new Option("Kein Ordner", "none"), ...known.map(o => o.cloneNode(true)), more());
+  placed = new Map(folderNames().flatMap(x => (folders.all[x] ?? []).map(name => [name, x])));
+  if (openName() && !folderNames().includes(openName()) || folder === "none" && !folderNames().length) folder = "all";
+  const known = folderNames().map(x => new Option(readablePath(x), "f:" + x)), more = () => [new Option("Neuer Ordner …", "new"), new Option("Neuer Unterordner …", "sub")];
+  $("moveSelected").replaceChildren(new Option("In Ordner legen …", ""), ...known, new Option("Aus dem Ordner nehmen", "none"), ...more());
+  $("moveShown").replaceChildren(new Option("Kein Ordner", "none"), ...known.map(o => o.cloneNode(true)), ...more());
   showFolder();
 }
 const showFolder = () => { $("moveShown").value = folderOf(pictures[current]); };
 function showFolders() {
-  const shown = pictures.filter(name => !isTrashed(name)), counts = Map.groupBy(shown, folderOf), names = folderNames(), own = folder.startsWith("f:"), inTrash = folder === "trash", hidden = pictures.length - shown.length;
+  const shown = pictures.filter(name => !isTrashed(name)), names = folderNames(), own = folder.startsWith("f:"), inside = openName(), inTrash = folder === "trash", hidden = pictures.length - shown.length;
   $("thumbs").classList.toggle("trash", inTrash);
   $("trashEmpty").hidden = !inTrash || !hidden;
   $("folderNew").hidden = $("moveSelected").hidden = inTrash;
   $("trashSelected").textContent = inTrash ? "Wiederherstellen" : "In den Papierkorb";
-  $("folderRename").hidden = $("folderDelete").hidden = !own;
-  tagButtons($("folders"), names.length || hidden || inTrash ? ["all", ...names.length ? ["none", ...names.map(x => "f:" + x)] : [], ...hidden || inTrash ? ["trash"] : []] : [], x => x === folder, openFolder,
-    x => `${x === "all" ? "Alle" : x === "none" ? "Ohne Ordner" : x === "trash" ? "Papierkorb" : x.slice(2)} (${x === "all" ? shown.length : x === "trash" ? hidden : counts.get(x)?.length ?? 0})`);
-  for (const button of $("folders").children) {
+  $("folderRename").hidden = $("folderInto").hidden = $("folderDelete").hidden = !own;
+  $("folderSub").hidden = !inside;
+  for (const x of document.querySelectorAll("#moveSelected [value=sub], #moveShown [value=sub]")) {
+    x.hidden = x.disabled = !inside;
+    x.textContent = `Neuer Unterordner in „${lastPart(inside)}“ …`;
+  }
+  if (own) $("folderInto").replaceChildren(new Option("Ordner verschieben …", ""), ...parentFolder(inside) ? [new Option("Ganz nach oben", "top")] : [], ...names.filter(x => !isBelow(x, inside) && x !== parentFolder(inside)).map(x => new Option(`In „${readablePath(x)}“`, "f:" + x)));
+  $("folderInto").hidden ||= $("folderInto").options.length < 2;
+  // Below the folders one row for every open folder that has subfolders
+  const levels = inside.split("/").map((_, i, parts) => parts.slice(0, i + 1).join("/")).map(top => [top, names.filter(x => top && parentFolder(x) === top)]).filter(([, below]) => below.length);
+  tagButtons($("folders"), names.length || hidden || inTrash ? ["all", ...names.length ? ["none", ...names.filter(x => !parentFolder(x)).map(x => "f:" + x)] : [], ...hidden || inTrash ? ["trash"] : [], ...levels.flatMap(([top, below]) => ["n:" + top, ...below.map(x => "f:" + x)])] : [], x => x === folder || x.startsWith("f:") && isBelow(inside, x.slice(2)), openFolder,
+    x => `${x === "all" ? "Alle" : x === "none" ? "Ohne Ordner" : x === "trash" ? "Papierkorb" : x.startsWith("n:") ? "Ohne Unterordner" : lastPart(x.slice(2))} (${x === "trash" ? hidden : shown.filter(name => inFolder(name, x)).length})`);
+  for (const [top] of levels) [...$("folders").children].find(x => x.dataset.tag === "n:" + top).before(Object.assign(document.createElement("span"), { className: "level", textContent: `In „${readablePath(top)}“` }));
+  for (const button of $("folders").querySelectorAll("button")) {
     const start = button.dataset.tag === pageSettings.all.startFolder;
     button.classList.toggle("start", start);
     if (start) button.ariaLabel = button.textContent + ", Startordner";
@@ -4930,12 +4950,13 @@ function changeFolders(edit, open = () => folder) {
   });
 }
 // The wanted name in tidy form, or "" if nothing usable was entered; an existing folder is found in any spelling
-function askFolder(question, old = "") {
-  const name = (prompt(question, old) ?? "").trim().replace(/\s+/g, " ").slice(0, 60);
+function askFolder(question, old = "", inside = parentFolder(old)) {
+  const part = (prompt(question, lastPart(old)) ?? "").replaceAll("/", "-").trim().replace(/\s+/g, " ").slice(0, 60), name = part && inside ? `${inside}/${part}` : part;
   return folderNames().find(x => x !== old && x.toLowerCase() === name.toLowerCase()) ?? name;
 }
+const askSub = () => askFolder(`Name des neuen Unterordners in „${readablePath(openName())}“`, "", openName());
 async function movePictures(names, key) {
-  const target = key === "new" ? askFolder("Name des neuen Ordners") : key === "none" ? null : key.slice(2);
+  const target = key === "new" ? askFolder("Name des neuen Ordners") : key === "sub" ? askSub() : key === "none" ? null : key.slice(2);
   if (target === "") return false;
   return changeFolders(all => {
     for (const x in all) all[x] = all[x].filter(name => !names.includes(name));
@@ -4954,7 +4975,7 @@ $("moveShown").onchange = async () => {
   if (!await movePictures([name], $("moveShown").value)) return showFolder();
   if (pictures[current] !== name) return; // already leafed on
   const key = folderOf(name);
-  info.textContent = key === "none" ? "Aus dem Ordner genommen und gespeichert." : `In „${key.slice(2)}“ gelegt und gespeichert.`;
+  info.textContent = key === "none" ? "Aus dem Ordner genommen und gespeichert." : `In „${readablePath(key.slice(2))}“ gelegt und gespeichert.`;
   info.hidden = false;
 };
 // Copies files into the folder of the pictures, byte for byte, so the stored prompt stays readable
@@ -4972,7 +4993,7 @@ $("importFiles").onchange = async () => {
   if (added.length) {
     if (folder === "trash") openFolder("all");
     for (const x of added) { seen.add(x); deleted.delete(x); }
-    if (folder.startsWith("f:")) await movePictures(added, folder);
+    if (openName()) await movePictures(added, "f:" + openName());
     await addNewPictures().catch(() => {}); // otherwise the regular look does it
   }
   $("importInfo").textContent = [added.length === 1 ? "1 Bild hinzugefügt." : added.length ? `${added.length} Bilder hinzugefügt.` : "", ...problems].filter(Boolean).join(" ");
@@ -4981,25 +5002,47 @@ $("folderNew").onclick = async () => {
   const name = askFolder("Name des neuen Ordners");
   if (name) await changeFolders(all => { all[name] ??= []; }, () => "f:" + name);
 };
-$("folderRename").onclick = async () => {
-  const old = folder.slice(2), name = askFolder("Neuer Name des Ordners", old), info = $("deleteInfo");
+$("folderSub").onclick = async () => {
+  const name = askSub();
+  if (name) await changeFolders(all => { all[name] ??= []; }, () => "f:" + name);
+};
+$("folderRename").onclick = () => renameFolder(folder.slice(2), askFolder("Neuer Name des Ordners", folder.slice(2)));
+$("folderInto").onchange = () => {
+  const key = $("folderInto").value, old = folder.slice(2);
+  $("folderInto").value = "";
+  renameFolder(old, key === "top" ? lastPart(old) : `${key.slice(2)}/${lastPart(old)}`);
+};
+// Also puts it elsewhere; its subfolders come along
+async function renameFolder(old, name) {
+  const info = $("deleteInfo"), start = pageSettings.all.startFolder ?? "";
   if (!name || name === old) return;
-  if (Object.hasOwn(folders.all, name)) {
-    info.textContent = `Einen Ordner „${name}“ gibt es schon.`;
+  if (folderNames().some(x => x !== old && x.toLowerCase() === name.toLowerCase())) {
+    info.textContent = `Einen Ordner „${readablePath(name)}“ gibt es schon.`;
     info.hidden = false;
     return;
   }
-  if (await changeFolders(all => { all[name] = all[old] ?? []; delete all[old]; }, () => "f:" + name) && pageSettings.all.startFolder === "f:" + old) await setStart("f:" + name);
-};
+  if (await changeFolders(all => {
+    for (const x of Object.keys(all).filter(x => isBelow(x, old))) {
+      all[name + x.slice(old.length)] = all[x];
+      delete all[x];
+    }
+    all[name] ??= [];
+  }, () => "f:" + name) && /^[fn]:/.test(start) && isBelow(start.slice(2), old)) await setStart(start.slice(0, 2) + name + start.slice(2 + old.length));
+}
 $("folderDelete").onclick = async () => {
-  const name = folder.slice(2);
-  if (confirm(`Ordner „${name}“ löschen? Die Bilder bleiben in „Meine Bilder“.`)) await changeFolders(all => { delete all[name]; }, () => "all");
+  const name = folder.slice(2), up = parentFolder(name), more = folderNames().some(x => parentFolder(x) === name) ? " mit allen Unterordnern" : "";
+  if (confirm(`Ordner „${readablePath(name)}“${more} löschen? ${up ? `Die Bilder liegen danach in „${readablePath(up)}“.` : "Die Bilder bleiben in „Meine Bilder“."}`)) await changeFolders(all => {
+    for (const x of Object.keys(all).filter(x => isBelow(x, name))) {
+      if (up) all[up] = [...all[up] ?? [], ...all[x]];
+      delete all[x];
+    }
+  }, () => up ? "f:" + up : "all");
 };
 
 // Day, model, LoRAs and searchable text of each picture
 const details = new Map(), filtering = () => $("byRun").value || $("byModel").value || $("byLora").value || $("byFrom").value || $("byTo").value || $("byText").value.trim() || $("byStar").checked;
 function passes(name) {
-  if (isTrashed(name) !== (folder === "trash") || !["all", "trash"].includes(folder) && folderOf(name) !== folder) return false;
+  if (isTrashed(name) !== (folder === "trash") || folder !== "trash" && !inFolder(name, folder)) return false;
   if (!filtering()) return true;
   const x = details.get(name), model = $("byModel").value, lora = $("byLora").value;
   let from = $("byFrom").value, to = $("byTo").value;
@@ -5060,7 +5103,7 @@ function filterPictures() {
 $("byRun").onchange = $("byModel").onchange = $("byLora").onchange = $("byFrom").onchange = $("byTo").onchange = $("byText").oninput = $("byStar").onchange = filterPictures;
 
 const countPictures = () => { const all = pictures.filter(name => isTrashed(name) === (folder === "trash")).length; showFolders(); $("pictureFilter").hidden = !pictures.length; $("runOpen").hidden = ["", "all"].includes($("byRun").value) || folder === "trash" || !pictures.some(passes); $("galleryInfo").textContent = pictures.length && !filtering() && folder !== "all" ?
-  folder === "trash" ? all ? "Diese Bilder sind nur ausgeblendet, die Dateien liegen noch im Bilderordner. Der Pfeil auf einem Bild holt es zurück, der Mülleimer löscht es endgültig." : "Der Papierkorb ist leer." : pictures.some(passes) ? "Neueste zuerst." : folder === "none" ? "Alle Bilder liegen in Ordnern." : "Dieser Ordner ist leer. Kreuze unter „Alle“ Bilder an und wähle unten „In Ordner legen“."
+  folder === "trash" ? all ? "Diese Bilder sind nur ausgeblendet, die Dateien liegen noch im Bilderordner. Der Pfeil auf einem Bild holt es zurück, der Mülleimer löscht es endgültig." : "Der Papierkorb ist leer." : pictures.some(passes) ? "Neueste zuerst." : folder === "none" ? "Alle Bilder liegen in Ordnern." : folder.startsWith("n:") ? "Alle Bilder liegen in Unterordnern." : "Dieser Ordner ist leer. Kreuze unter „Alle“ Bilder an und wähle unten „In Ordner legen“."
   : pictures.length && filtering() ? `${pictures.filter(passes).length} von ${all} Bildern passen.` : all ? `${all} Bilder, neueste zuerst. Klick auf ein Bild zeigt Prompt, Modell und LoRAs. Ist eins angehakt, wählt der Klick weitere aus.` : pictures.length ? "Alle Bilder liegen im Papierkorb." : "Noch keine Bilder."; };
 // Newest first; each entry ends with " [output]"
 const listPictures = async () => (await api("/internal/files/output", { cache: "no-store" })).map(x => x.replace(/ \[output\]$/, "")).filter(x => /\.(png|jpe?g|webp)$/i.test(x));
