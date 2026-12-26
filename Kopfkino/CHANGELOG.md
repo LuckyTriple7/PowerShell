@@ -2,6 +2,11 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.11.3.0] - 2026-12-26
+### Bilder erstellen
+- Neu: Szene **In der Sauna** im **Szenenkatalog**, mit umgebundenem Handtuch.
+- Behoben: In der Szene **Im Pool** trug die Person einen Badeanzug statt einer Badehose. Die anderen schwimmen jetzt, statt Ball zu spielen.
+
 ## [0.11.2.0] - 2026-12-26
 ### Bilder erstellen
 - Behoben: Bei Ganzkörper-Szenen aus dem **Szenenkatalog** konnte der Kopf abgeschnitten sein. Die Texte verlangen jetzt Kopf und Füße im Bild, sieben Szenen haben ein höheres Format.
