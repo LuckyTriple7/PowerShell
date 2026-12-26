@@ -829,6 +829,84 @@ def test_nochmal():
         assert k.create(button="#again")[0]["save"]["class_type"] == "PreviewImage"
 
 
+def test_trainingslauf():
+    """A run of training pictures is found again and changed later, also one made before pictures named their original."""
+    with kopfkino() as k:
+        page = k.page
+        k.create("Eine Figur")
+        face, = k.pictures
+        k.gallery(face)
+        page.click("#editWhole")
+        page.wait_for_selector("#second:enabled")
+        page.evaluate("() => { document.querySelector('#scenesFold').open = true; const wait = setTimeout; window.setTimeout = (f, ms, ...x) => wait(f, Math.min(ms, 20), ...x); }")
+        page.fill("#scenes", "in a park\nin a cafe\non a street")
+        page.select_option("#model", FLUX)
+        made = k.create("The same person {Szene}, alone", jobs=3)
+        assert {g["photo"]["_meta"]["source"] for g in made} == {face} and len({g["save"]["_meta"]["run"] for g in made}) == 1
+        # An older run, made without those notes
+        for i, g in enumerate(made):
+            g = copy.deepcopy(g)
+            g["photo"]["_meta"] = {"title": g["photo"]["_meta"]["title"]}
+            del g["save"]["_meta"]["run"]
+            k.pictures[f"bild_2026-12-20_10-0{i}-00_00001_.png"] = png(graph=g)
+        k.open()
+        k.gallery()
+        page.wait_for_function("document.querySelector('#byRun').options.length === 4")
+        runs = page.evaluate("[...document.querySelector('#byRun').options].map(o => o.text)")
+        assert runs[0] == "Egal" and runs[3].startswith("20.12.2026, 10:00 · flux3"), runs
+        shown = "[...document.querySelectorAll('#thumbs > div:not([hidden])')].map(x => x.dataset.name)"
+        assert page.is_hidden("#runOpen")
+        page.select_option("#byRun", "all")
+        assert len(page.evaluate(shown)) == 6 and face not in page.evaluate(shown)
+        page.select_option("#byRun", index=3)
+        assert all("2026-12-20" in x for x in page.evaluate(shown)) and len(page.evaluate(shown)) == 3
+
+        # Left out, reworded and made again; the original has to be named once
+        page.click("#runOpen")
+        page.wait_for_selector("#trainer[open]")
+        captions = "[...document.querySelectorAll('#trainRows textarea')].map(x => x.value)"
+        assert page.evaluate(captions) == ["in a park", "in a cafe", "on a street"]
+        page.click("#trainRows .picked button >> nth=0")
+        assert k.text("#trainSave") == "2 Bilder speichern"
+        page.fill("#trainRows textarea >> nth=1", "in a library")
+        before = len(k.jobs)
+        page.click("#trainRows .side button >> nth=1")
+        page.wait_for_selector("#picker[open]")
+        page.click("#pickerClose")
+        page.wait_for_selector("#trainRows .side button >> nth=1")
+        assert page.is_enabled("#trainRows .side button >> nth=1") and len(k.jobs) == before, "without an original"
+        page.click("#trainRows .side button >> nth=1")
+        page.click(f"#pickerList [aria-label='{face}']")
+        page.wait_for_function("document.querySelectorAll('#trainRows textarea').length === 4 && !working")
+        g, old = k.jobs[-1], made[1]
+        assert g["prompt"]["inputs"]["text"] == "The same person in a library, alone" and g["save"]["_meta"]["title"] == "in a library"
+        assert g["sample"]["inputs"]["seed"] != old["sample"]["inputs"]["seed"] and g["photo"]["_meta"]["source"] == face
+        assert {**g["sample"]["inputs"], "seed": 0} == {**old["sample"]["inputs"], "seed": 0} and g["latent"] == old["latent"]
+        assert page.evaluate(captions) == ["in a park", "in a library", "in a library", "on a street"] and k.text("#trainSave") == "3 Bilder speichern"
+        before = len(k.jobs)
+        page.click("#trainRows .side button >> nth=2")  # the new one names its original itself
+        page.wait_for_function("document.querySelectorAll('#trainRows textarea').length === 5 && !working")
+        assert len(k.jobs) == before + 1 and page.is_hidden("#picker")
+        page.fill("#trainRows textarea >> nth=4", "on a bridge")
+        page.keyboard.press("Escape")
+
+        # All of that is still there later, and the new ones belong to the run
+        page.wait_for_function("!document.querySelector('#trainer').open")
+        page.wait_for_timeout(200)
+        k.open()
+        k.gallery()
+        page.wait_for_function("document.querySelector('#byRun').options.length === 4")
+        page.select_option("#byRun", index=3)
+        assert len(page.evaluate(shown)) == 5
+        page.click("#runOpen")
+        page.wait_for_selector("#trainer[open]")
+        assert sorted(page.evaluate(captions)) == ["in a library"] * 3 + ["in a park", "on a bridge"] and k.text("#trainSave") == "4 Bilder speichern"
+        page.fill("#trainName", "Figur")
+        page.click("#trainSave")
+        k.wait_text("#trainInfo", "4 Bilder mit Beschreibung gespeichert")
+        assert "in a park" not in [x["text"] for x in k.posts[-1][1]["pictures"]]
+
+
 def test_bereich():
     with kopfkino() as k:
         k.create("Ein Mann im Park")

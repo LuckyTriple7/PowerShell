@@ -266,6 +266,11 @@ dialog::backdrop { background: #0009; }
 #trainRows img { width: 136px; height: 136px; object-fit: contain; background: var(--stage); border-radius: 8px; cursor: zoom-in; }
 #trainMade, #watch { margin-top: 12px; }
 #trainRows textarea { min-height: 120px; }
+#trainRows .side { display: grid; gap: 8px; justify-items: start; }
+#trainRows p { margin: 0; font-size: 13px; color: var(--second); }
+#trainRows p:empty { display: none; }
+#trainRows .out :is(img, textarea) { opacity: .35; }
+#trainRows .out .picked svg { transform: rotate(45deg); } /* the cross becomes a plus */
 #trainInfo { min-height: 20px; overflow-wrap: anywhere; }
 #notifyInfo:empty { display: none; }
 #zoom { width: 100vw; max-width: none; height: 100vh; max-height: none; padding: 0; border: 0; border-radius: 0; background: #111; }
@@ -562,10 +567,12 @@ dialog::backdrop { background: #0009; }
     <div><label for="byFrom">Von (Datum)</label><input id="byFrom" type="date" autocomplete="off"></div>
     <div><label for="byTo">Bis (Datum)</label><input id="byTo" type="date" autocomplete="off"></div>
     <div><label for="byText">Suche</label><input id="byText" type="search" autocomplete="off" placeholder="z. B. Strand" title="Sucht im Prompt und in den Angaben"></div>
+    <div><label for="byRun">Trainingsbilder</label><select id="byRun" autocomplete="off"><option value="">Egal</option></select></div>
     <label class="check"><input id="byStar" type="checkbox" autocomplete="off"> Nur Favoriten</label>
   </div>
   <p id="importInfo" role="status"></p>
   <p id="galleryInfo" role="status"></p>
+  <button type="button" id="runOpen" hidden>Prüfen und als Trainingsbilder speichern</button>
   <p id="deleteInfo" role="alert" hidden></p>
   <div id="thumbs"></div>
   <div id="selection" hidden><span id="selected" role="status"></span><select id="moveSelected" aria-label="In Ordner legen" autocomplete="off"></select><button type="button" id="trashSelected">In den Papierkorb</button><button type="button" id="deleteSelected" class="primary">Löschen</button><button type="button" id="sendSelected">Senden an …</button><button type="button" id="jpgSelected">Als JPG speichern</button><button type="button" id="copySelected">Kopieren nach …</button><button type="button" id="shareSelected" hidden>Link erstellen</button><button type="button" id="pairSelected" title="Zwei Figuren in ein neues Bild setzen. Das zuerst angehakte ist Bild 1" hidden>Beide als Vorlage nehmen</button><button type="button" id="trainSelected">Als Trainingsbilder speichern</button><button type="button" id="unselect">Auswahl aufheben</button></div>
@@ -749,7 +756,7 @@ dialog::backdrop { background: #0009; }
   </form>
 </dialog>
 <dialog id="picker" aria-labelledby="pickerTitle">
-  <h2 id="pickerTitle">Bild mit dem ganzen Körper wählen</h2>
+  <h2 id="pickerTitle"></h2>
   <label for="pickerFolder">Ordner</label>
   <select id="pickerFolder"></select>
   <div id="pickerList"></div>
@@ -758,7 +765,7 @@ dialog::backdrop { background: #0009; }
 </dialog>
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
-  <p>Kopfkino <span id="version">0.9.20.0</span><span id="comfyVersion"></span></p>
+  <p>Kopfkino <span id="version">0.9.21.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -796,7 +803,7 @@ dialog::backdrop { background: #0009; }
     <input id="trainWord" maxlength="60" autocomplete="off" aria-describedby="trainWordHelp">
     <p id="trainWordHelp">Ein erfundenes Wort, mit dem du die fertige LoRA später im Prompt aufrufst, zum Beispiel „kinolook7“. Bei einer Figur gehört dazu, was sie ist: „kinolook7 man“ oder „kinolook7 woman“. Es steht dann am Anfang jeder Textdatei.</p>
     <p>Beschreibe bei jedem Bild, was zu sehen ist. Lass weg, was die LoRA lernen soll, dafür steht der Rufname.</p>
-    <p>Entferne mit ✕ jedes Bild, auf dem die Figur anders aussieht oder etwas nicht stimmt. Ein Klick auf ein Bild zeigt es groß.</p>
+    <p>Lass mit ✕ jedes Bild weg, auf dem die Figur anders aussieht oder etwas nicht stimmt, oder mach es mit „Nochmal erstellen“ neu. Dabei gilt der Text daneben, du kannst ihn vorher ändern. Ein Klick auf ein Bild zeigt es groß. Was du hier änderst, bleibt gespeichert.</p>
     <div id="trainRows"></div>
     <p id="trainInfo" role="status"></p>
     <div id="trainActions"><button class="primary" id="trainSave">Speichern</button><button type="button" id="trainClose">Schließen</button></div>
@@ -1300,6 +1307,8 @@ async function uploadPose(file, size) {
   form.append("overwrite", "true");
   return (await api("/upload/image", { method: "POST", body: form })).name;
 }
+// The name of the original lets one picture be made again later
+const checkedSource = file => ({ title: INVENTED, source: file.name, crop: crops.get(file) });
 async function create(file, scene, strong, mode, mp, balance, loras, model, exact, job) {
   if (exact.pose) {
     const picture = await toImage(exact.pose), size = exact.size ?? fit(picture.width, picture.height, mp);
@@ -1308,8 +1317,8 @@ async function create(file, scene, strong, mode, mp, balance, loras, model, exac
   const photo = file ? await upload(file, mp) : null;
   if (photo && exact.second) photo.second = await upload(exact.second, mp, "eingabe2.png");
   const g = graph(scene, photo, strong, mode, mp, balance, loras, model, exact);
-  if (photo?.invented) for (const x of Object.values(g)) if (x.class_type === "LoadImage") x._meta = { title: INVENTED };
-  if (exact.caption) g.save._meta = { title: exact.caption };
+  if (photo?.invented) for (const [key, x] of Object.entries(g)) if (x.class_type === "LoadImage") x._meta = checkedSource(key === "photo2" ? exact.second : file);
+  if (exact.caption) g.save._meta = { title: exact.caption, run: exact.run };
   return run(g, job);
 }
 
@@ -3388,7 +3397,12 @@ async function inventedPicture(name, depth = 0) {
   return r.ok && madeFromText(await r.blob(), depth);
 }
 // Copies for training a LoRA, under the same rule as changing a part
-const trainTexts = {}; // edited texts survive closing the window
+const trainStore = loraStore("training-pictures.json"); // name: { text, out }, only what was changed by hand
+let trainQueue = Promise.resolve(), trainSources = {};
+function keepTrain(name, change) {
+  trainQueue = trainQueue.then(() => trainStore.change(all => { all[name] = { ...all[name], ...change }; }))
+    .catch(() => { $("trainInfo").textContent = "Die Änderung konnte nicht gespeichert werden. Läuft das Programm noch?"; });
+}
 $("trainSelected").onclick = async () => {
   $("trainSelected").disabled = true;
   await openTrainer(ticked().map(x => x.closest("div").dataset.name), $("deleteInfo"));
@@ -3400,13 +3414,73 @@ $("trainMade").onclick = async () => {
   await openTrainer(names, $("status"));
   $("trainMade").disabled = false;
 };
+$("runOpen").onclick = async () => {
+  $("runOpen").disabled = true;
+  await openTrainer(pictures.filter(passes).reverse(), $("deleteInfo"));
+  $("runOpen").disabled = false;
+};
+// The original as a file: the picture names it, older ones do not, so it is asked for once
+async function sourceFile({ source, crop } = {}, key) {
+  if (source && await inventedPicture(source).catch(() => false)) {
+    const [file] = await fileList(source);
+    if (crop) crops.set(file, crop);
+    return file;
+  }
+  if (!trainSources[key]) {
+    if (!$("gallery").open) await Promise.allSettled([folders.load(), trash.load()]).then(readFolders);
+    const name = await askPicture(key === "photo" ? "Aus welchem Bild sind die Trainingsbilder entstanden?" : "Welches war das zweite Bild, das mit dem ganzen Körper?", await listPictures());
+    if (!name) return null;
+    [trainSources[key]] = await fileList(name);
+  }
+  return trainSources[key];
+}
+// The stored order once more with a new seed. Only for graphs that inventedPicture() has let through
+const canRemake = g => g.sample?.class_type === "KSampler" && g.save?.class_type === "SaveImage" && Object.entries(g).every(([key, x]) => x.class_type !== "LoadImage" || ["photo", "photo2"].includes(key)) && !settingsOf(g)?.part;
+async function remake(g, row) {
+  const button = row.querySelector(".side button"), info = row.querySelector(".side p"), text = row.querySelector("textarea").value.trim(), files = {};
+  const free = message => { button.disabled = false; info.textContent = message; };
+  button.disabled = true;
+  try {
+    for (const key of ["photo", "photo2"]) if (g[key] && !(files[key] = await sourceFile(g[key]._meta, key))) return free("");
+  } catch { return free("Die Vorlage konnte nicht geladen werden. Läuft das Programm noch?"); }
+  info.textContent = "Kommt dran, sobald nichts anderes mehr läuft …";
+  enqueue({ label: text, count: 1, reseed: true, more: true, async picture(_, job, __, seed = String(Math.floor(Math.random() * 2 ** 48))) {
+    try {
+      info.textContent = "Wird erstellt …";
+      const next = structuredClone(g), old = g.save._meta?.title, words = next.prompt.inputs, field = "text" in words ? "text" : "prompt", size = g.latent?.inputs;
+      if (old && text && words[field].includes(old)) {
+        words[field] = words[field].replace(old, () => text);
+        next.save._meta.title = text;
+      }
+      for (const [key, file] of Object.entries(files)) {
+        const sent = await upload(file, size ? size.width * size.height / 2 ** 20 : (words.resolution / 1024) ** 2, key === "photo" ? "eingabe.png" : "eingabe2.png");
+        if (!sent.invented) throw new Error("Die Vorlage ist nicht aus Text entstanden.");
+        next[key].inputs.image = sent.name;
+        next[key]._meta = checkedSource(file);
+      }
+      next.sample.inputs.seed = seed;
+      next.save.inputs.filename_prefix = "bild_" + timestamp();
+      const url = await run(next, job), name = new URL(url, location).searchParams.get("filename");
+      free("");
+      if (row.isConnected) row.after(trainRow({ name, text, g: next }));
+      countTrainRows();
+      return { url, seed, note: text, english: "" };
+    } catch (err) {
+      free(err.message);
+      throw err;
+    }
+  } });
+}
 async function openTrainer(names, info) {
+  await trainQueue;
+  await trainStore.load().catch(() => {}); // saving reports it
+  trainSources = {};
   if (info === $("deleteInfo")) info.hidden = true;
   const rows = (await Promise.all(names.map(async name => {
     try {
       if (!await inventedPicture(name)) return null;
       const g = await storedGraph(await (await fetch(pictureUrl(name))).blob()), x = settingsOf(g);
-      return { name, text: trainTexts[name] ?? g.save?._meta?.title ?? (x.photo ? "" : x.prompt ?? "") }; // after a change the prompt only describes that change
+      return { name, g, text: trainStore.all[name]?.text ?? g.save?._meta?.title ?? (x.photo ? "" : x.prompt ?? "") }; // after a change the prompt only describes that change
     } catch { return null; }
   }))).filter(Boolean);
   const rule = "Das geht nur mit Bildern, die hier ganz aus Text entstanden sind, also nicht mit Fotos, geänderten Fotos oder vergrößerten Bildern.";
@@ -3415,32 +3489,39 @@ async function openTrainer(names, info) {
     info.hidden = false;
     return;
   }
-  $("trainRows").replaceChildren(...rows.map(({ name, text }) => {
-    const row = document.createElement("div"), area = Object.assign(document.createElement("textarea"), { value: text, required: true, ariaLabel: `Beschreibung für ${name}` });
-    area.oninput = () => { trainTexts[name] = area.value; };
-    row.dataset.name = name;
-    const box = Object.assign(document.createElement("div"), { className: "picked" }), remove = document.querySelector(".picked button").cloneNode(true), img = Object.assign(new Image(), { src: pictureUrl(name), alt: "", loading: "lazy" });
-    delete remove.dataset.field;
-    remove.title = remove.ariaLabel = "Nicht zum Training nehmen";
-    remove.onclick = () => { row.remove(); countTrainRows(); };
-    img.onclick = () => { $("zoomed").src = img.src; $("zoom").classList.remove("full"); $("zoom").showModal(); };
-    box.append(img, remove);
-    row.append(box, area);
-    return row;
-  }));
+  $("trainRows").replaceChildren(...rows.map(trainRow));
   $("trainInfo").textContent = rows.length < names.length ? `${names.length - rows.length} von ${names.length} Bildern weggelassen. ${rule}` : "";
   countTrainRows();
   $("trainer").showModal();
 }
+function trainRow({ name, text, g }) {
+  const row = document.createElement("div"), side = Object.assign(document.createElement("div"), { className: "side" }), area = Object.assign(document.createElement("textarea"), { defaultValue: text, required: true, ariaLabel: `Beschreibung für ${name}` });
+  const again = Object.assign(document.createElement("button"), { type: "button", textContent: "Nochmal erstellen", hidden: !canRemake(g), onclick: () => remake(g, row) }), info = document.createElement("p");
+  info.role = "status";
+  area.onchange = () => { if (area.value !== area.defaultValue) keepTrain(name, { text: area.defaultValue = area.value }); };
+  row.dataset.name = name;
+  const box = Object.assign(document.createElement("div"), { className: "picked" }), remove = document.querySelector(".picked button").cloneNode(true), img = Object.assign(new Image(), { src: pictureUrl(name), alt: "", loading: "lazy" });
+  delete remove.dataset.field;
+  const show = out => { area.disabled = row.classList.toggle("out", out); remove.title = remove.ariaLabel = out ? "Doch zum Training nehmen" : "Nicht zum Training nehmen"; };
+  show(!!trainStore.all[name]?.out);
+  remove.onclick = () => { show(!area.disabled); keepTrain(name, { out: area.disabled }); countTrainRows(); };
+  img.onclick = () => { $("zoomed").src = img.src; $("zoom").classList.remove("full"); $("zoom").showModal(); };
+  box.append(img, remove);
+  side.append(area, again, info);
+  row.append(box, side);
+  return row;
+}
+const usedRows = () => [...$("trainRows").children].filter(row => !row.classList.contains("out"));
+$("trainer").onclose = () => { for (const area of $("trainRows").querySelectorAll("textarea")) area.onchange(); }; // Esc leaves the field without that event
 function countTrainRows() {
-  const count = $("trainRows").children.length;
+  const count = usedRows().length;
   $("trainSave").textContent = `${plural(count, "Bild", "Bilder")} speichern`;
   $("trainSave").disabled = !count;
 }
 $("trainForm").onsubmit = async e => {
   e.preventDefault();
   const word = $("trainWord").value.trim(), info = $("trainInfo");
-  const pictures = [...$("trainRows").children].map(row => ({ name: row.dataset.name, text: [word, row.querySelector("textarea").value.trim()].filter(Boolean).join(", ") }));
+  const pictures = usedRows().map(row => ({ name: row.dataset.name, text: [word, row.querySelector("textarea").value.trim()].filter(Boolean).join(", ") }));
   $("trainSave").disabled = true;
   info.textContent = "Speichere …";
   let status = 0, folder;
@@ -3827,8 +3908,9 @@ function setBody(name) {
 }
 $("bodyClear").onclick = () => { setBody(""); $("bodyPick").focus(); };
 // Chosen inside the page, because the files on the disk may be encrypted
+let pickable = [], pickDone = null;
 function showPicker() {
-  const key = $("pickerFolder").value, names = pictures.filter(x => !isTrashed(x) && x !== pictures[current] && (key === "all" || folderOf(x) === key));
+  const key = $("pickerFolder").value, names = pickable.filter(x => key === "all" || folderOf(x) === key);
   $("pickerInfo").textContent = names.length ? "" : "Hier sind keine anderen Bilder.";
   $("pickerList").replaceChildren(...names.map(name => {
     const button = Object.assign(document.createElement("button"), { type: "button", ariaLabel: name }), img = Object.assign(new Image(), { loading: "lazy", alt: "" });
@@ -3838,17 +3920,26 @@ function showPicker() {
       const invented = await inventedPicture(name).catch(() => false);
       if (!$("picker").open) return;
       if (!invented) return void ($("pickerInfo").textContent = "Dieses Bild geht nicht, weil darauf eine echte Person sein könnte. Nimm eines, das hier aus Text entstanden ist.");
-      setBody(name);
+      pickDone(name);
       $("picker").close();
     };
     return button;
   }));
 }
-$("bodyPick").onclick = () => {
+// Returns the name of the chosen picture, or null
+async function askPicture(title, names) {
+  $("pickerTitle").textContent = title;
+  pickable = names.filter(x => !isTrashed(x));
   $("pickerFolder").replaceChildren(new Option("Alle", "all"), new Option("Ohne Ordner", "none"), ...folderNames().map(x => new Option(x, "f:" + x)));
   $("pickerFolder").value = folder === "trash" ? "all" : folder;
   $("picker").showModal();
   showPicker();
+  return new Promise(r => { pickDone = r; });
+}
+$("picker").onclose = () => pickDone(null); // after a choice this does nothing
+$("bodyPick").onclick = async () => {
+  const name = await askPicture("Bild mit dem ganzen Körper wählen", pictures.filter(x => x !== pictures[current]));
+  if (name) setBody(name);
 };
 $("pickerFolder").onchange = showPicker;
 $("pickerClose").onclick = () => $("picker").close();
@@ -4092,14 +4183,15 @@ $("folderDelete").onclick = async () => {
 };
 
 // Day, model, LoRAs and searchable text of each picture
-const details = new Map(), filtering = () => $("byModel").value || $("byLora").value || $("byFrom").value || $("byTo").value || $("byText").value.trim() || $("byStar").checked;
+const details = new Map(), filtering = () => $("byRun").value || $("byModel").value || $("byLora").value || $("byFrom").value || $("byTo").value || $("byText").value.trim() || $("byStar").checked;
 function passes(name) {
   if (isTrashed(name) !== (folder === "trash") || !["all", "trash"].includes(folder) && folderOf(name) !== folder) return false;
   if (!filtering()) return true;
   const x = details.get(name), model = $("byModel").value, lora = $("byLora").value;
   let from = $("byFrom").value, to = $("byTo").value;
   if (from && to && from > to) [from, to] = [to, from];
-  return !!x && (!$("byStar").checked || isStar(name)) && (!from || x.day >= from) && (!to || x.day <= to) && (!model || x.model === model) && (!lora || x.loras.includes(lora)) && $("byText").value.toLowerCase().split(/\s+/).every(word => x.text.includes(word) || [...x.loras.map(shownName), shownModel(x.model ?? "")].some(y => y.toLowerCase().includes(word)));
+  const training = $("byRun").value;
+  return !!x && (!training || (training === "all" ? !!x.run : x.run === training)) && (!$("byStar").checked || isStar(name)) && (!from || x.day >= from) && (!to || x.day <= to) && (!model || x.model === model) && (!lora || x.loras.includes(lora)) && $("byText").value.toLowerCase().split(/\s+/).every(word => x.text.includes(word) || [...x.loras.map(shownName), shownModel(x.model ?? "")].some(y => y.toLowerCase().includes(word)));
 }
 async function readDetails(names = pictures) {
   for (const name of [...names]) {
@@ -4112,7 +4204,8 @@ async function readDetails(names = pictures) {
       const g = await storedGraph(await r.blob()), x = settingsOf(g);
       // The name holds the time of creation; other files only have the time of the last change
       const day = name.match(/(\d{4}-\d\d-\d\d)_\d\d-\d\d-\d\d/)?.[1] ?? new Date(r.headers.get("Last-Modified")).toLocaleDateString("sv-SE");
-      details.set(name, { day, model: x?.model, loras: x?.loras.map(l => l.name) ?? [], text: [name, ...facts(g, x).flat()].join("\n").toLowerCase() });
+      const time = name.match(/_(\d\d)-(\d\d)-\d\d/), title = g?.photo?._meta?.title === INVENTED && g.save?._meta?.title;
+      details.set(name, { day, time: time ? `, ${time[1]}:${time[2]}` : "", run: title && x ? g.save._meta.run ?? x.model + x.prompt?.replace(title, "") : undefined, model: x?.model, loras: x?.loras.map(l => l.name) ?? [], text: [name, ...facts(g, x).flat()].join("\n").toLowerCase() });
     } catch { /* tried again next time */ }
   }
   showCovers();
@@ -4121,12 +4214,23 @@ async function readDetails(names = pictures) {
 }
 function showFilterChoices() {
   const known = pictures.map(name => details.get(name)).filter(Boolean);
+  showRuns(known);
   for (const [id, names] of [["byModel", known.map(x => x.model)], ["byLora", known.flatMap(x => x.loras)]]) {
     const label = id === "byLora" ? shownName : shownModel, value = $(id).value, options = [...new Set([value, ...names])].filter(Boolean).sort((a, b) => label(a).localeCompare(label(b), "de"));
     if (options.map(x => x + label(x)).join("\n") === [...$(id).options].slice(1).map(o => o.value + o.text).join("\n")) continue; // an open list would close
     $(id).replaceChildren(new Option("Alle", ""), ...options.map(x => new Option(label(x), x)));
     $(id).value = value;
   }
+}
+// Each run of training pictures by its first picture, newest first. Older ones carry no number, there the same text and model belong together
+function showRuns(known) {
+  const first = new Map(), chosen = $("byRun").value;
+  for (const x of known) if (x.run && !(first.get(x.run) && first.get(x.run).day + first.get(x.run).time <= x.day + x.time)) first.set(x.run, x);
+  const runs = [...first].sort(([, a], [, b]) => (b.day + b.time).localeCompare(a.day + a.time)).map(([run, x]) => [`${x.day.split("-").reverse().join(".")}${x.time} · ${shownModel(x.model)}`, run]);
+  const options = [["Egal", ""], ["Nur Trainingsbilder", "all"], ...runs];
+  if (options.flat().join("\n") === [...$("byRun").options].flatMap(o => [o.text, o.value]).join("\n")) return; // an open list would close
+  $("byRun").replaceChildren(...options.map(x => new Option(...x)));
+  $("byRun").value = options.some(x => x[1] === chosen) ? chosen : "";
 }
 function filterPictures() {
   for (const box of $("thumbs").children) {
@@ -4139,9 +4243,9 @@ function filterPictures() {
   countPictures();
   if ($("viewer").open) showSteps();
 }
-$("byModel").onchange = $("byLora").onchange = $("byFrom").onchange = $("byTo").onchange = $("byText").oninput = $("byStar").onchange = filterPictures;
+$("byRun").onchange = $("byModel").onchange = $("byLora").onchange = $("byFrom").onchange = $("byTo").onchange = $("byText").oninput = $("byStar").onchange = filterPictures;
 
-const countPictures = () => { const all = pictures.filter(name => isTrashed(name) === (folder === "trash")).length; showFolders(); $("pictureFilter").hidden = !pictures.length; $("galleryInfo").textContent = pictures.length && !filtering() && folder !== "all" ?
+const countPictures = () => { const all = pictures.filter(name => isTrashed(name) === (folder === "trash")).length; showFolders(); $("pictureFilter").hidden = !pictures.length; $("runOpen").hidden = !$("byRun").value || folder === "trash" || !pictures.some(passes); $("galleryInfo").textContent = pictures.length && !filtering() && folder !== "all" ?
   folder === "trash" ? all ? "Diese Bilder sind nur ausgeblendet, die Dateien liegen noch im Bilderordner. Der Pfeil auf einem Bild holt es zurück, der Mülleimer löscht es endgültig." : "Der Papierkorb ist leer." : pictures.some(passes) ? "Neueste zuerst." : folder === "none" ? "Alle Bilder liegen in Ordnern." : "Dieser Ordner ist leer. Kreuze unter „Alle“ Bilder an und wähle unten „In Ordner legen“."
   : pictures.length && filtering() ? `${pictures.filter(passes).length} von ${all} Bildern passen.` : all ? `${all} Bilder, neueste zuerst. Klick auf ein Bild zeigt Prompt, Modell und LoRAs. Ist eins angehakt, wählt der Klick weitere aus.` : pictures.length ? "Alle Bilder liegen im Papierkorb." : "Noch keine Bilder."; };
 // Newest first; each entry ends with " [output]"
@@ -4261,6 +4365,7 @@ $("form").onsubmit = async e => {
       : !$("formatbox").hidden && $("format").value ? fit(...$("format").value.split(":").map(Number), Number($("size").value)) : null };
   exact.pose = poseFile();
   exact.second = secondFile();
+  exact.run = String(Date.now());
   const pair = pairOf();
   let originals = [];
   if (pair) {
@@ -4326,7 +4431,7 @@ addEventListener("pagehide", () => { if (!pageSettings.all.keepRunning) navigato
 
 async function work() {
   working = $("refine").disabled = $("trainMade").hidden = true;
-  if (!waiting[0]?.after) $("variants").replaceChildren(); // one made again joins the others
+  if (!waiting[0]?.more) $("variants").replaceChildren(); // one made again joins the others
   $("link").hidden = $("translated").hidden = true;
   hold(false);
   showCount();
@@ -4386,7 +4491,7 @@ async function makePictures({ label, count, german, picture, reseed, after }) {
       hold(false); // each new picture is shown while it is made
       $("cancel").onclick = () => { $("cancel").disabled = $("stop").disabled = true; cancel(job); };
       const at = done, made = await picture(at, job, english);
-      await addResult({ ...made, again: reseed && (button => enqueue({ label: made.note || label, count: 1, reseed, after: button,
+      await addResult({ ...made, again: reseed && (button => enqueue({ label: made.note || label, count: 1, reseed, more: true, after: button,
         picture: (_, job, __, seed = String(Math.floor(Math.random() * 2 ** 48))) => picture(at, job, english, seed) })) }, after);
       // Not while the next order is being typed
       if (++done === 1 && !document.activeElement.matches("input, textarea, select")) $("view").scrollIntoView({ behavior: "smooth", block: "nearest" });

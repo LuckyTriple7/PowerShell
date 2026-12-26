@@ -2,6 +2,13 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.9.21.0] - 2026-12-26
+### Trainingsbilder
+- Neu: „Meine Bilder“ hat einen Filter **Trainingsbilder**, für alle zusammen oder für einen einzelnen Lauf. Er findet auch Bilder, die vor diesem Update entstanden sind.
+- Neu: Ein Lauf lässt sich dort jederzeit wieder öffnen und ändern. Weggelassene Bilder und geänderte Beschreibungen bleiben gespeichert.
+- Neu: **Nochmal erstellen** auch im Prüffenster, auf Wunsch mit geänderter Beschreibung.
+- Mit ✕ weggelassene Bilder verschwinden nicht mehr, sie werden blass und lassen sich zurückholen.
+
 ## [0.9.20.0] - 2026-12-26
 ### Bild erstellen
 - Neu: Knopf **Nochmal erstellen** unter jedem fertigen Bild. Es entsteht ein weiteres mit demselben Text und denselben Einstellungen. Das erste bleibt erhalten, das neue steht direkt daneben.

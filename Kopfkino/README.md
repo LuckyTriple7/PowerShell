@@ -1,6 +1,6 @@
 # Kopfkino
 
-Aktuelle Version: **0.9.20.0**. Änderungen stehen in [`CHANGELOG.md`](CHANGELOG.md).
+Aktuelle Version: **0.9.21.0**. Änderungen stehen in [`CHANGELOG.md`](CHANGELOG.md).
 
 Bilder mit KI auf dem eigenen Windows-Rechner erstellen, ohne Konto und ohne Cloud. Kopfkino ist eine einfache deutsche Oberfläche für [ComfyUI](https://github.com/Comfy-Org/ComfyUI). Der Installer richtet alles ein: ComfyUI, die Bildmodelle, die Seite und ein Desktop-Symbol.
 
@@ -119,7 +119,7 @@ Kopfkino öffnet sich in einem eigenen Fenster ohne Adressleiste (Chrome oder Ed
 - **Bilder hinzufügen:** Kopiert PNG-, JPG- und WebP-Dateien von der Festplatte nach **Meine Bilder**, in den gerade geöffneten Ordner. Die Originale bleiben, wo sie sind. Bilder aus Kopfkino behalten Prompt und Einstellungen. Alle anderen gelten als Foto, auch KI-Bilder von anderen Seiten.
 - **Kopieren nach …:** Legt ein geöffnetes oder mehrere angehakte Bilder aus **Meine Bilder** in einen Ordner deiner Wahl, immer unverschlüsselt und mit Prompt in der Datei. Vorhandene Dateien werden nicht überschrieben. Direkt auf dem Desktop oder in „Dokumente“ erlaubt der Browser das nicht, in einem Unterordner dort schon.
 - **Zwei Figuren in ein Bild (Krea 2, FLUX und Qwen Image 2.1):** In **Meine Bilder** zwei Bilder anhaken und auf **Beide als Vorlage nehmen** klicken, das zuerst angehakte ist Bild 1. Einzeln geht es im geöffneten Bild mit **Bild bearbeiten** und **Als zweites Bild nehmen**. Im Text steht, was beide tun, zum Beispiel „Beide gehen Hand in Hand durch den Wald“. Das geht nur mit Bildern, die hier aus Text entstanden sind, nicht mit Fotos.
-- **Meine Bilder:** Filtern nach Modell, LoRA, Datum, Text und Favoriten, senden, löschen (Papierkorb von Windows), Einstellungen ins Formular übernehmen, ganze Bilder bearbeiten und einzelne Bereiche ändern.
+- **Meine Bilder:** Filtern nach Modell, LoRA, Datum, Text, Trainingsbildern und Favoriten, senden, löschen (Papierkorb von Windows), Einstellungen ins Formular übernehmen, ganze Bilder bearbeiten und einzelne Bereiche ändern.
 - **Bereich ändern:** Die Stelle anmalen oder ein Wort eingeben, zum Beispiel „Jacke“, und auf **Markieren** klicken. Danach beschreiben, was dort zu sehen sein soll. Bei freigestellten Bildern muss das Original noch in **Meine Bilder** liegen.
 - **Papierkorb in Meine Bilder:** Der Mülleimer auf einem Bild blendet es sofort aus, ohne Rückfrage. Die Datei bleibt im Bilderordner. Unter **Papierkorb** holt der Pfeil ein Bild zurück, der Mülleimer löscht es nach einer Rückfrage endgültig, **Papierkorb leeren** alle zusammen. Gelöschte Dateien liegen dann noch im Papierkorb von Windows.
 - **Unpassende LoRA entfernen:** Nennt ein älteres Bild eine LoRA, die für ein anderes Modell gemacht ist, steht im geöffneten Bild „ohne Wirkung“ dabei. Der Knopf darunter nimmt den Eintrag aus der Bilddatei. Das Bild selbst, der Prompt und alle anderen Angaben bleiben gleich.
@@ -153,7 +153,7 @@ Mit einer LoRA erscheint eine erfundene Figur in jedem neuen Bild wieder gleich.
 1. In **Meine Bilder** das Bild öffnen und auf **Trainingsbilder für LoRA machen** klicken. Kopfkino prüft, wie groß das Gesicht ist.
 2. Ist es klein, etwa bei einer ganzen Figur: **Zuerst ein Porträt machen** wählen und die 4 Varianten erstellen. Das beste Porträt in **Meine Bilder** öffnen und dort wieder auf **Trainingsbilder für LoRA machen** klicken. So werden Augen und Gesicht scharf, und die Haltung wechselt von Bild zu Bild.
 3. Gibt es von der Figur auch ein Bild, auf dem der ganze Körper zu sehen ist, dieses unter **Bild mit dem ganzen Körper** auswählen. Das Gesicht kommt dann vom Porträt und der Körper von diesem Bild. Auch dieses Bild muss in Kopfkino aus Text entstanden sein. Ohne ein solches Bild den **Körperbau** aus der Liste wählen. Dann die **Kleidung** wählen. Was auf keinem Bild zu sehen ist, lernt die LoRA nicht, deshalb gibt es für erwachsene Figuren auch 8 Bilder in Badekleidung: Badeshorts für Männer, Badeanzug für Frauen. Auf Wunsch kommen 4 Bilder dazu, auf denen die Kamera leicht von oben oder unten schaut. Dann auf **Trainingsbilder eintragen** klicken. Kopfkino trägt 24 verschiedene Szenen ein: Gesicht, Oberkörper und ganze Figur, mit wechselnder Kleidung und Umgebung. Zeilen lassen sich ändern. Danach auf **24 Bilder erstellen** klicken.
-4. Ist ein Bild misslungen, es unten anklicken und **Nochmal erstellen** wählen. Dann unter den Bildern auf **Prüfen und als Trainingsbilder speichern** klicken. Mit ✕ alle Bilder weglassen, auf denen die Figur anders aussieht. 15 gute sind besser als 24 gemischte. Wer mehr Auswahl will, stellt vor dem Erstellen 2 Varianten ein und behält von jeder Szene die bessere.
+4. Ist ein Bild misslungen, es unten anklicken und **Nochmal erstellen** wählen. Dann unter den Bildern auf **Prüfen und als Trainingsbilder speichern** klicken. Mit ✕ alle Bilder weglassen, auf denen die Figur anders aussieht, oder sie dort neu machen. Das geht auch Tage später: In **Meine Bilder** beim Filter **Trainingsbilder** den Lauf auswählen und auf denselben Knopf klicken. Weggelassene Bilder und geänderte Beschreibungen sind noch da. 15 gute sind besser als 24 gemischte. Wer mehr Auswahl will, stellt vor dem Erstellen 2 Varianten ein und behält von jeder Szene die bessere.
 5. Name und Rufname eintragen, zum Beispiel „kinolook7 man“, und speichern. Der Ordner und die ZIP-Datei liegen unter `Training` im Bilderordner.
 6. Die ZIP-Datei bei einem Trainingsdienst hochladen, zum Beispiel beim [Krea 2 Trainer von fal.ai](https://fal.ai/models/fal-ai/krea-2-trainer) (kostenpflichtig, Anmeldung nötig). Er liest Bilder und Beschreibungen direkt aus der ZIP-Datei. Die Voreinstellung von 100 Schritten ist für eine Figur wohl zu wenig, 1000 sind ein brauchbarer Anfang. **Die Bilder verlassen dabei den eigenen Rechner.**
 7. Die fertige `.safetensors`-Datei in den Ordner `loras` legen, **Zurücksetzen** anklicken und beim Stift neben der LoRA einen kurzen Namen und den Rufnamen aus dem Training eintragen. Im Prompt genügt dann der Name.
@@ -171,7 +171,7 @@ Ausgeschaltet, bis man es einschaltet. Verschlüsselte Bilder kann nur Kopfkino 
 Das bleibt offen lesbar:
 
 - Bilder, die Kopfkino verlassen: Downloads, **Kopieren nach …**, **Als JPG speichern**, geteilte Kopien und Trainingsbilder
-- Szenenlisten, Favoriten, Ordnernamen und Dateinamen
+- Szenenlisten, geänderte Beschreibungen von Trainingsbildern, Favoriten, Ordnernamen und Dateinamen
 - möglicherweise Reste früherer Dateien, etwa in der Miniaturansicht von Windows, im Zwischenspeicher des Browsers oder auf der SSD
 
 Wer am angemeldeten PC sitzt, kann Kopfkino öffnen und alles sehen. Dagegen hilft das Passwort.
