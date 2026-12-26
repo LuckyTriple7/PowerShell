@@ -368,7 +368,7 @@ dialog::backdrop { background: #0009; }
   </div>
   <div id="modelHead"><label for="model">Modell</label><button type="button" id="modelName" title="Name, Tags und Quelle ändern" aria-label="Name, Tags und Quelle des Modells ändern"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-5L16 4l4 4L9 19zM13 7l4 4"/></svg></button><span id="modelLink"></span></div>
   <div id="modelFilter" class="choices" role="group" aria-label="Modelle nach Tags filtern" hidden></div>
-  <select id="model"><option value="krea2_turbo_nvfp4.safetensors">Krea 2, schnell (nvfp4, 8 GB)</option><option value="krea2_turbo_fp8.safetensors">Krea 2, genauer, langsamer (FP8, 13 GB)</option><option value="krea2_turbo_fp8_scaled.safetensors">Krea 2, genauer, offiziell (FP8 scaled, 13 GB)</option><option value="flux3_klein_fp8_scaled.safetensors">FLUX 3 Klein (6 GB)</option><option value="flux-2-klein-4b-fp8.safetensors">FLUX.2 Klein 4B (nur 4 Schritte, 4 GB)</option><option value="z_image_turbo_nvfp4.safetensors">Z-Image-Turbo (nur aus Text, 5 GB)</option><option value="Chroma1-HD-fp8mixed.safetensors">Chroma1-HD (nur aus Text, langsamer, 9 GB)</option><option value="sd_xl_base_1.0.safetensors">SDXL 1.0 (älter, nur aus Text, 7 GB)</option></select>
+  <select id="model"><option value="krea2_turbo_nvfp4.safetensors">Krea 2, schnell (nvfp4, 8 GB)</option><option value="krea2_turbo_fp8.safetensors">Krea 2, genauer, langsamer (FP8, 13 GB)</option><option value="krea2_turbo_fp8_scaled.safetensors">Krea 2, genauer, offiziell (FP8 scaled, 13 GB)</option><option value="flux3_klein_fp8_scaled.safetensors">FLUX 3 Klein (6 GB)</option><option value="flux-2-klein-4b-fp8.safetensors">FLUX.2 Klein 4B (nur 4 Schritte, 4 GB)</option><option value="anima-turbo-v1.2.safetensors">Anima Turbo (Anime und Zeichnungen, nur aus Text, 4 GB)</option><option value="z_image_turbo_nvfp4.safetensors">Z-Image-Turbo (nur aus Text, 5 GB)</option><option value="Chroma1-HD-fp8mixed.safetensors">Chroma1-HD (nur aus Text, langsamer, 9 GB)</option><option value="sd_xl_base_1.0.safetensors">SDXL 1.0 (älter, nur aus Text, 7 GB)</option></select>
   <div id="modelTags" class="tags"></div>
   <p id="modelFilterInfo" role="status" hidden></p>
   <p id="modelInfo" role="status" hidden></p>
@@ -696,7 +696,7 @@ dialog::backdrop { background: #0009; }
 </dialog>
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
-  <p>Kopfkino <span id="version">0.9.10.0</span><span id="comfyVersion"></span></p>
+  <p>Kopfkino <span id="version">0.9.11.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -991,6 +991,7 @@ const FAMILIES = {
   flux3: { steps: 16, sampler: "euler", clip: "qwen3vl_4b_fp8_scaled.safetensors", type: "flux3", vae: "flux2_vae.safetensors", latent: "EmptyFlux2LatentImage" },
   flux2klein: { steps: 4, sampler: "euler", clip: "qwen_3_4b_fp8_mixed.safetensors", type: "flux2", vae: "flux2_vae.safetensors", latent: "EmptyFlux2LatentImage" },
   zimage: { steps: 8, sampler: "res_multistep", clip: "qwen_3_4b_fp8_mixed.safetensors", type: "lumina2", vae: "z_image_ae.safetensors", latent: "EmptySD3LatentImage", shift: 3 },
+  anima: { steps: 10, sampler: "euler", clip: "qwen_3_06b_base.safetensors", type: "stable_diffusion", vae: "qwen_image_vae.safetensors", latent: "EmptyLatentImage" },
   // Values of the ComfyUI template for Chroma1-HD
   chroma: { steps: 26, sampler: "euler", scheduler: "beta", clip: "t5xxl_fp8_e4m3fn_scaled.safetensors", type: "chroma", vae: "z_image_ae.safetensors", latent: "EmptySD3LatentImage", cfg: 3.5, shift: 1 },
   // One checkpoint file holds model, text encoder and VAE; values from the usual SDXL recommendations
@@ -998,9 +999,9 @@ const FAMILIES = {
   qwen21: { steps: 25, sampler: "euler", clip: "qwen3vl_8b_int8_convrot.safetensors", type: "qwen_image", vae: "qwen_image_2.1_vae_bf16.safetensors", latent: "EmptyLatentImage", cfg: 3 },
 };
 const FLUX = ["flux3", "flux2klein"]; // both edit pictures in the same way
-const TEXT_MODELS = ["zimage", "chroma", "SDXL"];
+const TEXT_MODELS = ["zimage", "chroma", "SDXL", "anima"];
 const MODELS = { "krea2_turbo_nvfp4.safetensors": "krea2", "krea2_turbo_fp8.safetensors": "krea2", "krea2_turbo_fp8_scaled.safetensors": "krea2",
-  "flux3_klein_fp8_scaled.safetensors": "flux3", "flux-2-klein-4b-fp8.safetensors": "flux2klein", "z_image_turbo_nvfp4.safetensors": "zimage", "Chroma1-HD-fp8mixed.safetensors": "chroma", "sd_xl_base_1.0.safetensors": "SDXL" };
+  "flux3_klein_fp8_scaled.safetensors": "flux3", "flux-2-klein-4b-fp8.safetensors": "flux2klein", "anima-turbo-v1.2.safetensors": "anima", "z_image_turbo_nvfp4.safetensors": "zimage", "Chroma1-HD-fp8mixed.safetensors": "chroma", "sd_xl_base_1.0.safetensors": "SDXL" };
 // Models found in the folder that are not in the list above: rebuilt by others, so like LoRAs not for real people
 const extraModels = {};
 const familyOf = model => MODELS[model] ?? extraModels[model];
@@ -1826,7 +1827,7 @@ document.addEventListener("keydown", e => { if (e.key === "Enter") anyStep(e); }
 
 const loraRows = () => [...document.querySelectorAll(".lora")];
 const fits = row => ["unbekannt", familyOf($("model").value)].includes(row.dataset.family);
-const readable = family => ({ krea2: "Krea 2", flux3: "FLUX 3", flux2klein: "FLUX.2 Klein 4B", zimage: "Z-Image", chroma: "Chroma", qwen21: "Qwen Image 2.1" })[family] ?? family;
+const readable = family => ({ krea2: "Krea 2", flux3: "FLUX 3", flux2klein: "FLUX.2 Klein 4B", zimage: "Z-Image", chroma: "Chroma", anima: "Anima", qwen21: "Qwen Image 2.1" })[family] ?? family;
 
 // Two figures in one picture. A LoRA changes the whole picture, two would give both the same face.
 // So each figure gets a picture of its own first, kept in loraFigures, and both serve as originals without any LoRA

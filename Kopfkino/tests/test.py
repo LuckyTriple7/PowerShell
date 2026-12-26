@@ -10,7 +10,7 @@ import traceback
 from multiprocessing import Pool
 from pathlib import Path
 
-from nachbau import APP, CHROMA, CODE, FLUX, KLEIN, KREA, POSE_LORA, QWEN, REBUILT, SDXL, ZIMAGE, file, kopfkino, png
+from nachbau import ANIMA, APP, CHROMA, CODE, FLUX, KLEIN, KREA, POSE_LORA, QWEN, REBUILT, SDXL, ZIMAGE, file, kopfkino, png
 
 ROOT = APP.parents[1]
 
@@ -154,7 +154,7 @@ def test_zwei_figuren():
 
 def test_modelle():
     with kopfkino() as k:
-        for model, kind in [(FLUX, "EmptyFlux2LatentImage"), (KLEIN, "EmptyFlux2LatentImage"), (ZIMAGE, "ModelSamplingAuraFlow"), (CHROMA, "ModelSamplingAuraFlow"), (SDXL, "CheckpointLoaderSimple"),
+        for model, kind in [(FLUX, "EmptyFlux2LatentImage"), (KLEIN, "EmptyFlux2LatentImage"), (ANIMA, "EmptyLatentImage"), (ZIMAGE, "ModelSamplingAuraFlow"), (CHROMA, "ModelSamplingAuraFlow"), (SDXL, "CheckpointLoaderSimple"),
                             (QWEN, "TextEncodeQwenImage21"), (REBUILT, "EmptySD3LatentImage")]:
             k.page.select_option("#model", model)
             negative = k.page.is_visible("#negative")
@@ -166,6 +166,7 @@ def test_modelle():
             assert ("unscharf" in json.dumps(g)) == negative, model
             links = [v[0] for x in g.values() for v in x["inputs"].values() if isinstance(v, list)]
             assert all(x in g for x in links), (model, links)
+            assert k.page.is_visible("#photobox") == (model in (FLUX, KLEIN, QWEN, REBUILT)), model
             if model == KLEIN:
                 assert g["sample"]["inputs"]["steps"] == 4 and g["clip"]["inputs"]["type"] == "flux2", g
 
@@ -824,7 +825,8 @@ def test_dateien():
     sys.path.insert(0, str(APP))
     from family import detect, trigger
     for key, found in [("txt_fusion.a.lora_A.weight", ("krea2", True)), ("distilled_guidance_layer.x", ("chroma", False)), ("conditioner.embedders.1.model.x", ("SDXL", False)),
-                       ("noise_refiner.0.x", ("zimage", False)), ("irgendwas", ("unbekannt", False))]:
+                       ("noise_refiner.0.x", ("zimage", False)), ("lora_unet_blocks_3_cross_attn_q_proj.lora_down.weight", ("anima", True)),
+                       ("diffusion_model.blocks.0.self_attn.q.lora_A.weight", ("unbekannt", True)), ("irgendwas", ("unbekannt", False))]:
         assert detect({key: {}}) == found, (key, detect({key: {}}))
     for key, shape, found in [("double_blocks.0.img_mlp.0.lora_B.weight", [18432, 32], "flux2klein"), ("single_blocks.0.linear1.lora_B.weight", [27648, 16], "flux2klein"),
                               ("transformer.single_transformer_blocks.0.attn.to_qkv_mlp_proj.lora_B.weight", [27648, 16], "flux2klein"),

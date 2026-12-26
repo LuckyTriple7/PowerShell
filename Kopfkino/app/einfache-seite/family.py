@@ -13,6 +13,7 @@ STRUCTURE = [
     ("SDXL", r"^conditioner_embedders_1_|^lora_te2_|(input_blocks_[78]|down_blocks_2|middle_block|mid_block)_.*transformer_blocks_9_"),
     ("flux3", r"mode_blocks_|(^|_)single_blocks_\d+_(q_proj|k_proj|v_proj|qkv|mlp_in|mlp_out|attn_out)(_|$)"),
     ("zimage", r"noise_refiner_|context_refiner_|(^|_)layers_\d+_(attention|feed_forward|adaLN)"),
+    ("anima", r"llm_adapter|(^|_)blocks_\d+_((self|cross)_attn_(q|k|v|output)_proj|mlp_layer[12]|adaln_modulation)(_|$)"),
 ]
 NAMES = [("krea", "krea2"), ("chroma", "chroma"), ("flux3", "flux3"), ("zimage", "zimage"), ("sdxl|stablediffusionxl", "SDXL"), ("flux2klein(base)?4b", "flux2klein"), ("flux2", "FLUX 2"), ("flux1", "FLUX 1"),
          ("minimaxh3", "MiniMax H3"), ("qwen", "Qwen-Image"), ("wan", "Wan"), ("sdv1|sd1|stablediffusionv1", "SD 1.5")]

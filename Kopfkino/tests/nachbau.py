@@ -14,15 +14,15 @@ CODE = "ABCD-EFGH-JKMN-PQRS-TVWX-YZ01-2345"
 SITE = "http://127.0.0.1:8999"
 KREA, FLUX, ZIMAGE, CHROMA, SDXL = ("krea2_turbo_nvfp4.safetensors", "flux3_klein_fp8_scaled.safetensors", "z_image_turbo_nvfp4.safetensors",
                                     "Chroma1-HD-fp8mixed.safetensors", "sd_xl_base_1.0.safetensors")
-KLEIN = "flux-2-klein-4b-fp8.safetensors"
+KLEIN, ANIMA = "flux-2-klein-4b-fp8.safetensors", "anima-turbo-v1.2.safetensors"
 QWEN, REBUILT = "umbau_qwen.safetensors", "umbau_krea.safetensors"
-FAMILIES = {KREA: "krea2", FLUX: "flux3", KLEIN: "flux2klein", ZIMAGE: "zimage", CHROMA: "chroma", SDXL: "SDXL", QWEN: "qwen21", REBUILT: "krea2"}
+FAMILIES = {KREA: "krea2", FLUX: "flux3", KLEIN: "flux2klein", ANIMA: "anima", ZIMAGE: "zimage", CHROMA: "chroma", SDXL: "SDXL", QWEN: "qwen21", REBUILT: "krea2"}
 POSE_LORA = "krea2_turbo_openpose_controlnet.safetensors"
 LORAS = {"stil.safetensors": "krea2", "zweite.safetensors": "krea2", "alt.safetensors": "SDXL", "krea2_identity_edit_v2_r128.safetensors": "krea2", POSE_LORA: "krea2"}
 # node: (field, files)
 OPTIONS = {
     "LoraLoaderModelOnly": ("lora_name", list(LORAS)),
-    "UNETLoader": ("unet_name", [KREA, FLUX, KLEIN, ZIMAGE, CHROMA, "seedvr2_3b_int8_convrot.safetensors", "rt_detr_v4-x-hgnet_fp16.safetensors"]),
+    "UNETLoader": ("unet_name", [KREA, FLUX, KLEIN, ANIMA, ZIMAGE, CHROMA, "seedvr2_3b_int8_convrot.safetensors", "rt_detr_v4-x-hgnet_fp16.safetensors"]),
     "VAELoader": ("vae_name", ["seedvr2_ema_vae_fp16.safetensors"]),
     "CheckpointLoaderSimple": ("ckpt_name", [SDXL, "sam3.1_multiplex_fp16.safetensors", "sdpose_wholebody_fp16.safetensors"]),
     "LoadBackgroundRemovalModel": ("bg_removal_name", ["birefnet.safetensors"]),

@@ -1,6 +1,6 @@
 # Kopfkino
 
-Aktuelle Version: **0.9.10.0**. Änderungen stehen in [`CHANGELOG.md`](CHANGELOG.md).
+Aktuelle Version: **0.9.11.0**. Änderungen stehen in [`CHANGELOG.md`](CHANGELOG.md).
 
 Bilder mit KI auf dem eigenen Windows-Rechner erstellen, ohne Konto und ohne Cloud. Kopfkino ist eine einfache deutsche Oberfläche für [ComfyUI](https://github.com/Comfy-Org/ComfyUI). Der Installer richtet alles ein: ComfyUI, die Bildmodelle, die Seite und ein Desktop-Symbol.
 
@@ -92,6 +92,8 @@ Verschlüsselung=aus
 - `vae`: [`flux2-vae.safetensors`](https://huggingface.co/Comfy-Org/flux2-dev/tree/main/split_files/vae), in `flux2_vae.safetensors` umbenannt
 
 Die Version „base“ braucht andere Einstellungen und ist nicht vorgesehen.
+
+**Anima Turbo v1.2** (Anime und Zeichnungen, nur aus Text) braucht zwei Dateien von [Hugging Face](https://huggingface.co/circlestone-labs/Anima/tree/main/split_files): `anima-turbo-v1.2.safetensors` in `diffusion_models` und `qwen_3_06b_base.safetensors` in `text_encoders`, zusammen 5,4 GB. Das Modell darf nur nicht-kommerziell genutzt werden. Die Versionen „base“ und „aesthetic“ sind nicht vorgesehen.
 
 ## Benutzen
 
