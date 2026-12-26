@@ -760,6 +760,50 @@ def test_trainingsbilder():
         assert page.evaluate(captions) == scenes[-1:]
 
 
+def test_ganzer_koerper():
+    """Training pictures from two pictures of one figure: the face from one, the body from the other."""
+    with kopfkino() as k:
+        page = k.page
+        k.create("Ein Mann, Porträt")
+        k.create("Derselbe Mann am Strand")
+        face, whole = k.pictures
+        k.pictures["foto.png"] = png()
+        k.found = png(1024, 1024, spot=(300, 100, 400, 500))
+        k.gallery(face)
+        page.click("#toSeries")
+        k.wait_text("#seriesInfo", "groß genug")
+        page.click("#bodyPick")
+        assert page.locator("#pickerList button").count() == 2, "without the open picture"
+        page.keyboard.press("Delete")
+        page.keyboard.press("ArrowRight")
+        page.click("#pickerList [aria-label='foto.png']")
+        k.wait_text("#pickerInfo", "echte Person")
+        assert page.is_visible("#picker") and page.is_hidden("#bodyShown")
+        page.click(f"#pickerList [aria-label='{whole}']")
+        page.wait_for_selector("#bodyShown", state="visible")
+        assert page.is_disabled("#body") and k.value("#body") == "same"
+        page.click("#bodyClear")
+        assert page.is_hidden("#bodyShown") and page.is_enabled("#body") and k.value("#body") == ""
+        page.click("#bodyPick")
+        page.click(f"#pickerList [aria-label='{whole}']")
+        page.wait_for_selector("#bodyShown", state="visible")
+        page.click("#seriesGo")
+        k.wait_text("#notes", "der Körper vom zweiten")
+        k.wait_text("#secondInfo", "derselben Figur")
+        assert page.evaluate("['photo', 'second'].map(x => document.getElementById(x).files[0].name)") == [face, whole]
+        page.fill("#scenes", k.value("#scenes").split("\n")[0])
+        for model in (KREA, FLUX, KLEIN, QWEN):
+            page.select_option("#model", model)
+            g, = k.create()
+            text = g["prompt"]["inputs"].get("text", g["prompt"]["inputs"].get("prompt"))
+            assert g["photo"]["_meta"] and g["photo2"]["_meta"] and "same single person" in text and "together in one" not in text, (model, text)
+        # The next figure starts without the old body
+        k.gallery(face)
+        page.click("#toSeries")
+        k.wait_text("#seriesInfo", "groß genug")
+        assert page.is_hidden("#bodyShown") and page.is_enabled("#body") and k.value("#body") == ""
+
+
 def test_bereich():
     with kopfkino() as k:
         k.create("Ein Mann im Park")

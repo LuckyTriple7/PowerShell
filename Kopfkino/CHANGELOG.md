@@ -2,6 +2,11 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.9.19.0] - 2026-12-26
+### Trainingsbilder
+- Neu: **Bild mit dem ganzen Körper** als zweite Vorlage. Das Gesicht kommt vom Porträt, der Körper vom zweiten Bild.
+- Behoben: Pfeiltasten und Entf wirkten auf das Bild dahinter, während ein weiteres Fenster offen war.
+
 ## [0.9.18.0] - 2026-12-26
 ### Trainingsbilder
 - Neu: Auf Wunsch entstehen 4 Bilder mehr, 2 von leicht oben und 2 von leicht unten. Die LoRA lernt das Gesicht dann auch aus diesen Blickwinkeln.

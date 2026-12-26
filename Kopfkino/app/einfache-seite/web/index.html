@@ -125,7 +125,7 @@ img { display: block; max-width: 100%; border-radius: 4px; }
 form:has(#secondBox[hidden], #second:disabled) .picked:has(> #secondShown) { display: none; }
 #restore { display: block; margin-top: 12px; }
 #restore[hidden] { display: none; }
-#refineInfo, #listInfo, #wildInfo, #freeInfo, #wordSearchInfo, #notifyInfo, #compareInfo, #painterInfo, #scenesInfo, #randomInfo, #poseInfo, #secondInfo, #convertInfo, #bodyInfo, #outfitInfo, #settings p, #origin, #modelInfo, #loraInfo, #loraOther, #filterInfo, #importInfo, #galleryInfo, #tagInfo, #fileInfo, #modelFilterInfo { font-size: 13px; color: var(--second); overflow-wrap: anywhere; }
+#refineInfo, #listInfo, #wildInfo, #freeInfo, #wordSearchInfo, #notifyInfo, #compareInfo, #painterInfo, #scenesInfo, #randomInfo, #poseInfo, #secondInfo, #convertInfo, #bodyInfo, #bodyPickInfo, #outfitInfo, #settings p, #origin, #modelInfo, #loraInfo, #loraOther, #filterInfo, #importInfo, #galleryInfo, #tagInfo, #fileInfo, #modelFilterInfo { font-size: 13px; color: var(--second); overflow-wrap: anywhere; }
 #notes { margin: 12px 0 0; padding: 12px 12px 12px 32px; background: var(--raised); border-radius: 8px; overflow-wrap: anywhere; }
 #notes .info { min-height: 24px; padding: 4px; line-height: 0; vertical-align: middle; background: none; color: var(--second); }
 #notes .info:hover { color: var(--text); }
@@ -279,6 +279,11 @@ dialog::backdrop { background: #0009; }
 #shareActions { flex-wrap: wrap; }
 #series { width: min(560px, calc(100% - 32px)); }
 #seriesActions { flex-wrap: wrap; }
+#bodyShown { max-height: 160px; }
+#picker { width: min(900px, calc(100% - 32px)); }
+#pickerList { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 12px; max-height: 60vh; margin: 16px 0; padding: 4px; overflow-y: auto; }
+#pickerList button { padding: 0; background: var(--stage); }
+#pickerList img { display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: cover; border-radius: 8px; }
 #paintActions, #trainActions, #shareActions, #seriesActions { display: flex; gap: 8px; margin-top: 16px; }
 #viewer { width: min(1400px, 96vw); max-width: none; max-height: 96vh; }
 #viewer[open] { display: grid; grid-template-columns: minmax(0, 1fr) 360px; grid-template-rows: auto auto auto 1fr; gap: 16px 24px; }
@@ -724,6 +729,10 @@ dialog::backdrop { background: #0009; }
   <h2 id="seriesTitle">Trainingsbilder für LoRA machen</h2>
   <p>Aus diesem Bild entstehen verschiedene Bilder derselben Figur: Gesicht, Oberkörper und ganze Figur.</p>
   <form id="seriesForm">
+    <label for="bodyPick">Bild mit dem ganzen Körper (optional)</label>
+    <button type="button" id="bodyPick" aria-describedby="bodyPickInfo">Bild auswählen</button>
+    <div class="picked"><img id="bodyShown" alt="Bild mit dem ganzen Körper" hidden><button type="button" id="bodyClear" title="Bild entfernen" aria-label="Bild mit dem ganzen Körper entfernen"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <p id="bodyPickInfo">Das Gesicht kommt vom geöffneten Bild, der Körper von diesem.</p>
     <label for="body">Körperbau</label>
     <select id="body" required aria-describedby="bodyInfo"><option value="">Bitte wählen</option><option value="same">Wie auf dem Bild</option><option value="an average build">Durchschnittlich</option><option value="an athletic, lean build with broad shoulders">Sportlich</option><option value="a slim build">Schlank</option><option value="a skinny, thin build">Sehr dünn</option><option value="a muscular build">Muskulös</option><option value="a stocky, broad build">Kräftig</option><option value="a chubby build with a belly">Mit Bauch</option></select>
     <p id="bodyInfo">Die LoRA lernt ihn als festen Teil der Figur. „Wie auf dem Bild“ passt nur, wenn der Körper darauf zu sehen ist.</p>
@@ -739,9 +748,17 @@ dialog::backdrop { background: #0009; }
     <div id="seriesActions"><button type="button" id="seriesPortrait">Zuerst ein Porträt machen</button><button id="seriesGo" class="primary">Trainingsbilder eintragen</button><button type="button" id="seriesClose">Abbrechen</button></div>
   </form>
 </dialog>
+<dialog id="picker" aria-labelledby="pickerTitle">
+  <h2 id="pickerTitle">Bild mit dem ganzen Körper wählen</h2>
+  <label for="pickerFolder">Ordner</label>
+  <select id="pickerFolder"></select>
+  <div id="pickerList"></div>
+  <p id="pickerInfo" role="status"></p>
+  <button type="button" id="pickerClose">Abbrechen</button>
+</dialog>
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
-  <p>Kopfkino <span id="version">0.9.18.0</span><span id="comfyVersion"></span></p>
+  <p>Kopfkino <span id="version">0.9.19.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -1131,6 +1148,8 @@ const timestamp = () => new Date().toLocaleString("sv-SE").replace(" ", "_").rep
 
 // The models number their pictures; without this they often show only one of the two
 const TOGETHER = "Put the figure from image 1 and the figure from image 2 together in one new picture and keep both recognizable. ";
+// Stands in the scene of the training pictures when a second picture shows the body
+const SAME_PERSON = "Image 1 and image 2 show the same single person.";
 function graph(scene, photo, strong, mode, mp, balance, loras, model, exact) {
   const family = familyOf(model), f = FAMILIES[family], rebalance = mode === "rebalance" && family === "krea2";
   if (photo && !photo.invented && !MODELS[model]) throw new Error("Dieses Modell ist bei Fotos von echten Personen gesperrt.");
@@ -1138,7 +1157,7 @@ function graph(scene, photo, strong, mode, mp, balance, loras, model, exact) {
   const second = photo?.second;
   // Two real people in a scene that never happened would be a forgery
   if (second && !(photo.invented && second.invented)) throw new Error("Zwei Bilder lassen sich nur verbinden, wenn beide hier aus Text entstanden sind.");
-  if (second) scene = TOGETHER + scene;
+  if (second && !scene.includes(SAME_PERSON)) scene = TOGETHER + scene;
   const { width, height } = exact.size ?? photo ?? (rebalance ? fit(864, 1192, mp) : fit(1, 1, mp));
   const g = {
     unet: n("UNETLoader", { unet_name: model, weight_dtype: "default" }),
@@ -2735,6 +2754,7 @@ function showSecond() {
   $("secondBox").hidden = !$("photo").files.length || TEXT_MODELS.includes(familyOf($("model").value));
   $("second").disabled = locked;
   $("secondInfo").textContent = locked ? "Geht nur, wenn das erste Bild hier aus Text entstanden ist."
+    : $("second").files.length && $("scene").value.includes(SAME_PERSON) ? "Zeigt den Körper derselben Figur, für die Trainingsbilder."
     : "Macht aus zwei Figuren eine neue Szene. Auch dieses Bild muss hier aus Text entstanden sein. Beschreibe oben, was beide zusammen tun.";
 }
 // A locked field keeps its file, but it does not count
@@ -3766,6 +3786,7 @@ $("toSeries").onclick = async () => {
   }
   if (name !== pictures[current] || !$("viewer").open) return;
   const now = series = { head: null, region: null, job: {} };
+  setBody("");
   $("series").showModal();
   $("seriesPortrait").classList.remove("primary");
   $("seriesGo").classList.add("primary");
@@ -3784,7 +3805,7 @@ $("toSeries").onclick = async () => {
     if (small) {
       $("seriesPortrait").classList.add("primary");
       $("seriesGo").classList.remove("primary");
-      $("seriesInfo").textContent = "Das ist kein Porträt. Die Augen würden unscharf und die Haltung wiederholt sich leicht. Mach zuerst ein Porträt oder öffne eins, das du schon hast, und starte die Trainingsbilder von dort.";
+      $("seriesInfo").textContent = "Das ist kein Porträt. Die Augen würden unscharf und die Haltung wiederholt sich leicht. Mach zuerst ein Porträt oder öffne eins, das du schon hast, und starte die Trainingsbilder von dort. Dieses hier kannst du dann als „Bild mit dem ganzen Körper“ auswählen.";
     }
   } catch (err) {
     if (series === now) $("seriesInfo").textContent = err.message;
@@ -3795,8 +3816,44 @@ $("toSeries").onclick = async () => {
 };
 $("series").onclose = () => { if (series && !series.done) cancel(series.job); series = null; };
 $("seriesClose").onclick = () => $("series").close();
+let bodyPicture = "";
+function setBody(name) {
+  if (name) $("body").value = "same";
+  else if (bodyPicture) $("body").value = "";
+  bodyPicture = name;
+  $("body").disabled = !!name;
+  $("bodyShown").hidden = !name;
+  if (name) $("bodyShown").src = pictureUrl(name);
+}
+$("bodyClear").onclick = () => { setBody(""); $("bodyPick").focus(); };
+// Chosen inside the page, because the files on the disk may be encrypted
+function showPicker() {
+  const key = $("pickerFolder").value, names = pictures.filter(x => !isTrashed(x) && x !== pictures[current] && (key === "all" || folderOf(x) === key));
+  $("pickerInfo").textContent = names.length ? "" : "Hier sind keine anderen Bilder.";
+  $("pickerList").replaceChildren(...names.map(name => {
+    const button = Object.assign(document.createElement("button"), { type: "button", ariaLabel: name }), img = Object.assign(new Image(), { loading: "lazy", alt: "" });
+    img.src = pictureUrl(name);
+    button.append(img);
+    button.onclick = async () => {
+      const invented = await inventedPicture(name).catch(() => false);
+      if (!$("picker").open) return;
+      if (!invented) return void ($("pickerInfo").textContent = "Dieses Bild geht nicht, weil darauf eine echte Person sein könnte. Nimm eines, das hier aus Text entstanden ist.");
+      setBody(name);
+      $("picker").close();
+    };
+    return button;
+  }));
+}
+$("bodyPick").onclick = () => {
+  $("pickerFolder").replaceChildren(new Option("Alle", "all"), new Option("Ohne Ordner", "none"), ...folderNames().map(x => new Option(x, "f:" + x)));
+  $("pickerFolder").value = folder === "trash" ? "all" : folder;
+  $("picker").showModal();
+  showPicker();
+};
+$("pickerFolder").onchange = showPicker;
+$("pickerClose").onclick = () => $("picker").close();
 // Fills the form for the open picture; returns whether that worked
-async function fillSeries(scene, scenes, count, region, like = "strong") {
+async function fillSeries(scene, scenes, count, region, like = "strong", body = null) {
   if (["scene", "scenes", "random"].some(x => $(x).value.trim()) && !confirm("Dein Text, deine Szenen und die Merkmale im Formular werden ersetzt. Weiter?")) return false;
   $("series").close();
   if (!await handOver("photo")) return false;
@@ -3807,10 +3864,11 @@ async function fillSeries(scene, scenes, count, region, like = "strong") {
     URL.revokeObjectURL($("preview").src);
     $("preview").src = URL.createObjectURL(blob);
   }
+  $("scene").value = scene;
   $("second").value = $("pose").value = "";
+  if (body) $("second").files = body;
   $("second").onchange();
   $("pose").onchange();
-  $("scene").value = scene;
   $("scenes").value = scenes;
   $("scenesFold").open = true;
   $("random").value = $("style").value = $("compare").value = "";
@@ -3834,17 +3892,20 @@ $("outfit").onchange = () => { $("figureBox").hidden = $("figure").disabled = $(
 $("outfit").onchange(); // Firefox keeps the choice over a reload
 $("seriesForm").onsubmit = async e => {
   e.preventDefault();
-  const body = $("body").value, own = body === "same", outfit = $("outfit").value, figure = $("figure").value, { portrait, region } = series;
+  const body = $("body").value, own = body === "same", outfit = $("outfit").value, figure = $("figure").value, now = series, { portrait, region } = now;
+  const files = bodyPicture ? await fileList(bodyPicture).catch(() => undefined) : null;
+  if (series !== now) return;
+  if (files === undefined) return void ($("seriesInfo").textContent = "Das Bild mit dem ganzen Körper konnte nicht geladen werden. Läuft das Programm noch?");
   const lines = outfit === "dressed" ? [...SERIES] : [...outfit === "both" ? SERIES.filter((_, i) => !COVERED.includes(i)) : [],
     ...figure === "woman" ? BEACH.map(x => x.replace(/bare (?:chest|back), wearing (\w+) swim shorts/, "wearing a plain $1 one-piece swimsuit")) : BEACH];
   if ($("angles").checked) lines.push(...ANGLES);
   // On a portrait nobody can see what the figure wears below
   const scenes = portrait ? lines.map(x => x.replace("the original outfit", "a plain white T-shirt and blue shorts")) : lines;
   // The build is not part of the captions, so the LoRA learns it as part of the figure
-  if (await fillSeries(`One single picture of only one person, alone, shown once and centered. It is exactly the person from the picture, with the same face${own ? ", hair and body" : " and hair"}, in the same style, but in a new pose and place. The skin of the face looks exactly as in the original picture, with nothing added to it. ${own ? "" : `The person has ${body}. `}${outfit === "dressed" ? "" : `The person is an adult ${figure}. `}Plain clothes without logos. New picture: {Szene}. Pose, viewing direction, framing, clothes and background are exactly as described here and different from the original picture.`, scenes.join("\n"), "1", null,
+  if (await fillSeries(`${files ? SAME_PERSON + " Take the face and hair from image 1 and only the build and body proportions from image 2. " : ""}One single picture of only one person, alone, shown once and centered. It is exactly the person from the picture, with the same face${own ? ", hair and body" : " and hair"}, in the same style, but in a new pose and place. The skin of the face looks exactly as in the original picture, with nothing added to it. ${own ? "" : `The person has ${body}. `}${outfit === "dressed" ? "" : `The person is an adult ${figure}. `}Plain clothes without logos. New picture: {Szene}. Pose, viewing direction, framing, clothes and background are exactly as described here and different from the original picture.`, scenes.join("\n"), "1", null,
     // "strong" lays the original onto the new picture: good for a face, but a whole figure keeps its pose. "normal" shows the figure twice now and then
-    region ? "normal" : "strong"))
-    showNotes(`Alles ist eingetragen: ${scenes.length} verschiedene Bilder deiner Figur, mit Beschreibungen fürs Training.`, "Hat die Figur ein Tattoo, wandert es leicht an andere Stellen. Entferne es am besten vorher mit „Bild bearbeiten“.", "Mit „Vorschau“ siehst du vorab ein kleines Probebild.",
+    region ? "normal" : "strong", files))
+    showNotes(`Alles ist eingetragen: ${scenes.length} verschiedene Bilder deiner Figur, mit Beschreibungen fürs Training.`, ...files ? ["Das Gesicht kommt vom ersten Bild, der Körper vom zweiten. Achte darauf, dass die Figur nicht doppelt erscheint."] : [], "Hat die Figur ein Tattoo, wandert es leicht an andere Stellen. Entferne es am besten vorher mit „Bild bearbeiten“.", "Mit „Vorschau“ siehst du vorab ein kleines Probebild.",
       "Dann auf den Knopf zum Erstellen klicken. Danach erscheint unter den Bildern „Prüfen und als Trainingsbilder speichern“.", "Zeilen darfst du ändern oder löschen, am besten auf Englisch.");
 };
 $("toSecond").onclick = async () => {
@@ -3890,7 +3951,7 @@ $("zoomed").onclick = e => {
 $("zoomClose").onclick = () => $("zoom").close();
 // On the document, because a button that gets disabled loses the focus to the page
 document.onkeydown = e => {
-  if (!$("viewer").open || $("zoom").open || e.target.matches("select")) return; // there the keys choose a folder
+  if (!$("viewer").open || document.querySelector("dialog[open]:not(#viewer)") || e.target.matches("select")) return; // there the keys choose a folder
   const button = { ArrowLeft: "newer", ArrowRight: "older", Delete: "delete" }[e.key];
   if (button) $(button).click();
 };
