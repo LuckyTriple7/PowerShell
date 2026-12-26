@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.9.18.0] - 2026-12-26
+### Trainingsbilder
+- Neu: Auf Wunsch entstehen 4 Bilder mehr, 2 von leicht oben und 2 von leicht unten. Die LoRA lernt das Gesicht dann auch aus diesen Blickwinkeln.
+
 ## [0.9.17.1] - 2026-12-26
 ### Meine Bilder
 - Der Startordner ist jetzt an der blauen Farbe zu erkennen statt am Wort „Start“.

@@ -709,10 +709,13 @@ def test_trainingsbilder():
         page.click("#seriesGo")
         assert page.is_visible("#series"), "swimwear without man or woman"
         page.select_option("#figure", "woman")
+        page.check("#angles")
         page.click("#seriesGo")
         k.wait_text("#notes", "Alles ist eingetragen")
         assert k.value("#like") == "strong" and "athletic" in k.value("#scene") and "original outfit" not in k.value("#scenes") and "athletic" not in k.value("#scenes")
-        assert "an adult woman" in k.value("#scene") and k.value("#scenes").count("one-piece swimsuit") == 8 and "bare " not in k.value("#scenes") and k.value("#scenes").count("\n") == 23
+        assert "an adult woman" in k.value("#scene") and k.value("#scenes").count("one-piece swimsuit") == 8 and "bare " not in k.value("#scenes") and k.value("#scenes").count("\n") == 27
+        assert k.value("#scenes").count("from slightly above") == k.value("#scenes").count("from slightly below") == 2 and k.text("#go") == "28 Bilder erstellen"
+        page.evaluate("document.querySelector('#angles').checked = false")
         page.evaluate("() => { document.querySelector('#outfit').value = 'dressed'; document.querySelector('#outfit').onchange(); }")
         k.clear()
         page.select_option("#model", SDXL)

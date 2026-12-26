@@ -730,6 +730,7 @@ dialog::backdrop { background: #0009; }
     <label for="outfit">Kleidung</label>
     <select id="outfit" aria-describedby="outfitInfo"><option value="dressed">24 Bilder, immer angezogen</option><option value="both">24 Bilder, 8 davon in Badekleidung</option><option value="beach">Nur die 8 in Badekleidung, als Ergänzung</option></select>
     <p id="outfitInfo">Was auf keinem Bild zu sehen ist, lernt die LoRA nicht.</p>
+    <label class="check"><input type="checkbox" id="angles" autocomplete="off"> 4 Bilder mehr: 2 von leicht oben, 2 von leicht unten</label>
     <div id="figureBox" hidden>
       <label for="figure">Figur</label>
       <select id="figure" required disabled><option value="">Bitte wählen</option><option value="man">Erwachsener Mann</option><option value="woman">Erwachsene Frau</option></select>
@@ -740,7 +741,7 @@ dialog::backdrop { background: #0009; }
 </dialog>
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
-  <p>Kopfkino <span id="version">0.9.17.1</span><span id="comfyVersion"></span></p>
+  <p>Kopfkino <span id="version">0.9.18.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -3730,6 +3731,11 @@ const BEACH = ["upper body, facing the camera, neutral expression, bare chest, w
   "full body from head to feet, seen from behind, standing on a rock, bare back, wearing yellow swim shorts, barefoot, on a rocky coast, looking at the sea",
   "full body from head to feet, three-quarter view, sitting on the sand, arms around the knees, bare chest, wearing red swim shorts, barefoot, golden evening light",
   "full body from head to feet, seen from the side, walking through shallow water, bare chest, wearing gray swim shorts, at a mountain lake, bright daylight"];
+// Optional, on top of the others
+const ANGLES = ["close-up portrait, seen from slightly above, high camera angle, looking up at the camera, wearing a light gray T-shirt, in a bright room, soft daylight",
+  "upper body, seen from slightly above, high camera angle, sitting on outdoor stairs, wearing a dark red sweater and jeans, overcast",
+  "close-up portrait, seen from slightly below, low camera angle, looking into the distance, wearing a blue shirt, clear sky in the background",
+  "full body from head to feet, seen from slightly below, low camera angle, standing, wearing a brown jacket, a black T-shirt and jeans, in front of a tall glass building, daylight"];
 const COVERED = [8, 11, 13, 14, 15, 18, 19, 23];
 // The head on a picture of "Meine Bilder" as { x, y, width, height } in its pixels, or null
 async function findHead(name, { naturalWidth: width, naturalHeight: height }, job) {
@@ -3829,8 +3835,9 @@ $("outfit").onchange(); // Firefox keeps the choice over a reload
 $("seriesForm").onsubmit = async e => {
   e.preventDefault();
   const body = $("body").value, own = body === "same", outfit = $("outfit").value, figure = $("figure").value, { portrait, region } = series;
-  const lines = outfit === "dressed" ? SERIES : [...outfit === "both" ? SERIES.filter((_, i) => !COVERED.includes(i)) : [],
+  const lines = outfit === "dressed" ? [...SERIES] : [...outfit === "both" ? SERIES.filter((_, i) => !COVERED.includes(i)) : [],
     ...figure === "woman" ? BEACH.map(x => x.replace(/bare (?:chest|back), wearing (\w+) swim shorts/, "wearing a plain $1 one-piece swimsuit")) : BEACH];
+  if ($("angles").checked) lines.push(...ANGLES);
   // On a portrait nobody can see what the figure wears below
   const scenes = portrait ? lines.map(x => x.replace("the original outfit", "a plain white T-shirt and blue shorts")) : lines;
   // The build is not part of the captions, so the LoRA learns it as part of the figure
