@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.9.29.0] - 2026-12-26
+### Einstellungen
+- Neu: Unter **Genaue Werte** steht neben Schritten, CFG, Rechenverfahren und Scheduler ein **Stern**. Er merkt sich den eingestellten Wert als Standard für das gewählte Modell.
+
 ## [0.9.28.0] - 2026-12-26
 ### Trainingsbilder
 - Die 5 Nahaufnahmen bei **Körper rundherum** entstehen jetzt nur aus dem Bild mit dem ganzen Körper. Mit dem Gesicht als zweiter Vorlage wurden manche zu einem Porträt.

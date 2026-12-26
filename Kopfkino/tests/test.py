@@ -891,6 +891,55 @@ def test_ganzer_koerper():
         assert page.is_hidden("#bodyShown") and page.is_enabled("#body") and k.value("#body") == ""
 
 
+def test_standard():
+    """The star beside a value makes it the default of the chosen model only, also after a reload."""
+    with kopfkino() as k:
+        page = k.page
+        page.evaluate("document.querySelector('#exact').open = true")
+        values = lambda: [k.value("#" + x) for x in ("steps", "sampler", "scheduler")]
+        on = lambda: [x for x in ("steps", "cfg", "sampler", "scheduler") if page.get_attribute(f"#{x}Star", "aria-pressed") == "true"]
+        assert values() == ["8", "euler", "simple"] and on() == []
+        page.fill("#steps", "12")
+        page.click("#stepsStar")
+        k.wait_text("#defaultInfo", "mit 12")
+        page.select_option("#sampler", "res_multistep")
+        page.click("#samplerStar")
+        k.wait_text("#defaultInfo", "res_multistep")
+        assert k.stored["/userdata/model-defaults.json"] == {KREA: {"steps": "12", "sampler": "res_multistep"}} and on() == ["steps", "sampler"]
+        page.select_option("#model", FLUX)
+        assert values() == ["16", "euler", "simple"] and on() == []
+        page.select_option("#model", KREA)
+        assert values() == ["12", "res_multistep", "simple"] and on() == ["steps", "sampler"]
+        # Rebalance has a sampler of its own
+        page.select_option("#mode", "rebalance")
+        assert values()[1] == "er_sde" and on() == ["steps"]
+        page.select_option("#mode", "normal")
+        assert values()[1] == "res_multistep"
+        k.open()
+        assert values() == ["12", "res_multistep", "simple"] and on() == ["steps", "sampler"]
+        g, = k.create("A tree")
+        assert g["sample"]["inputs"]["steps"] == 12 and g["sample"]["inputs"]["sampler_name"] == "res_multistep"
+        # Trying another value changes nothing until its star is clicked
+        page.evaluate("document.querySelector('#exact').open = true")
+        page.fill("#steps", "20")
+        assert on() == ["sampler"] and "bisher 12" in page.get_attribute("#stepsStar", "title")
+        k.clear()
+        assert values() == ["12", "res_multistep", "simple"]
+        page.evaluate("document.querySelector('#exact').open = true")
+        for x in ("steps", "sampler"):
+            page.click(f"#{x}Star")
+            k.wait_text("#defaultInfo", "wieder mit " + {"steps": "8", "sampler": "euler"}[x])
+        assert k.stored["/userdata/model-defaults.json"] == {} and on() == []
+        # A picture brings its own values, a sampler that is gone is not used
+        k.stored["/userdata/model-defaults.json"] = {KREA: {"sampler": "gone", "steps": "9"}}
+        k.open()
+        assert values() == ["9", "euler", "simple"]
+        k.gallery(list(k.pictures)[0])
+        page.click("#reuse")
+        page.wait_for_function("document.querySelector('#steps').value === '12'")
+        assert values()[1] == "res_multistep" and on() == []
+
+
 def test_nochmal():
     """One picture again: the same order with a new seed, next to the first one, the others stay."""
     with kopfkino() as k:

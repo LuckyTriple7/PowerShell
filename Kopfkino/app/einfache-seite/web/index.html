@@ -126,7 +126,7 @@ img { display: block; max-width: 100%; border-radius: 4px; }
 form:has(#secondBox[hidden], #second:disabled) .picked:has(> #secondShown) { display: none; }
 #restore { display: block; margin-top: 12px; }
 #restore[hidden] { display: none; }
-#refineInfo, #listInfo, #wildInfo, #freeInfo, #wordSearchInfo, #notifyInfo, #compareInfo, #painterInfo, #scenesInfo, #randomInfo, #poseInfo, #secondInfo, #convertInfo, #bodyInfo, #bodyPickInfo, #settings p, #origin, #modelInfo, #loraInfo, #loraOther, #filterInfo, #importInfo, #galleryInfo, #tagInfo, #fileInfo, #modelFilterInfo { font-size: 13px; color: var(--second); overflow-wrap: anywhere; }
+#refineInfo, #listInfo, #wildInfo, #freeInfo, #wordSearchInfo, #notifyInfo, #compareInfo, #painterInfo, #scenesInfo, #randomInfo, #poseInfo, #secondInfo, #defaultInfo, #convertInfo, #bodyInfo, #bodyPickInfo, #settings p, #origin, #modelInfo, #loraInfo, #loraOther, #filterInfo, #importInfo, #galleryInfo, #tagInfo, #fileInfo, #modelFilterInfo { font-size: 13px; color: var(--second); overflow-wrap: anywhere; }
 #notes { margin: 12px 0 0; padding: 12px 12px 12px 32px; background: var(--raised); border-radius: 8px; overflow-wrap: anywhere; }
 #notes .info { min-height: 24px; padding: 4px; line-height: 0; vertical-align: middle; background: none; color: var(--second); }
 #notes .info:hover { color: var(--text); }
@@ -154,6 +154,11 @@ form:has(#secondBox[hidden], #second:disabled) .picked:has(> #secondShown) { dis
 #tagNew::placeholder { text-transform: none; }
 .tags a { padding: 4px; line-height: 0; color: var(--second); }
 /* Beside the label, so the field below keeps the full width; as high as a plain label */
+.starred { display: flex; gap: 4px; align-items: center; height: 20px; margin: 20px 0 8px; }
+.starred label { margin: 0 4px 0 0; }
+.starred .star { min-height: 24px; padding: 4px; line-height: 0; background: none; color: var(--second); }
+.starred .star:hover { color: var(--text); }
+.starred .star[aria-pressed=true] { color: var(--accent); }
 #modelHead { display: flex; gap: 4px; align-items: center; height: 20px; margin: 20px 0 8px; }
 #modelHead label { margin: 0 4px 0 0; }
 #modelLink { display: flex; }
@@ -500,6 +505,7 @@ dialog::backdrop { background: #0009; }
     <select id="sampler"><option>euler</option><option>er_sde</option><option>res_multistep</option><option>dpmpp_2m</option></select>
     <label for="scheduler">Scheduler</label>
     <select id="scheduler"><option>simple</option><option>karras</option><option>beta</option></select>
+    <p id="defaultInfo" role="status"></p>
     <fieldset id="dims">
       <legend>Eigene Größe, leer = wie „Bildformat“ und „Bildgröße“</legend>
       <label for="width">Breite</label>
@@ -783,7 +789,7 @@ dialog::backdrop { background: #0009; }
 </dialog>
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
-  <p>Kopfkino <span id="version">0.9.28.0</span><span id="comfyVersion"></span></p>
+  <p>Kopfkino <span id="version">0.9.29.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -1584,13 +1590,17 @@ async function listLoras() {
       $("loras").append(row);
     }
     showFamily();
-    await Promise.allSettled([loraTags.load(), modelTags.load(), loraLinks.load(), loraNames.load(), loraWords.load(), loraTriggers.load(), loraFigures.load(), pageSettings.load(), modelNames.load(), modelLinks.load(), loraHashes.load(), modelHashes.load(), loraAliases.load(), modelAliases.load(), fileBases.load()]); // the editor reports it, the LoRAs work without tags
+    await Promise.allSettled([loraTags.load(), modelTags.load(), loraLinks.load(), loraNames.load(), loraWords.load(), loraTriggers.load(), loraFigures.load(), pageSettings.load(), modelNames.load(), modelLinks.load(), loraHashes.load(), modelHashes.load(), loraAliases.load(), modelAliases.load(), fileBases.load(), modelDefaults.load()]); // the editor reports it, the LoRAs work without tags
+    await samplersReady;
+    for (const id of EXACT) if ($(id).value === factoryDefault(id)) preset(id); // what was typed or restored meanwhile stays
+    showDefaults();
     showNames();
   } catch (err) {
     $("loraInfo").textContent = "LoRAs konnten nicht geladen werden. " + err.message;
   }
 }
 let taggedLora = "";
+const STAR = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.8 5.8 6.2.9-4.5 4.4 1.1 6.3L12 17.4l-5.6 3 1.1-6.3L3 9.7l6.2-.9z"/></svg>';
 // One value per LoRA or model file name, kept by ComfyUI in user/default
 function loraStore(file) {
   const url = "/userdata/" + file, store = {
@@ -2242,10 +2252,7 @@ function showFamily() {
   showCompare();
 }
 function modelChanged() {
-  const f = FAMILIES[familyOf($("model").value)];
-  $("steps").value = f.steps;
-  if (f.cfg) $("cfg").value = f.cfg;
-  $("scheduler").value = f.scheduler ?? "simple";
+  for (const id of ["steps", "cfg", "scheduler"]) preset(id);
   showFamily();
   defaultSampler();
 }
@@ -2444,6 +2451,7 @@ async function importPrompt(again) {
     const cfg = parseFloat(get("CFG(?:[ _]?scale)?"));
     if (cfg && usesCfg) taken.push(["CFG", $("cfg").value = cfg]);
     else if (cfg && cfg !== 1) notes.push(`CFG ${cfg} wird nicht übernommen, dieses Modell rechnet immer mit 1. Das Bild kann abweichen.`);
+    showDefaults();
     $("exact").open = true;
   }
   showNotes(["Einstellungen aus dem Prompt übernommen.", ...takenButton(taken)], ...notes);
@@ -2748,11 +2756,47 @@ $("loraFold").ontoggle = () => { localStorage.lorasFolded = $("loraFold").open ?
 // Disabled while hidden, so an empty field cannot silently block the form
 const rebalanced = () => $("mode").value === "rebalance" && !locked && familyOf($("model").value) === "krea2";
 const showBalance = () => { $("balance").hidden = $("balance").disabled = !rebalanced(); };
+// A star keeps the value beside it as the default of the chosen model. Rebalance needs another sampler, so that one is kept apart
+const modelDefaults = loraStore("model-defaults.json"), EXACT = ["steps", "cfg", "sampler", "scheduler"]; // model file: { steps, cfg, sampler, balancedSampler, scheduler }
+const slotOf = id => id === "sampler" && rebalanced() ? "balancedSampler" : id;
+const factoryDefault = id => slotOf(id) === "balancedSampler" ? "er_sde" : String(FAMILIES[familyOf($("model").value)][id] ?? (id === "scheduler" ? "simple" : $(id).value));
+const ownDefault = id => {
+  const value = modelDefaults.all[$("model").value]?.[slotOf(id)];
+  return value && ($(id).tagName !== "SELECT" || has(id, value)) ? value : ""; // its extension may be gone
+};
+const preset = id => { $(id).value = ownDefault(id) || factoryDefault(id); };
+function showDefaults() {
+  for (const id of EXACT) {
+    const star = $(id + "Star"), own = ownDefault(id), on = !!own && own === $(id).value;
+    star.ariaPressed = String(on);
+    star.title = on ? `Dein Standard für dieses Modell. Ein Klick nimmt ihn zurück, dann gilt wieder ${factoryDefault(id)}.` : `Als Standard für dieses Modell merken${own ? ` (bisher ${own})` : ""}`;
+  }
+}
+let defaultQueue = Promise.resolve();
+for (const id of EXACT) {
+  const label = document.querySelector(`label[for=${id}]`), head = Object.assign(document.createElement("div"), { className: "starred" });
+  const star = Object.assign(document.createElement("button"), { type: "button", id: id + "Star", className: "star", innerHTML: STAR, ariaLabel: `${label.textContent}: als Standard für dieses Modell merken` });
+  label.replaceWith(head);
+  head.append(label, star);
+  star.onclick = () => {
+    if (!$(id).reportValidity()) return;
+    const model = $("model").value, slot = slotOf(id), value = $(id).value, on = ownDefault(id) !== value, before = factoryDefault(id);
+    defaultQueue = defaultQueue.then(() => modelDefaults.change(all => {
+      const { [slot]: _, ...rest } = all[model] ?? {}, next = on ? { ...rest, [slot]: value } : rest;
+      if (Object.keys(next).length) all[model] = next;
+      else delete all[model];
+    })).then(() => { $("defaultInfo").textContent = on ? `Gemerkt: ${shownModel(model)} beginnt ab jetzt mit ${value}.` : `Zurückgenommen: ${shownModel(model)} beginnt wieder mit ${before}.`; },
+      () => { $("defaultInfo").textContent = "Der Standard konnte nicht gespeichert werden. Läuft das Programm noch?"; }).then(showDefaults);
+  };
+  $(id).addEventListener("input", () => { $("defaultInfo").textContent = ""; showDefaults(); });
+}
 let wasBalanced = false;
 const defaultSampler = () => {
   showBalance();
   wasBalanced = rebalanced();
-  $("sampler").value = wasBalanced ? "er_sde" : FAMILIES[familyOf($("model").value)].sampler;
+  preset("sampler");
+  $("defaultInfo").textContent = "";
+  showDefaults();
 };
 // Choosing a photo ends up here too and must not undo a chosen sampler
 const modeChanged = () => rebalanced() === wasBalanced ? showBalance() : defaultSampler();
@@ -3043,6 +3087,7 @@ async function reuse(x) {
   else if (x.pose) notes.push("Bei diesem Bild kam die Körperhaltung aus einer Vorlage. " + (poseFile() ? "Prüfe, ob oben dieselbe ausgewählt ist." : "Wähle sie oben noch einmal aus, sonst wird die Haltung anders."));
   else if (hasPhoto) notes.push("Oben ist noch ein Foto ausgewählt, dieses Bild entstand aber nur aus Text.");
   $("exact").open = true;
+  showDefaults();
   showNotes("Einstellungen aus dem Bild übernommen. Für eine neue Variante den Haken bei „Startwert behalten“ entfernen.", ...notes);
 }
 
@@ -4450,7 +4495,7 @@ function pictureBox(name) {
   back.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5L4 10l5 5M4 10h10a6 6 0 0 1 0 12h-3"/></svg>';
   bin.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M5 6l1 15h12l1-15M10 11v6M14 11v6"/></svg>';
   const star = Object.assign(document.createElement("button"), { type: "button", className: "star", title: "Favorit", ariaLabel: name + " als Favorit", ariaPressed: String(isStar(name)), onclick: () => toggleStar(name) });
-  star.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.8 5.8 6.2.9-4.5 4.4 1.1 6.3L12 17.4l-5.6 3 1.1-6.3L3 9.7l6.2-.9z"/></svg>';
+  star.innerHTML = STAR;
   // lazy must be set before src
   img.loading = "lazy";
   img.alt = name;
