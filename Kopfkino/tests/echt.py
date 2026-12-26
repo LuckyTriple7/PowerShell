@@ -237,6 +237,11 @@ def main():
         assert read[0].strip() == str(home / "Neuer Ördner") and read[1].strip() == "aus", read
         assert ini.read_text(encoding="utf-8-sig").count("Verschlüsselung=") == 1
         assert ask("/einfache-seite/restart", {})[0] == 200 and server.wait(10) == 76
+
+        # The program ends with its last page, but only if start.ps1 started it; test_schliessen has the page's part
+        env["KOPFKINO_BRANCH"] = "main"
+        start()
+        assert ask("/einfache-seite/closed", {})[0] == 200 and server.wait(25) == 0
         print("ok")
     finally:
         if server:

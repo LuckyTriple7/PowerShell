@@ -27,7 +27,7 @@ function Open-Page {
 }
 if (Test-Page) { Open-Page; exit }
 Write-Host 'Kopfkino startet, bitte etwa eine halbe Minute warten ...'
-Write-Host 'Dieses Fenster offen lassen. Schliessen beendet das Programm.' -ForegroundColor Yellow
+Write-Host 'Dieses Fenster offen lassen. Es schliesst sich von selbst, sobald du Kopfkino schliesst.' -ForegroundColor Yellow
 $opened = $false
 while ($true) {
   # Also after a restart from the page, which may have changed them

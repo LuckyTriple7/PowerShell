@@ -925,6 +925,42 @@ def test_zahnrad():
         assert ("restart", {}) in k.posts
 
 
+def test_schliessen():
+    with kopfkino() as k:
+        page, asked = k.page, []
+        page.on("dialog", lambda d: asked.append(d.type))
+        # Playwright does not see beacons, so they are counted
+        page.add_init_script("navigator.sendBeacon = address => { localStorage.sent = (localStorage.sent ?? '') + address + ' '; return true; }")
+        page.reload()
+        k.ready()
+        page.evaluate("localStorage.removeItem('sent')")
+        page.fill("#scene", "x")  # a browser only asks after something was done
+
+        def leave():
+            asked.clear()
+            page.reload()
+            k.ready()
+            page.fill("#scene", "x")
+            sent = page.evaluate("localStorage.sent ?? ''").split()
+            page.evaluate("localStorage.removeItem('sent')")
+            return len(asked), sent
+        assert leave() == (1, ["/einfache-seite/closed"]), asked
+        page.click("#settingsOpen")
+        assert page.is_checked("#askClose") and page.is_checked("#endToo")
+        page.uncheck("#askClose")
+        k.wait_text("#closeInfo", "Gespeichert")
+        page.uncheck("#endToo")
+        page.wait_for_function("pageSettings.all.keepRunning")
+        page.click("#settingsClose")
+        assert leave() == (0, []), asked
+        page.click("#settingsOpen")
+        assert not page.is_checked("#askClose") and not page.is_checked("#endToo")
+        page.check("#askClose")
+        page.wait_for_function("!pageSettings.all.closeAtOnce")
+        page.evaluate("dispatchEvent(new KeyboardEvent('keydown', { key: 'F5' }))")
+        assert leave() == (0, []), "loading again on purpose needs no question"
+
+
 def test_verschluesseln():
     """Encryption only starts after the key was shown and its end typed in."""
     with kopfkino() as k:

@@ -2,6 +2,12 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.9.17.0] - 2026-12-26
+### Kopfkino schließen
+- Neu: Beim Schließen mit dem X fragt der Browser nach, damit es nicht aus Versehen passiert.
+- Neu: Danach beendet sich das Programm samt dunklem Textfenster von selbst. Ein Bild, das gerade entsteht, wird vorher noch fertig.
+- Beides lässt sich im **Zahnrad** unter **Kopfkino schließen** abschalten. Dafür muss Kopfkino nach dem Update einmal neu gestartet werden.
+
 ## [0.9.16.0] - 2026-12-26
 ### Meine Bilder
 - Neu: **Unpassende LoRA entfernen**. Nennt ein Bild eine LoRA, die für ein anderes Modell gemacht ist, steht das jetzt dabei, und ein Knopf nimmt den Eintrag aus der Bilddatei. Das Bild selbst bleibt gleich. Dafür muss Kopfkino nach dem Update einmal neu gestartet werden.

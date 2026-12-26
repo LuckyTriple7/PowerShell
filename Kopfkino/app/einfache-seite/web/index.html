@@ -673,6 +673,11 @@ dialog::backdrop { background: #0009; }
   <select id="figureTag" autocomplete="off" aria-describedby="figureTagHelp"></select>
   <p id="figureTagHelp">Gilt sofort. Tags vergibst du mit dem Stift neben der LoRA.</p>
   <p id="figureTagInfo" role="status"></p>
+  <h3>Kopfkino schließen</h3>
+  <label class="check"><input type="checkbox" id="askClose" autocomplete="off"> Vorher nachfragen</label>
+  <label class="check"><input type="checkbox" id="endToo" autocomplete="off"> Das Programm (dunkles Textfenster) mit beenden</label>
+  <p>Gilt sofort. Ein Bild, das gerade entsteht, wird noch fertig.</p>
+  <p id="closeInfo" role="status"></p>
   <h3>Bilder verschlüsseln</h3>
   <div id="vaultBox">
     <p>Verschlüsselte Bilder kann nur Kopfkino an diesem PC öffnen, mit deinem Windows-Konto. Andere Programme und der Explorer zeigen sie nicht mehr an.</p>
@@ -733,7 +738,7 @@ dialog::backdrop { background: #0009; }
 </dialog>
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
-  <p>Kopfkino <span id="version">0.9.16.0</span><span id="comfyVersion"></span></p>
+  <p>Kopfkino <span id="version">0.9.17.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -882,10 +887,11 @@ function hideCode() {
 }
 $("settingsOpen").onclick = $("keyHintOpen").onclick = async () => {
   hideCode();
-  for (const id of ["iniInfo", "figureTagInfo", "vaultInfo", "passwordInfo"]) $(id).textContent = "";
+  for (const id of ["iniInfo", "figureTagInfo", "closeInfo", "vaultInfo", "passwordInfo"]) $(id).textContent = "";
   $("recoverCode").value = $("oldPassword").value = $("newPassword").value = "";
   $("figureTag").replaceChildren(new Option("Alle LoRAs", ""), ...allTags().map(tag => new Option(`Nur mit dem Tag „${tag.toUpperCase()}“`, tag)));
   $("figureTag").value = figureTag();
+  showClosing();
   $("settings").showModal();
   $("settings").focus();
   $("settings").scrollTop = 0;
@@ -896,6 +902,16 @@ $("settingsOpen").onclick = $("keyHintOpen").onclick = async () => {
     await readVault();
   });
   if (vault?.missing) $("recoverCode").focus();
+};
+// Both are on unless switched off, so only that is stored
+const CLOSING = { askClose: "closeAtOnce", endToo: "keepRunning" };
+const showClosing = () => { for (const id in CLOSING) $(id).checked = !pageSettings.all[CLOSING[id]]; };
+for (const id in CLOSING) $(id).onchange = async () => {
+  try {
+    await pageSettings.save(CLOSING[id], !$(id).checked);
+    $("closeInfo").textContent = "Gespeichert.";
+  } catch { $("closeInfo").textContent = "Das konnte nicht gespeichert werden. Läuft das Programm noch?"; }
+  showClosing();
 };
 $("settingsClose").onclick = () => $("settings").close();
 $("settings").onclose = hideCode;
@@ -912,7 +928,7 @@ $("restart").onclick = () => attempt("iniInfo", async () => {
   $("iniInfo").textContent = "Kopfkino startet neu, das dauert etwa eine halbe Minute …";
   await sleep(2000);
   for (let i = 0; i < 180; i++) {
-    if (await fetch("/einfache-seite/settings").then(r => r.ok || r.status === 423, () => false)) return location.reload(); // 423: asks for the password
+    if (await fetch("/einfache-seite/settings").then(r => r.ok || r.status === 423, () => false)) { reloading = true; return location.reload(); } // 423: asks for the password
     await sleep(1000);
   }
   throw new Error("Kopfkino ist nicht wieder da. Schau in das schwarze Fenster.");
@@ -1327,10 +1343,10 @@ function restored(photo, factor) {
 
 // ComfyUI reports every step over this connection; without it only the seconds are shown
 const clientId = crypto.randomUUID(), progress = {};
-let socket, onPreview = null;
+let socket, connecting, onPreview = null;
 function connect() {
-  if (socket?.readyState === WebSocket.OPEN) return;
-  return new Promise(done => {
+  if ([WebSocket.CONNECTING, WebSocket.OPEN].includes(socket?.readyState)) return connecting;
+  return connecting = new Promise(done => {
     socket = new WebSocket(`${location.origin.replace("http", "ws")}/ws?clientId=${clientId}`);
     socket.binaryType = "arraybuffer";
     socket.onopen = socket.onerror = done;
@@ -1351,6 +1367,10 @@ function connect() {
     };
   });
 }
+
+// Kept all the time: it tells the program that this page is still open
+connect();
+setInterval(connect, 5000);
 
 const PHASES = { checkpoint: "Modell wird geladen", unet: "Modell wird geladen", clip: "Modell wird geladen", vae: "Modell wird geladen", prompt: "Prompt wird ausgewertet",
   poseModel: "Haltung wird gelesen", people: "Haltung wird gelesen", found: "Haltung wird gelesen", joints: "Haltung wird gelesen", finder: "Modell wird geladen", mask: "Person wird gesucht", write: "Text wird geschrieben", negative: "Prompt wird ausgewertet", sample: "Modell wird auf die Grafikkarte geladen", decode: "Bild wird fertiggestellt", whole: "Bild wird fertiggestellt", save: "Bild wird gespeichert" };
@@ -4218,8 +4238,16 @@ function showWaiting() {
     return row;
   }));
 }
-// Waiting orders exist only in this page
-addEventListener("beforeunload", e => { if (waiting.length) e.preventDefault(); });
+// The browser asks in its own words, and only if something was clicked or typed before. Waiting orders exist only in this page
+let reloading = false;
+addEventListener("keydown", e => {
+  if (e.key !== "F5" && !(e.ctrlKey && e.code === "KeyR")) return;
+  reloading = true;
+  setTimeout(() => { reloading = false; }, 1000);
+});
+addEventListener("beforeunload", e => { if (waiting.length || !reloading && !pageSettings.all.closeAtOnce) e.preventDefault(); });
+// Also sent when the page is loaded again; the program waits a moment before it ends
+addEventListener("pagehide", () => { if (!pageSettings.all.keepRunning) navigator.sendBeacon("/einfache-seite/closed"); });
 
 async function work() {
   working = $("refine").disabled = $("trainMade").hidden = true;

@@ -6,6 +6,7 @@ import mimetypes
 import os
 import re
 import threading
+import time
 from io import BytesIO
 
 import folder_paths
@@ -103,6 +104,29 @@ async def restart(request):
     if running or waiting or job["running"]:
         return web.json_response({"error": "Es läuft noch ein Auftrag. Versuche es danach noch einmal."}, status=409)
     threading.Timer(.5, os._exit, [AGAIN]).start()  # after the answer
+    return web.json_response({})
+
+
+# Ends the program after the last page was closed, but only if start.ps1 started it
+STARTED_HERE = "KOPFKINO_BRANCH" in os.environ
+opened, ending = 0., None  # when the page was last asked for; the running end_soon()
+
+
+async def end_soon():
+    while True:
+        await asyncio.sleep(10)  # a page that is only loaded again is back by then
+        if PromptServer.instance.sockets or tresor.locked:  # every open page keeps a connection, except the one that asks for the password
+            return
+        running, waiting = PromptServer.instance.prompt_queue.get_current_queue_volatile()
+        if not (running or waiting or job["running"] or time.monotonic() - opened < 10):
+            os._exit(0)
+
+
+@routes.post("/einfache-seite/closed")
+async def closed(request):
+    global ending
+    if STARTED_HERE and (not ending or ending.done()):
+        ending = asyncio.create_task(end_soon())
     return web.json_response({})
 
 
@@ -327,7 +351,10 @@ async def keep_upload(request):
 
 @web.middleware
 async def protect(request, handler):
+    global opened
     path = request.path.removeprefix("/api")
+    if path == "/extensions/einfache-seite/index.html":
+        opened = time.monotonic()
     if tresor.locked and path != "/einfache-seite/unlock":
         if path == "/extensions/einfache-seite/index.html":
             return web.FileResponse(os.path.join(os.path.dirname(__file__), "web", "gesperrt.html"))
