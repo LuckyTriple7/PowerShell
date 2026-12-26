@@ -85,6 +85,10 @@ def test_rufname():
         g, = k.create(text)
         assert g["prompt"]["inputs"]["text"] == "k1m$& neu und Kim (neu)s, k1m$& neu", g["prompt"]["inputs"]["text"]
         assert k.value("#scene") == text
+        k.page.click("#catalogOpen")
+        k.page.wait_for_selector(".sceneRow")
+        assert k.value("#catalogWho") == "k1m$& neu", "the word of the training, not the shown name"
+        k.page.click("#catalogClose")
         k.page.click("#modelName")
         assert k.page.is_hidden("#wordForm")
 

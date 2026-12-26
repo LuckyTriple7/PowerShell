@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.11.4.0] - 2026-12-26
+### Bilder erstellen
+- Geändert: Der **Szenenkatalog** trägt bei **Wer ist zu sehen?** den Rufnamen der LoRA ein statt ihres Anzeigenamens.
+
 ## [0.11.3.0] - 2026-12-26
 ### Bilder erstellen
 - Neu: Szene **In der Sauna** im **Szenenkatalog**, mit umgebundenem Handtuch.

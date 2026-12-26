@@ -923,7 +923,7 @@ section:first-child > .sceneHead { margin-top: 0; }
 </dialog>
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
-  <p>Kopfkino <span id="version">0.11.3.0</span><span id="comfyVersion"></span></p>
+  <p>Kopfkino <span id="version">0.11.4.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -3040,7 +3040,7 @@ function showMarks() {
 $("catalogOpen").onclick = async () => {
   await ownScenes.load().catch(() => {}); // saving reports it
   // The person whose LoRA is ticked, unless something else was typed
-  const chosen = chosenLoras().map(x => x.name), figure = chosen.find(x => tagsOf(x).some(tag => /^character$/i.test(tag))) ?? chosen.find(x => loraWords.all[x]), who = figure ? shownName(figure) : "";
+  const chosen = chosenLoras().map(x => x.name), figure = chosen.find(x => tagsOf(x).some(tag => /^character$/i.test(tag))) ?? chosen.find(x => loraWords.all[x]), who = figure ? wordsOf(figure)[0] ?? shownName(figure) : "";
   if ([sceneWho, ""].includes($("catalogWho").value.trim())) $("catalogWho").value = who;
   sceneWho = who;
   $("catalogInfo").textContent = $("catalogFind").value = "";
