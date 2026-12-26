@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.9.30.0] - 2026-12-26
+### Einstellungen
+- Neu: Der **Würfel** neben dem Startwert würfelt eine neue Zahl. Sie bleibt dann stehen, bis der Haken bei „Startwert behalten“ entfernt wird.
+
 ## [0.9.29.0] - 2026-12-26
 ### Einstellungen
 - Neu: Unter **Genaue Werte** steht neben Schritten, CFG, Rechenverfahren und Scheduler ein **Stern**. Er merkt sich den eingestellten Wert als Standard für das gewählte Modell.

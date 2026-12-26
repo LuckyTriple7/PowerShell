@@ -899,6 +899,14 @@ def test_standard():
         values = lambda: [k.value("#" + x) for x in ("steps", "sampler", "scheduler")]
         on = lambda: [x for x in ("steps", "cfg", "sampler", "scheduler") if page.get_attribute(f"#{x}Star", "aria-pressed") == "true"]
         assert values() == ["8", "euler", "simple"] and on() == []
+        # The die: another number each time, and the next picture really uses it
+        page.click("#roll")
+        rolled = k.value("#seed")
+        page.click("#roll")
+        assert rolled.isdigit() and k.value("#seed").isdigit() and k.value("#seed") != rolled and page.is_checked("#keep")
+        rolled = k.value("#seed")
+        g, = k.create("A tree")
+        assert str(g["sample"]["inputs"]["seed"]) == rolled == k.value("#seed")
         page.fill("#steps", "12")
         page.click("#stepsStar")
         k.wait_text("#defaultInfo", "mit 12")
@@ -934,7 +942,7 @@ def test_standard():
         k.stored["/userdata/model-defaults.json"] = {KREA: {"sampler": "gone", "steps": "9"}}
         k.open()
         assert values() == ["9", "euler", "simple"]
-        k.gallery(list(k.pictures)[0])
+        k.gallery(list(k.pictures)[1])
         page.click("#reuse")
         page.wait_for_function("document.querySelector('#steps').value === '12'")
         assert values()[1] == "res_multistep" and on() == []

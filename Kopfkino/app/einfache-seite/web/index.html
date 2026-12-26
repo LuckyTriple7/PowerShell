@@ -156,8 +156,8 @@ form:has(#secondBox[hidden], #second:disabled) .picked:has(> #secondShown) { dis
 /* Beside the label, so the field below keeps the full width; as high as a plain label */
 .starred { display: flex; gap: 4px; align-items: center; height: 20px; margin: 20px 0 8px; }
 .starred label { margin: 0 4px 0 0; }
-.starred .star { min-height: 24px; padding: 4px; line-height: 0; background: none; color: var(--second); }
-.starred .star:hover { color: var(--text); }
+.starred button { min-height: 24px; padding: 4px; line-height: 0; background: none; color: var(--second); }
+.starred button:hover { color: var(--text); }
 .starred .star[aria-pressed=true] { color: var(--accent); }
 #modelHead { display: flex; gap: 4px; align-items: center; height: 20px; margin: 20px 0 8px; }
 #modelHead label { margin: 0 4px 0 0; }
@@ -493,7 +493,7 @@ dialog::backdrop { background: #0009; }
   <select id="count"><option value="1">1 Bild</option><option value="2">2 Varianten</option><option value="3">3 Varianten</option><option value="4">4 Varianten</option><option value="6">6 Varianten</option><option value="8">8 Varianten</option></select>
   <details id="exact">
     <summary>Genaue Werte (Startwert, Schritte, Sampler, Breite und Höhe)</summary>
-    <label for="seed">Startwert (Seed), leer = Zufall</label>
+    <div class="starred"><label for="seed">Startwert (Seed), leer = Zufall</label><button type="button" id="roll" title="Neuen Startwert würfeln" aria-label="Neuen Startwert würfeln"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="4"/><path stroke-width="4" d="M8 8v.01M16 8v.01M8 16v.01M16 16v.01"/></svg></button></div>
     <input id="seed" inputmode="numeric" pattern="[0-9]{1,20}" title="Nur Ziffern">
     <label for="steps">Schritte (Steps)</label>
     <input type="number" id="steps" value="8" min="1" max="100" required>
@@ -789,7 +789,7 @@ dialog::backdrop { background: #0009; }
 </dialog>
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
-  <p>Kopfkino <span id="version">0.9.29.0</span><span id="comfyVersion"></span></p>
+  <p>Kopfkino <span id="version">0.9.30.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -2743,6 +2743,10 @@ addEventListener("pageshow", showCount); // the browser may have restored the fi
 // The hints belong to the pasted text; importPrompt runs after this and shows new ones
 $("scene").oninput = () => { $("notes").hidden = true; };
 $("seed").oninput = () => { $("keep").checked = $("seed").value !== ""; };
+$("roll").onclick = () => {
+  $("seed").value = Math.floor(Math.random() * 2 ** 48);
+  $("seed").oninput(); // like a typed one, otherwise the next picture would draw another
+};
 $("size").onchange = $("format").onchange = () => { $("width").value = $("height").value = ""; };
 // A closed <details> would hide the browser's message about an invalid field
 for (const id of ["exact", "loraFold", "pairFold"]) $(id).addEventListener("invalid", () => { $(id).open = true; }, true);
