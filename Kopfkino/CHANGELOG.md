@@ -2,6 +2,14 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.9.14.0] - 2026-12-26
+### Modelle und LoRAs
+- Neu: **Modelle und LoRAs ansehen**, neben der Modellauswahl. Die Übersicht zeigt alle Modelle, auch umgebaute, und darunter die passenden LoRAs mit einem deiner Bilder.
+- Ein Klick auf ein Bild wählt Modell oder LoRA aus. Der Stift ändert Name, Tags und Quelle, jetzt bei jedem Modell und nicht nur beim gewählten.
+- **Genaue Basis suchen** fragt bei Civitai, ob eine SDXL-Datei für Pony, Illustrious oder NoobAI gemacht ist. Dafür muss Kopfkino nach dem Update einmal neu gestartet werden.
+### Meine Bilder
+- Neu: Ein Doppelklick auf einen Ordner legt ihn als Start fest. **Meine Bilder** öffnet sich dann immer mit dieser Ansicht. Ein Doppelklick auf **Alle** stellt es zurück.
+
 ## [0.9.13.0] - 2026-12-26
 ### Aussehen
 - **Szenen** und **Zufällig abwechseln** sind jetzt zugeklappt, damit Stil und Modell ohne Scrollen zu sehen sind. Ist etwas eingetragen, steht das in der Überschrift. Kopfkino merkt sich, ob sie offen waren.

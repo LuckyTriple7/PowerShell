@@ -160,6 +160,7 @@ form:has(#secondBox[hidden], #second:disabled) .picked:has(> #secondShown) { dis
 #modelTags:empty { display: none; }
 #modelHead button, #modelHead a { min-height: 24px; padding: 4px; line-height: 0; background: none; color: var(--second); }
 #modelHead button:hover, #modelHead a:hover { color: var(--text); }
+#modelHead #browserOpen { margin: 0 -4px 0 auto; font-size: 13px; line-height: 16px; }
 .tags button { min-height: 24px; padding: 4px; line-height: 0; background: none; color: var(--second); }
 .tags a:hover, .tags button:hover { color: var(--text); }
 .words { grid-column: 1 / -1; margin: 4px 0 4px 28px; font-size: 13px; }
@@ -218,6 +219,25 @@ form:has(#secondBox[hidden], #second:disabled) .picked:has(> #secondShown) { dis
 dialog { padding: 24px; border: 1px solid var(--hair); border-radius: 16px; background: var(--page); color: inherit; }
 dialog::backdrop { background: #0009; }
 #tagEditor { width: min(480px, 96vw); }
+#browser { width: min(1400px, 96vw); max-width: none; height: 92vh; }
+#browser[open] { display: flex; flex-direction: column; }
+#browserHead { display: flex; gap: 16px; align-items: center; justify-content: space-between; }
+#browserText { flex: none; margin-top: 16px; }
+#browserGroups { flex: none; }
+#browserInfo { margin: 0 0 8px; font-size: 13px; color: var(--second); overflow-wrap: anywhere; }
+#browserList { flex: 1; min-height: 0; margin: 0 -12px; padding: 0 12px 12px; overflow-y: auto; border-top: 1px solid var(--hair); }
+#browserList h3 { margin: 24px 0 0; font-size: 16px; line-height: 24px; font-weight: 600; }
+#browserList h4 { margin: 16px 0 8px; font-weight: 500; }
+#browserList p { margin: 4px 0; font-size: 13px; color: var(--second); }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 20px 16px; }
+.cover { display: grid; place-items: center; width: 100%; aspect-ratio: 4 / 5; padding: 0; overflow: hidden; font-size: 13px; font-weight: 400; color: var(--second); background: var(--stage); }
+.cover img { width: 100%; height: 100%; object-fit: cover; border-radius: 8px; }
+.cover[aria-pressed=true] { outline: 3px solid var(--accent); outline-offset: 2px; }
+.card > div:not(.tags) { display: flex; gap: 4px; align-items: start; margin-top: 8px; }
+.card .name { flex: 1; min-width: 0; font-weight: 500; overflow-wrap: anywhere; }
+.card .name + *, .card .name ~ a { flex: none; min-height: 24px; padding: 4px; line-height: 0; background: none; color: var(--second); }
+.card .name ~ :hover { color: var(--text); }
+.card .tags { margin: 4px 0 0; }
 #tagEditor h2 { overflow-wrap: anywhere; }
 #nameForm, #wordForm, #tagForm, #linkForm { display: grid; grid-template-columns: 1fr auto; gap: 0 8px; margin-bottom: 24px; }
 #wordForm[hidden] { display: none; }
@@ -374,7 +394,7 @@ dialog::backdrop { background: #0009; }
     <p id="poseInfo"></p>
     <div class="picked"><img id="poseShown" alt="Vorlage für die Haltung" hidden><button type="button" data-field="pose" title="Vorlage entfernen" aria-label="Vorlage entfernen"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   </div>
-  <div id="modelHead"><label for="model">Modell</label><button type="button" id="modelName" title="Name, Tags und Quelle ändern" aria-label="Name, Tags und Quelle des Modells ändern"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-5L16 4l4 4L9 19zM13 7l4 4"/></svg></button><span id="modelLink"></span></div>
+  <div id="modelHead"><label for="model">Modell</label><button type="button" id="modelName" title="Name, Tags und Quelle ändern" aria-label="Name, Tags und Quelle des Modells ändern"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-5L16 4l4 4L9 19zM13 7l4 4"/></svg></button><span id="modelLink"></span><button type="button" id="browserOpen">Modelle und LoRAs ansehen</button></div>
   <div id="modelFilter" class="choices" role="group" aria-label="Modelle nach Tags filtern" hidden></div>
   <select id="model"><option value="krea2_turbo_nvfp4.safetensors">Krea 2, schnell (nvfp4, 8 GB)</option><option value="krea2_turbo_fp8.safetensors">Krea 2, genauer, langsamer (FP8, 13 GB)</option><option value="krea2_turbo_fp8_scaled.safetensors">Krea 2, genauer, offiziell (FP8 scaled, 13 GB)</option><option value="flux3_klein_fp8_scaled.safetensors">FLUX 3 Klein (6 GB)</option><option value="flux-2-klein-4b-fp8.safetensors">FLUX.2 Klein 4B (nur 4 Schritte, 4 GB)</option><option value="anima-turbo-v1.2.safetensors">Anima Turbo (Anime und Zeichnungen, nur aus Text, 4 GB)</option><option value="z_image_turbo_nvfp4.safetensors">Z-Image-Turbo (nur aus Text, 5 GB)</option><option value="Chroma1-HD-fp8mixed.safetensors">Chroma1-HD (nur aus Text, langsamer, 9 GB)</option><option value="sd_xl_base_1.0.safetensors">SDXL 1.0 (älter, nur aus Text, 7 GB)</option></select>
   <div id="modelTags" class="tags"></div>
@@ -542,6 +562,13 @@ dialog::backdrop { background: #0009; }
   <div id="selection" hidden><span id="selected" role="status"></span><select id="moveSelected" aria-label="In Ordner legen" autocomplete="off"></select><button type="button" id="trashSelected">In den Papierkorb</button><button type="button" id="deleteSelected" class="primary">Löschen</button><button type="button" id="sendSelected">Senden an …</button><button type="button" id="jpgSelected">Als JPG speichern</button><button type="button" id="copySelected">Kopieren nach …</button><button type="button" id="shareSelected" hidden>Link erstellen</button><button type="button" id="pairSelected" title="Zwei Figuren in ein neues Bild setzen. Das zuerst angehakte ist Bild 1" hidden>Beide als Vorlage nehmen</button><button type="button" id="trainSelected">Als Trainingsbilder speichern</button><button type="button" id="unselect">Auswahl aufheben</button></div>
 </details>
 </section>
+<dialog id="browser" aria-labelledby="browserTitle">
+  <div id="browserHead"><h2 id="browserTitle">Modelle und LoRAs</h2><button type="button" id="browserClose">Fertig</button></div>
+  <input type="search" id="browserText" autocomplete="off" aria-label="Modelle und LoRAs suchen" placeholder="Suchen (Name oder Tag)">
+  <div id="browserGroups" class="choices" role="group" aria-label="Nach Basis filtern"></div>
+  <p id="browserInfo" role="status"></p>
+  <div id="browserList"></div>
+</dialog>
 <dialog id="tagEditor" aria-labelledby="tagLora">
   <h2 id="tagLora"></h2>
   <p id="fileInfo"></p>
@@ -704,7 +731,7 @@ dialog::backdrop { background: #0009; }
 </dialog>
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
-  <p>Kopfkino <span id="version">0.9.13.0</span><span id="comfyVersion"></span></p>
+  <p>Kopfkino <span id="version">0.9.14.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -724,6 +751,7 @@ dialog::backdrop { background: #0009; }
   <h3>Gut zu wissen</h3>
   <dl class="facts">
     <dt>Ordner, Verschlüsselung und Passwort</dt><dd>Stehen in den Einstellungen, das ist das Zahnrad oben rechts.</dd>
+    <dt>Welche LoRA passt zu welchem Modell?</dt><dd>Neben „Modell“ auf „Modelle und LoRAs ansehen“ klicken.</dd>
     <dt>Neues Modell oder neue LoRA fehlt in der Liste</dt><dd>Datei in den passenden Unterordner des Modellordners legen, dann „Zurücksetzen“ anklicken.</dd>
     <dt>„Speicher voll“ oder sehr langsam</dt><dd>Bildgröße „Normal“ wählen, andere Programme schließen, „Speicher freigeben“ anklicken.</dd>
     <dt>Bilder weitergeben</dt><dd>In jeder PNG-Datei stehen Prompt, Modell und LoRAs.</dd>
@@ -1468,7 +1496,7 @@ async function listLoras() {
       $("loras").append(row);
     }
     showFamily();
-    await Promise.allSettled([loraTags.load(), modelTags.load(), loraLinks.load(), loraNames.load(), loraWords.load(), loraTriggers.load(), loraFigures.load(), pageSettings.load(), modelNames.load(), modelLinks.load(), loraHashes.load(), modelHashes.load(), loraAliases.load(), modelAliases.load()]); // the editor reports it, the LoRAs work without tags
+    await Promise.allSettled([loraTags.load(), modelTags.load(), loraLinks.load(), loraNames.load(), loraWords.load(), loraTriggers.load(), loraFigures.load(), pageSettings.load(), modelNames.load(), modelLinks.load(), loraHashes.load(), modelHashes.load(), loraAliases.load(), modelAliases.load(), fileBases.load()]); // the editor reports it, the LoRAs work without tags
     showNames();
   } catch (err) {
     $("loraInfo").textContent = "LoRAs konnten nicht geladen werden. " + err.message;
@@ -1501,6 +1529,7 @@ function loraStore(file) {
 }
 const loraTags = loraStore("lora-tags.json"), modelTags = loraStore("model-tags.json"), loraLinks = loraStore("lora-links.json"), loraNames = loraStore("lora-names.json"), loraWords = loraStore("lora-words.json"), loraTriggers = loraStore("lora-triggers.json"), loraFigures = loraStore("lora-figures.json"), pageSettings = loraStore("page-settings.json"), modelNames = loraStore("model-names.json"), modelLinks = loraStore("model-links.json"), loraHashes = loraStore("lora-hashes.json"), modelHashes = loraStore("model-hashes.json");
 // Names used in prompts of others, by their plain form, for files that are called differently here
+const fileBases = loraStore("file-bases.json"); // what Civitai says a model or LoRA is made for, "?" if it knows nothing
 const loraAliases = loraStore("lora-aliases.json"), modelAliases = loraStore("model-aliases.json");
 const shownName = lora => loraNames.all[lora] || plainName(lora), shownModel = model => modelNames.all[model] || plainName(model);
 // The complete address, or "" if it is not a web address; anything else, like javascript:, must not become a link
@@ -1572,8 +1601,9 @@ function showNames() {
   showTags();
   showFilterChoices();
 }
+const modelOption = file => [...$("model").options].find(o => o.value === file);
 const showEditorTitle = () => {
-  $("tagLora").textContent = editsModel ? $("model").selectedOptions[0].text : shownName(taggedLora);
+  $("tagLora").textContent = editsModel ? modelOption(taggedLora).text : shownName(taggedLora);
   $("wordHelp").textContent = `Schreib im Prompt einfach „${shownName(taggedLora)}“. Ist die LoRA angekreuzt, setzt Kopfkino dafür den Rufnamen ein.`;
 };
 // The same window for LoRAs and models
@@ -1582,7 +1612,7 @@ function openEditor(file, isModel) {
   taggedLora = file;
   editsModel = isModel;
   showEditorTitle();
-  $("nameNew").placeholder = isModel ? $("model").selectedOptions[0].dataset.label : plainName(file);
+  $("nameNew").placeholder = isModel ? modelOption(file).dataset.label : plainName(file);
   $("nameNew").value = (isModel ? modelNames : loraNames).all[file] ?? "";
   $("wordForm").hidden = isModel;
   $("wordNew").value = loraWords.all[file] ?? "";
@@ -1642,35 +1672,48 @@ function showWordSearch() {
   $("findWords").textContent = asking ? "Suche abbrechen" : `Trigger Words suchen (${count} ${count === 1 ? "LoRA" : "LoRAs"})`;
 }
 let asking = false;
+// One file after the other. keep stores an answer and tells whether Civitai knew something, undefined if the program is too old
+async function askAll(files, isModel, info, keep) {
+  let done = 0, found = 0, failed = 0, problem = "";
+  try {
+    for (const name of files) {
+      if (!asking || problem) break;
+      info.textContent = `${isModel(name) ? "Modell" : "LoRA"} ${++done} von ${files.length}: ${(isModel(name) ? shownModel : shownName)(name)} …`;
+      const { status, answer } = await askSource(name, isModel(name));
+      if (status === 200 || status === 404 || status === 405) {
+        const known = await keep(name, answer, status);
+        if (known === undefined) problem = RESTART_FIRST;
+        else if (known) found++;
+      } else if (!status) problem = "Läuft das Programm noch?";
+      else if (++failed === 3) problem = "Civitai antwortet gerade nicht. Versuche es später noch einmal, es geht dann an derselben Stelle weiter.";
+    }
+  } catch { problem = "Die Antwort konnte nicht gespeichert werden. Läuft das Programm noch?"; }
+  return { done, found, failed: failed && !problem && `${failed} ließen sich nicht abfragen.`, start: problem || (asking ? "Fertig." : "Abgebrochen.") };
+}
 $("findWords").onclick = async () => {
   if (asking) { asking = false; return; }
   asking = true;
   showWordSearch();
-  const names = unasked(), info = $("wordSearchInfo");
-  let done = 0, found = 0, failed = 0, problem = "";
-  try {
-    for (const name of names) {
-      if (!asking || problem) break;
-      info.textContent = `LoRA ${++done} von ${names.length}: ${shownName(name)} …`;
-      const { status, answer } = await askSource(name, false);
-      if (status === 200 && answer.words || status === 404 && answer.sha256) {
-        await loraTriggers.save(name, answer.words ?? []);
-        if (answer.words?.length) found++;
-      } else if (status === 200 || status === 404 || status === 405) problem = RESTART_FIRST;
-      else if (!status) problem = "Läuft das Programm noch?";
-      else if (++failed === 3) problem = "Civitai antwortet gerade nicht. Versuche es später noch einmal, es geht dann an derselben Stelle weiter.";
-    }
-  } catch { problem = "Die Trigger Words konnten nicht gespeichert werden. Läuft das Programm noch?"; }
-  info.textContent = [problem || (asking ? "Fertig." : "Abgebrochen."), `Bei ${found} von ${done} LoRAs nennt Civitai Trigger Words.`, found && "Du findest sie neben der LoRA hinter dem „i“.", failed && !problem && `${failed} ließen sich nicht abfragen.`].filter(Boolean).join(" ");
+  const { done, found, failed, start } = await askAll(unasked(), () => false, $("wordSearchInfo"), async (name, answer, status) => {
+    if (!(status === 200 && answer.words || status === 404 && answer.sha256)) return;
+    await loraTriggers.save(name, answer.words ?? []);
+    return !!answer.words?.length;
+  });
+  $("wordSearchInfo").textContent = [start, `Bei ${found} von ${done} LoRAs nennt Civitai Trigger Words.`, found && "Du findest sie neben der LoRA hinter dem „i“.", failed].filter(Boolean).join(" ");
   asking = false;
   showTags();
 };
+function editButton(file, isModel, label) {
+  const title = isModel ? "Name, Tags und Quelle ändern" : "Name, Rufname, Tags und Quelle ändern";
+  const edit = Object.assign(document.createElement("button"), { type: "button", className: "edit", title, ariaLabel: `${title} von ${label}`, onclick: () => openEditor(file, isModel) });
+  edit.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-5L16 4l4 4L9 19zM13 7l4 4"/></svg>';
+  return edit;
+}
+const tagSigns = tags => tags.map(x => Object.assign(document.createElement("span"), { textContent: x }));
 function showTags() {
   for (const row of loraRows()) {
-    const name = row.dataset.name, edit = Object.assign(document.createElement("button"), { type: "button", title: "Name, Rufname, Tags und Quelle ändern", ariaLabel: "Name, Rufname, Tags und Quelle ändern von " + shownName(name) });
-    edit.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-5L16 4l4 4L9 19zM13 7l4 4"/></svg>';
-    edit.onclick = () => openEditor(name, false);
-    row.querySelector(".tags").replaceChildren(...tagsOf(name).map(x => Object.assign(document.createElement("span"), { textContent: x })), wordButton(row), edit, sourceLink(loraLinks.all[name], shownName(name)));
+    const name = row.dataset.name;
+    row.querySelector(".tags").replaceChildren(...tagSigns(tagsOf(name)), wordButton(row), editButton(name, false, shownName(name)), sourceLink(loraLinks.all[name], shownName(name)));
   }
   showWordSearch();
   showPair();
@@ -1684,7 +1727,7 @@ function showModelTags() {
   for (const tag of modelFilterTags) if (!tags.includes(tag)) modelFilterTags.delete(tag);
   const matches = o => [...modelFilterTags].every(tag => tagsOf(o.value, modelTags).includes(tag));
   for (const o of options) o.hidden = !matches(o);
-  $("modelTags").replaceChildren(...tagsOf($("model").value, modelTags).map(x => Object.assign(document.createElement("span"), { textContent: x })));
+  $("modelTags").replaceChildren(...tagSigns(tagsOf($("model").value, modelTags)));
   $("modelFilter").hidden = !tags.length;
   $("modelFilterInfo").hidden = !modelFilterTags.size;
   $("modelFilterInfo").textContent = `${options.filter(matches).length} von ${options.length} Modellen passen.` + (matches($("model").selectedOptions[0]) ? "" : " Das gewählte gehört nicht dazu.");
@@ -1801,6 +1844,7 @@ $("findSource").onclick = async () => {
   const { status, answer } = await askSource(file, isModel), found = status === 200 ? answer : null, sum = answer.sha256;
   if (found?.words && !isModel) await loraTriggers.save(file, found.words).then(showTags, () => { unsaved = " Die Trigger Words konnten nicht gespeichert werden."; });
   if (sum) await (isModel ? modelHashes : loraHashes).save(file, sum).catch(() => { unsaved = " Die Prüfsumme konnte nicht gespeichert werden."; });
+  if (found?.base) await fileBases.save(file, found.base).catch(() => {}); // the overview can ask again
   $("findSource").disabled = false;
   // Someone may have closed the window or opened it for another file meanwhile
   if (!$("tagEditor").open || file !== taggedLora || isModel !== editsModel) return;
@@ -1836,6 +1880,153 @@ document.addEventListener("keydown", e => { if (e.key === "Enter") anyStep(e); }
 const loraRows = () => [...document.querySelectorAll(".lora")];
 const fits = row => ["unbekannt", familyOf($("model").value)].includes(row.dataset.family);
 const readable = family => ({ krea2: "Krea 2", flux3: "FLUX 3", flux2klein: "FLUX.2 Klein 4B", zimage: "Z-Image", chroma: "Chroma", anima: "Anima", qwen21: "Qwen Image 2.1" })[family] ?? family;
+
+// Overview of all models and LoRAs, grouped by what they are made for. The file itself does not tell
+// SDXL and what others built on it apart, so there Civitai's answer counts, else the file name
+const BUILT_ON_SDXL = { Illustrious: /illustrious/i, Pony: /pony/i, NoobAI: /noob/i };
+const UNKNOWN_BASE = "Basis unbekannt", WRONG_FOLDER = "Falscher Ordner";
+function groupOf(file, family) {
+  if (family === "unbekannt") return UNKNOWN_BASE;
+  if (family.startsWith("ganzes Modell")) return WRONG_FOLDER;
+  if (family !== "SDXL" || MODELS[file]) return readable(family);
+  const said = fileBases.all[file], text = said && said !== "?" ? said : file;
+  return Object.keys(BUILT_ON_SDXL).find(x => BUILT_ON_SDXL[x].test(text)) ?? "SDXL";
+}
+const loraRow = name => loraRows().find(row => row.dataset.name === name);
+const browserFiles = () => [
+  ...[...$("model").options].map(o => ({ file: o.value, isModel: true, label: o.text.replace(" (umgebautes Modell)", ""), tags: tagsOf(o.value, modelTags), family: familyOf(o.value), note: MODELS[o.value] ? "Original" : "Umgebautes Modell" })),
+  ...loraRows().map(row => ({ file: row.dataset.name, isModel: false, label: shownName(row.dataset.name), tags: tagsOf(row.dataset.name), family: row.dataset.family, note: row.dataset.family.startsWith("ganzes Modell") ? row.dataset.family : "" })),
+].map(x => ({ ...x, group: groupOf(x.file, x.family) }));
+const withoutBase = () => browserFiles().filter(x => x.family === "SDXL" && !MODELS[x.file] && !fileBases.all[x.file]);
+// The model a LoRA needs: the chosen one if it fits, else the first of its group or family that is not locked
+function modelFor(row) {
+  if (fits(row)) return $("model").value;
+  const able = [...$("model").options].map(o => o.disabled ? "" : o.value).filter(x => x && familyOf(x) === row.dataset.family), group = groupOf(row.dataset.name, row.dataset.family);
+  return able.find(x => groupOf(x, familyOf(x)) === group) ?? able[0];
+}
+let browserGroup = "", coverPictures = [];
+function showBrowser() {
+  const files = browserFiles(), groups = new Map(), list = $("browserList"), top = list.scrollTop, at = document.activeElement, card = at?.closest(".card");
+  for (const x of files) groups.set(x.group, [...groups.get(x.group) ?? [], x]);
+  if (!groups.has(browserGroup)) browserGroup = "";
+  // What can be used stands first
+  const names = [...groups.keys()].sort((a, b) => groups.get(b).some(x => x.isModel) - groups.get(a).some(x => x.isModel) || a.localeCompare(b, "de"));
+  tagButtons($("browserGroups"), ["", ...names], x => x === browserGroup, x => { browserGroup = x; showBrowser(); list.scrollTop = 0; }, x => x ? `${x} (${groups.get(x).length})` : `Alle (${files.length})`);
+  const words = $("browserText").value.toLowerCase().split(/\s+/).filter(Boolean);
+  const matches = x => words.every(word => [x.file, x.label, ...x.tags].join("\n").toLowerCase().includes(word));
+  const element = (type, textContent) => Object.assign(document.createElement(type), { textContent });
+  list.replaceChildren(...names.filter(x => !browserGroup || x === browserGroup).flatMap(name => {
+    const all = groups.get(name), found = all.filter(matches), models = found.filter(x => x.isModel), loras = found.filter(x => !x.isModel);
+    if (!found.length) return [];
+    const section = document.createElement("section"), hasModel = all.some(x => x.isModel);
+    const hint = name === UNKNOWN_BASE ? "Kopfkino erkennt nicht, zu welchem Modell diese LoRAs gehören. Sie lassen sich bei jedem auswählen."
+      : name in BUILT_ON_SDXL ? (hasModel ? "Baut auf SDXL auf. LoRAs für SDXL laufen hier auch, wirken aber oft schwächer." : "Dafür ist kein eigenes Modell installiert. Diese LoRAs laufen auch mit SDXL, wirken dort aber oft schwächer.")
+      : !hasModel && name !== WRONG_FOLDER && "Dafür ist kein passendes Modell installiert.";
+    section.append(element("h3", name));
+    if (hint) section.append(element("p", hint));
+    for (const [title, part] of [["Modelle", models], ["Passende LoRAs", loras]]) if (part.length) {
+      const grid = Object.assign(document.createElement("div"), { className: "cards" });
+      grid.append(...part.map(fileCard));
+      if (name !== UNKNOWN_BASE && name !== WRONG_FOLDER) section.append(element("h4", `${title} (${part.length})`));
+      section.append(grid);
+    }
+    return section;
+  }));
+  if (!list.children.length) list.append(element("p", "Nichts gefunden."));
+  if ("SDXL" === browserGroup || browserGroup in BUILT_ON_SDXL || !browserGroup) list.append(...baseSearch(element));
+  showChosen();
+  showCovers();
+  list.scrollTop = top;
+  if (card) [...list.querySelectorAll(".card")].find(x => x.dataset.name === card.dataset.name && x.dataset.model === card.dataset.model)?.querySelector("." + (at.className || "edit"))?.focus({ preventScroll: true });
+}
+function fileCard({ file, isModel, label, tags, note }) {
+  const card = document.createElement("div"), cover = document.createElement("button"), line = document.createElement("div"), signs = document.createElement("div");
+  card.className = "card";
+  card.dataset.name = file;
+  card.dataset.model = isModel ? "1" : "";
+  Object.assign(cover, { type: "button", className: "cover", ariaLabel: label + " verwenden", textContent: "Noch kein Bild", onclick: () => useFile(file, isModel) });
+  line.append(Object.assign(document.createElement("span"), { className: "name", textContent: label, title: file }), editButton(file, isModel, label), sourceLink((isModel ? modelLinks : loraLinks).all[file], label));
+  signs.className = "tags";
+  signs.append(...tagSigns(tags));
+  card.append(cover, line);
+  if (note) card.append(Object.assign(document.createElement("p"), { textContent: note }));
+  if (tags.length) card.append(signs);
+  return card;
+}
+function useFile(file, isModel) {
+  const row = isModel ? null : loraRow(file), model = isModel ? file : modelFor(row);
+  if ($("model").value !== model) {
+    $("model").value = model;
+    $("model").onchange();
+  }
+  if (row) {
+    const box = row.querySelector("[type=checkbox]");
+    box.checked = !box.checked;
+    box.onchange();
+  }
+  showChosen();
+}
+function showChosen() {
+  for (const card of $("browserList").querySelectorAll(".card")) {
+    const file = card.dataset.name, cover = card.querySelector(".cover"), row = card.dataset.model ? null : loraRow(file);
+    cover.ariaPressed = String(row ? row.querySelector("[type=checkbox]").checked : $("model").value === file);
+    cover.disabled = row ? $("loras").disabled || !modelFor(row) : modelOption(file).disabled;
+  }
+  const loras = chosenLoras().map(x => shownName(x.name));
+  $("browserInfo").textContent = `Ausgewählt: ${[$("model").selectedOptions[0].text, ...loras].join(" + ")}.` + (locked ? " Bei deinem Foto sind LoRAs und umgebaute Modelle gesperrt." : " Ein Klick auf ein Bild wählt aus.");
+}
+// The newest favourite made with it, else the newest picture; for a LoRA rather one that shows it alone
+function showCovers() {
+  if (!$("browser").open) return;
+  const known = coverPictures.filter(name => details.has(name) && !isTrashed(name));
+  for (const card of $("browserList").querySelectorAll(".card")) {
+    const file = card.dataset.name, made = known.filter(name => card.dataset.model ? details.get(name).model === file : details.get(name).loras.includes(file));
+    const name = made.find(isStar) ?? (!card.dataset.model && made.find(x => details.get(x).loras.length === 1) || made[0]);
+    if (!name || card.dataset.cover === name) continue;
+    card.dataset.cover = name;
+    const img = Object.assign(new Image(), { loading: "lazy", alt: "" });
+    img.src = pictureUrl(name);
+    card.querySelector(".cover").replaceChildren(img);
+  }
+}
+function baseSearch(element) {
+  const count = withoutBase().length;
+  if (!count && !asking) return [];
+  const go = Object.assign(element("button", asking ? "Suche abbrechen" : `Genaue Basis suchen (${count} ${count === 1 ? "Datei" : "Dateien"})`), { type: "button", id: "findBases" }), info = element("p", "SDXL, Pony, Illustrious und NoobAI sehen in der Datei gleich aus. Civitai kennt den Unterschied und wird mit der Prüfsumme gefragt, die Datei selbst wird nicht übertragen. Bei großen Modellen dauert das etwas.");
+  go.style.marginTop = "24px";
+  go.onclick = async () => {
+    if (asking) { asking = false; return; }
+    asking = true;
+    go.textContent = "Suche abbrechen";
+    const files = withoutBase(), models = new Set(files.filter(x => x.isModel).map(x => x.file));
+    const { done, found, failed, start } = await askAll(files.map(x => x.file), x => models.has(x), $("browserInfo"), async (name, answer, status) => {
+      if (!(status === 200 && answer.base !== undefined || status === 404 && answer.sha256)) return;
+      await fileBases.save(name, answer.base || "?");
+      return !!answer.base;
+    });
+    asking = false;
+    showWordSearch();
+    showBrowser();
+    $("browserInfo").textContent = [start, `Civitai kennt ${found} von ${done} Dateien.`, failed].filter(Boolean).join(" ");
+  };
+  return [go, info];
+}
+$("browserOpen").onclick = async () => {
+  $("browserText").value = "";
+  browserGroup = groupOf($("model").value, familyOf($("model").value));
+  $("browser").showModal();
+  showBrowser();
+  $("browserList").scrollTop = 0;
+  try {
+    await Promise.allSettled([favourites.load(), trash.load()]);
+    coverPictures = await listPictures();
+    showCovers();
+    await readDetails(coverPictures);
+  } catch { /* the overview also works without pictures */ }
+};
+$("browserText").oninput = showBrowser;
+$("browserClose").onclick = () => $("browser").close();
+$("tagEditor").onclose = () => { if ($("browser").open) showBrowser(); };
 
 // Two figures in one picture. A LoRA changes the whole picture, two would give both the same face.
 // So each figure gets a picture of its own first, kept in loraFigures, and both serve as originals without any LoRA
@@ -3637,11 +3828,26 @@ function showFolders() {
   $("trashSelected").textContent = inTrash ? "Wiederherstellen" : "In den Papierkorb";
   $("folderRename").hidden = $("folderDelete").hidden = !own;
   tagButtons($("folders"), names.length || hidden || inTrash ? ["all", ...names.length ? ["none", ...names.map(x => "f:" + x)] : [], ...hidden || inTrash ? ["trash"] : []] : [], x => x === folder, openFolder,
-    x => `${x === "all" ? "Alle" : x === "none" ? "Ohne Ordner" : x === "trash" ? "Papierkorb" : x.slice(2)} (${x === "all" ? shown.length : x === "trash" ? hidden : counts.get(x)?.length ?? 0})`);
+    x => `${x === "all" ? "Alle" : x === "none" ? "Ohne Ordner" : x === "trash" ? "Papierkorb" : x.slice(2)} (${x === "all" ? shown.length : x === "trash" ? hidden : counts.get(x)?.length ?? 0})${x === pageSettings.all.startFolder ? " · Start" : ""}`);
+  for (const button of $("folders").children) if (button.dataset.tag !== "trash") button.title = "Doppelklick: „Meine Bilder“ immer mit dieser Ansicht öffnen";
 }
+async function setStart(key) {
+  try {
+    await pageSettings.save("startFolder", key === "all" ? "" : key); // "all" is where it starts anyway
+    showFolders();
+  } catch {
+    $("deleteInfo").textContent = "Der Startordner konnte nicht gespeichert werden. Läuft das Programm noch?";
+    $("deleteInfo").hidden = false;
+  }
+}
+// The first click draws the buttons anew, so the browser itself never reports a double click here
+let lastClick = { key: "", time: 0 };
 function openFolder(key) {
+  const now = performance.now(), twice = lastClick.key === key && now - lastClick.time < 500;
+  lastClick = { key, time: twice ? 0 : now };
   folder = key;
   filterPictures();
+  if (twice && key !== "trash") setStart(key);
 }
 // One change after the other, each based on the saved file
 function changeFolders(edit, open = () => folder) {
@@ -3722,7 +3928,7 @@ $("folderRename").onclick = async () => {
     info.hidden = false;
     return;
   }
-  await changeFolders(all => { all[name] = all[old] ?? []; delete all[old]; }, () => "f:" + name);
+  if (await changeFolders(all => { all[name] = all[old] ?? []; delete all[old]; }, () => "f:" + name) && pageSettings.all.startFolder === "f:" + old) await setStart("f:" + name);
 };
 $("folderDelete").onclick = async () => {
   const name = folder.slice(2);
@@ -3739,9 +3945,10 @@ function passes(name) {
   if (from && to && from > to) [from, to] = [to, from];
   return !!x && (!$("byStar").checked || isStar(name)) && (!from || x.day >= from) && (!to || x.day <= to) && (!model || x.model === model) && (!lora || x.loras.includes(lora)) && $("byText").value.toLowerCase().split(/\s+/).every(word => x.text.includes(word) || [...x.loras.map(shownName), shownModel(x.model ?? "")].some(y => y.toLowerCase().includes(word)));
 }
-async function readDetails() {
-  for (const name of [...pictures]) {
+async function readDetails(names = pictures) {
+  for (const name of [...names]) {
     if (details.has(name)) continue;
+    if (details.size % 25 === 24) showCovers();
     try {
       // The graph stands at the start of the file, so the picture itself is not loaded
       const r = await fetch(pictureUrl(name), { headers: { Range: "bytes=0-262143" }, cache: "no-store" });
@@ -3752,6 +3959,7 @@ async function readDetails() {
       details.set(name, { day, model: x?.model, loras: x?.loras.map(l => l.name) ?? [], text: [name, ...facts(g, x).flat()].join("\n").toLowerCase() });
     } catch { /* tried again next time */ }
   }
+  showCovers();
   showFilterChoices();
   filterPictures();
 }
@@ -3837,7 +4045,8 @@ $("gallery").ontoggle = async () => {
   if (!$("gallery").open) return;
   $("galleryInfo").textContent = "Wird geladen …";
   try {
-    await Promise.allSettled([favourites.load(), folders.load(), trash.load()]); // saving reports it
+    await Promise.allSettled([favourites.load(), folders.load(), trash.load(), pageSettings.load()]); // saving reports it
+    folder = pageSettings.all.startFolder ?? folder;
     readFolders();
     pictures = await listPictures();
     countPictures();

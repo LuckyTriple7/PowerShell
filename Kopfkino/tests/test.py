@@ -11,6 +11,7 @@ import traceback
 import zipfile
 from multiprocessing import Pool
 from pathlib import Path
+from urllib.parse import unquote
 
 from nachbau import ANIMA, APP, CHROMA, CODE, FLUX, KLEIN, KREA, POSE_LORA, QWEN, REBUILT, SDXL, ZIMAGE, file, kopfkino, png
 
@@ -106,6 +107,62 @@ def test_trigger():
         assert k.value("#scene") == "st1l, Ein Baum"
         page.click(stil)
         assert page.is_hidden('.lora[data-name="stil.safetensors"] .words')
+
+
+def test_uebersicht():
+    with kopfkino() as k:
+        page = k.page
+        k.create("Ein Baum")
+        tick(k, "stil.safetensors")
+        k.create("Ein Haus")
+        tree, house = k.pictures
+
+        def card(name, inside=""):
+            return page.locator(f'#browserList .card[data-name="{name}"] {inside}')
+        page.click("#browserOpen")
+        assert card("stil.safetensors", ".cover").get_attribute("aria-pressed") == "true"
+        assert card(REBUILT).count() and not card("alt.safetensors").count(), "opens with the group of the chosen model"
+        card("stil.safetensors", "img").wait_for()
+        assert house in unquote(card("stil.safetensors", "img").get_attribute("src")) and "Noch kein Bild" in card("zweite.safetensors").text_content()
+        # A model that is not the chosen one
+        card(REBUILT, ".edit").click()
+        assert page.input_value("#nameNew") == "" and "umbau_krea" in k.text("#tagLora")
+        page.fill("#nameNew", "Mein Umbau")
+        page.fill("#tagNew", "Foto")
+        page.click("#tagForm button")
+        page.wait_for_selector("#tagChoices [aria-pressed=true]")
+        page.click("#tagClose")
+        page.wait_for_function("document.querySelector('#browserList').textContent.includes('Mein Umbau')")
+        assert k.value("#model") == KREA and k.stored["/userdata/model-names.json"] == {REBUILT: "Mein Umbau"}
+        assert page.evaluate("document.activeElement.closest('.card').dataset.name") == REBUILT, "the focus returns to the card"
+        card(REBUILT, ".cover").click()
+        assert k.value("#model") == REBUILT and "Mein Umbau" in k.text("#browserInfo")
+        # The LoRA of another model brings its model along
+        page.click("#browserGroups button:has-text('Alle')")
+        page.fill("#browserText", "alt")
+        assert page.locator("#browserList .card").count() == 1
+        card("alt.safetensors", ".cover").click()
+        assert k.value("#model") == SDXL and page.is_checked('.lora[data-name="alt.safetensors"] [type=checkbox]')
+        assert not page.is_checked('.lora[data-name="stil.safetensors"] [type=checkbox]')
+        # Only Civitai knows what an SDXL file is made for
+        page.click("#findBases")
+        k.wait_text("#browserInfo", "Civitai kennt 0 von 1")
+        k.stored["/userdata/file-bases.json"] = {}
+        page.evaluate("fileBases.load().then(showBrowser)")
+        found = {"url": "https://civitai.com/models/1", "title": "Alt", "sha256": "00", "words": []}
+        k.source["alt.safetensors"] = (found, 200)
+        page.click("#findBases")
+        k.wait_text("#browserInfo", "neu gestartet")
+        k.source["alt.safetensors"] = ({**found, "base": "Illustrious"}, 200)
+        page.click("#findBases")
+        k.wait_text("#browserInfo", "Civitai kennt 1 von 1")
+        assert "Illustrious" in page.text_content("#browserList h3") and not page.locator("#findBases").count()
+        page.click("#browserClose")
+        # A real photo locks LoRAs and rebuilt models here too
+        page.select_option("#model", KREA)
+        assert is_locked(k, png())
+        page.click("#browserOpen")
+        assert card("stil.safetensors", ".cover").is_disabled() and card(REBUILT, ".cover").is_disabled() and card(KREA, ".cover").is_enabled()
 
 
 def test_zwei_figuren():
@@ -461,6 +518,34 @@ def test_bilder():
         click(tree, ".bin")
         k.page.wait_for_function("document.querySelectorAll('#thumbs > div').length === 1")
         assert k.deleted == [tree]
+
+
+def test_startordner():
+    with kopfkino() as k:
+        page, meer = k.page, "#folders button[data-tag='f:Meer']"
+        k.create("Ein Baum")
+        k.create("Ein Haus am Meer")
+        tree, house = k.pictures
+        k.stored["/userdata/picture-folders.json"] = {"Meer": [house]}
+        k.gallery()
+        assert k.shown() == [house, tree]
+        page.dblclick(meer)
+        k.wait_text(meer, "Start")
+        page.click("#folders button[data-tag='all']")
+        k.gallery()
+        assert k.shown() == [house]
+        page.reload()
+        k.ready()
+        page.wait_for_selector("#thumbs > div:not([hidden])")
+        assert k.shown() == [house], "also after loading the page again"
+        k.wait_text("#galleryInfo", "Neueste")
+        page.evaluate("prompt = () => 'See'")
+        page.click("#folderRename")
+        k.wait_text("#folders", "See (1) · Start")
+        page.dblclick("#folders button[data-tag='all']")
+        page.wait_for_function("!document.querySelector('#folders').textContent.includes('Start')")
+        k.gallery()
+        assert k.shown() == [house, tree]
 
 
 def test_kopieren():
