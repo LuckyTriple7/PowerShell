@@ -787,6 +787,8 @@ def test_trainingsbilder():
         assert k.text("#trainSave") == "23 Bilder speichern"
         page.click("#trainRows img >> nth=0")
         page.wait_for_selector("#zoom[open]")
+        page.keyboard.press("ArrowRight")
+        assert page.evaluate("document.querySelector('#zoomed').src === document.querySelectorAll('#trainRows img')[1].src")
         page.click("#zoomClose")
         page.fill("#trainName", "Figur")
         page.fill("#trainWord", "kinolook7 man")
@@ -883,6 +885,24 @@ def test_nochmal():
         page.keyboard.press("ArrowLeft")
         page.wait_for_selector("#link", state="visible")
         assert shown() == 9
+        # The same in the large view: the page below follows, and a picture wider than the window is moved instead
+        names, large = list(k.pictures), lambda: page.evaluate("new URL(document.querySelector('#zoomed').src).searchParams.get('filename')")
+        page.click("#link")
+        for key, at in (("ArrowRight", 9), ("ArrowLeft", 8), ("ArrowLeft", 7), ("ArrowRight", 8)):
+            page.keyboard.press(key)
+            assert large() == names[at] and shown() == at, (key, large(), shown())
+        wide = page.add_style_tag(content="#zoomed { max-width: none !important; width: 5000px; }")
+        page.keyboard.press("ArrowLeft")
+        assert large() == names[8]
+        wide.evaluate("x => x.remove()")
+        page.click("#zoomClose")
+        k.gallery(names[1])  # there the newest is on the left
+        page.click("#bigView")
+        for key, at in (("ArrowRight", 0), ("ArrowRight", 0), ("ArrowLeft", 1), ("ArrowLeft", 2)):
+            page.keyboard.press(key)
+            assert large() == names[at] and page.get_attribute("#shown", "alt") == names[at], (key, large())
+        page.click("#zoomClose")
+        page.click("#close")
         page.click("#variants button >> nth=2")
         page.fill("#scene", "something else")
         page.fill("#scenes", "")

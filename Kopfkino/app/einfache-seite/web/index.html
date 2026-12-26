@@ -783,7 +783,7 @@ dialog::backdrop { background: #0009; }
 </dialog>
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
-  <p>Kopfkino <span id="version">0.9.25.0</span><span id="comfyVersion"></span></p>
+  <p>Kopfkino <span id="version">0.9.26.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -796,7 +796,7 @@ dialog::backdrop { background: #0009; }
     <dt>Alt+6</dt><dd>Meine Bilder</dd>
     <dt>Alt+R</dt><dd>Zurücksetzen, leert das ganze Formular</dd>
     <dt>Strg+Enter</dt><dd>Bild erstellen, wenn der Cursor im Formular steht</dd>
-    <dt>← und →</dt><dd>Zwischen den gerade erstellten Bildern wechseln, wenn der Cursor in keinem Feld steht. Im geöffneten Bild: neueres und älteres</dd>
+    <dt>← und →</dt><dd>Zwischen den gerade erstellten Bildern wechseln, wenn der Cursor in keinem Feld steht. Im geöffneten Bild: neueres und älteres. Geht auch in der Großansicht</dd>
     <dt>Entf</dt><dd>Im geöffneten Bild: löschen</dd>
     <dt>Strg+Umschalt+R</dt><dd>Seite neu laden, nach jeder Aktualisierung nötig</dd>
   </dl>
@@ -3642,7 +3642,7 @@ function trainRow({ name, text, g }) {
   const show = out => { area.disabled = row.classList.toggle("out", out); remove.title = remove.ariaLabel = out ? "Doch zum Training nehmen" : "Nicht zum Training nehmen"; };
   show(!!trainStore.all[name]?.out);
   remove.onclick = () => { show(!area.disabled); keepTrain(name, { out: area.disabled }); countTrainRows(); };
-  img.onclick = () => { $("zoomed").src = img.src; $("zoom").classList.remove("full"); $("zoom").showModal(); };
+  img.onclick = () => openZoom(img.src, way => besides("trainRows", way)?.src);
   box.append(img, remove);
   side.append(area, again, info);
   row.append(box, side);
@@ -4182,12 +4182,34 @@ document.addEventListener("keydown", e => {
   if (e.key === "Enter" && e.ctrlKey && !e.altKey && $("form").contains(e.target)) { e.preventDefault(); $("go").click(); }
 });
 // Pictures open large inside the page; with Ctrl or the middle button still in a new tab
+let zoomStep; // shows the picture before (-1) or after (1) in the place the large one came from, and returns its address
+function openZoom(src, step) {
+  zoomStep = step;
+  $("zoomed").src = src;
+  $("zoom").classList.remove("full");
+  $("zoom").showModal();
+}
+function besides(box, way) {
+  const all = [...$(box).querySelectorAll("img")];
+  return all[all.findIndex(x => x.src === $("zoomed").src) + way];
+}
+const zoomSteps = {
+  link(way) {
+    const img = besides("variants", way);
+    img?.parentElement.click();
+    return img?.src;
+  },
+  bigView(way) {
+    const button = $(way < 0 ? "newer" : "older");
+    if (button.disabled) return;
+    button.click();
+    return $("bigView").href;
+  },
+};
 for (const id of ["link", "bigLink", "bigView"]) $(id).onclick = e => {
   if (e.ctrlKey || e.shiftKey || e.metaKey) return;
   e.preventDefault();
-  $("zoomed").src = $(id).href;
-  $("zoom").classList.remove("full");
-  $("zoom").showModal();
+  openZoom($(id).href, zoomSteps[id]);
 };
 // A click switches between the whole picture and its real size, around the clicked spot
 $("zoomed").onclick = e => {
@@ -4705,9 +4727,16 @@ $("watch").onclick = () => {
   $("link").hidden = true;
 };
 document.addEventListener("keydown", e => {
-  const way = { ArrowLeft: "previousElementSibling", ArrowRight: "nextElementSibling" }[e.key];
-  if (!way || e.defaultPrevented || e.altKey || e.ctrlKey || e.shiftKey || e.metaKey || document.querySelector("dialog[open]") || e.target.matches("input, select, textarea")) return;
-  const shown = [...$("variants").children].find(x => x.ariaPressed === "true"), next = $("link").hidden ? shown : shown?.[way]; // hidden: the preview is on, the newest picture comes first
+  const way = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
+  if (!way || e.defaultPrevented || e.altKey || e.ctrlKey || e.shiftKey || e.metaKey) return;
+  if ($("zoom").open) {
+    if ($("zoomArea").scrollWidth > $("zoomArea").clientWidth) return; // wider than the window: the keys move the picture
+    const src = zoomStep?.(way);
+    if (src) $("zoomed").src = src;
+    return;
+  }
+  if (document.querySelector("dialog[open]") || e.target.matches("input, select, textarea")) return;
+  const all = [...$("variants").children], at = all.findIndex(x => x.ariaPressed === "true"), next = all[$("link").hidden ? at : at + way]; // hidden: the preview is on, the newest picture comes first
   if (!next) return;
   e.preventDefault();
   next.focus({ preventScroll: true });

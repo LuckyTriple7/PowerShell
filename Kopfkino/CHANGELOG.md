@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.9.26.0] - 2026-12-26
+### Großansicht
+- Neu: Die Pfeiltasten **←** und **→** wechseln auch in der Großansicht das Bild, im Ergebnis, in **Meine Bilder** und beim Prüfen der Trainingsbilder. Ist ein Bild in Originalgröße breiter als das Fenster, verschieben sie es stattdessen.
+
 ## [0.9.25.0] - 2026-12-26
 ### Ergebnis
 - Neu: Die Pfeiltasten **←** und **→** wechseln zwischen den gerade erstellten Bildern, auch während weitere entstehen. Steht der Cursor in einem Textfeld, bewegen sie wie gewohnt den Cursor.
