@@ -646,7 +646,7 @@ dialog::backdrop { background: #0009; }
 <p id="toolInfo" role="status"></p>
 <button type="button" id="toolCancel" hidden>Abbrechen</button>
 <button type="button" id="bigDiscard">In den Papierkorb</button>
-<a id="bigLink" target="_blank" hidden><img id="bigResult" alt="Vergrößertes Bild"></a>
+<a id="bigLink" target="_blank" hidden><img id="bigResult" alt="Fertiges Bild"></a>
 <div id="toolFound" hidden><button type="button" id="toolUse" class="primary">Ins Formular übernehmen</button><dl id="toolFacts" class="facts"></dl></div>
 </details>
 </section>
@@ -874,7 +874,7 @@ dialog::backdrop { background: #0009; }
 </dialog>
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
-  <p>Kopfkino <span id="version">0.10.2.0</span><span id="comfyVersion"></span></p>
+  <p>Kopfkino <span id="version">0.10.3.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -1207,7 +1207,7 @@ const EDIT = new Set([...TEXT_ONLY, "LoadImage", "VAEEncode", "ReferenceLatent",
 // Changing a part names the original in "Meine Bilder", which is checked itself
 const PART = new Set([...TEXT_ONLY, "LoadImage", "LoadImageMask", "VAEEncode", "SetLatentNoiseMask", "DifferentialDiffusion", "ImageCompositeMasked"]);
 // Cutting out keeps the pixels of the person; its graph says itself whether the original was checked
-const CUT = new Set(["LoadImage", "LoadBackgroundRemovalModel", "RemoveBackground", "EmptyImage", "ImageCompositeMasked", "SaveImage"]);
+const CUT = new Set(["LoadImage", "LoadBackgroundRemovalModel", "RemoveBackground", "EmptyImage", "ImageCompositeMasked", "ThresholdMask", "InvertMask", "JoinImageWithAlpha", "SaveImage"]);
 // A pose picture only reaches the two nodes that read the posture from it. The image model sees the stick figure they lead to, drawn without a face
 const POSE = new Set([...TEXT_ONLY, "LoadImage", "RTDETR_detect", "SDPoseKeypointExtractor", "SDPoseDrawKeypoints", "VAEEncode", "ReferenceLatent", "TextEncodeQwenImageEditPlus", "FluxKontextMultiReferenceLatentMethod"]);
 const onlyPosture = g => Object.values(g).every(x => x.class_type !== "SDPoseDrawKeypoints" || x.inputs.draw_face === false)
@@ -3588,10 +3588,11 @@ async function each(files, info, job, work) {
   }
   return { done, rest: (job.cancelled ? "Abgebrochen. " : "") + (failed.length ? "Nicht geklappt: " + failed.join(" ") : "") };
 }
+const fitting = (blob, name) => name.replace(/\.[^.]*$/, "") + { "image/jpeg": ".jpg", "image/png": ".png", "image/webp": ".webp" }[blob.type];
 function download(blob, name) {
   const link = document.createElement("a");
   link.href = URL.createObjectURL(blob);
-  link.download = name.replace(/\.[^.]*$/, "") + { "image/jpeg": ".jpg", "image/png": ".png", "image/webp": ".webp" }[blob.type];
+  link.download = fitting(blob, name);
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 60000);
 }
@@ -4208,7 +4209,7 @@ for (const button of $("enlarge").children) button.onclick = async () => {
   }
   if (!await handOver("toolFiles")) return;
   showTool("big");
-  $("toolFiles").onchange();
+  chooseFiles(true);
   $("factor").value = button.dataset.factor;
   jumpTo("toolsTitle");
   $("toolForm").requestSubmit();
@@ -4835,24 +4836,26 @@ $("gallery").ontoggle = async () => {
 // Still open after a reload, which also reads the folder again
 $("gallery").open = !!localStorage.galleryOpen;
 
-let tool = "";
+let tool = "", fromGallery = false; // fromGallery: the chosen pictures are from "Meine Bilder", so the results go there too
 const chosen = () => [...$("toolFiles").files], toolInfo = text => { $("toolInfo").textContent = text; };
-const DOWNLOADED = "Die neue Datei liegt danach im Ordner „Downloads“, ohne Prompt und Aufnahmeort.";
+const KEPT = "Das Ergebnis liegt danach in „Meine Bilder“.", DOWNLOADED = "Die neue Datei liegt danach im Ordner „Downloads“, ohne Prompt und Aufnahmeort.";
 const TOOLS = {
-  big: { go: "Größer machen", note: "Das Ergebnis liegt danach in „Meine Bilder“.", long: true, work: enlargeFiles },
-  crop: { go: "Speichern", note: DOWNLOADED, work: cropFiles },
-  convert: { go: "Umwandeln", note: DOWNLOADED, work: (files, info) => convert(files.map(file => ({ name: file.name, load: () => file })), $("convertTo").value, info) },
-  clear: { go: "Hintergrund entfernen", note: "Person oder Gegenstand bleibt, der Rest wird durchsichtig. " + DOWNLOADED, long: true, work: clearFiles },
-  collage: { go: "Collage erstellen", note: DOWNLOADED, work: collage },
-  read: { go: "Prompt auslesen", note: "Geht mit Bildern aus Kopfkino, ComfyUI, Civitai und ähnlichen Programmen, solange der Prompt noch in der Datei steht.", work: readPrompt },
+  big: { go: "Größer machen", kept: true, long: true, work: enlargeFiles },
+  crop: { go: "Speichern", work: cropFiles },
+  convert: { go: "Umwandeln", work: convertFiles },
+  clear: { go: "Hintergrund entfernen", note: "Person oder Gegenstand bleibt, der Rest wird durchsichtig. ", long: true, work: clearFiles },
+  collage: { go: "Collage erstellen", work: collage },
+  read: { go: "Prompt auslesen", alone: true, note: "Geht mit Bildern aus Kopfkino, ComfyUI, Civitai und ähnlichen Programmen, solange der Prompt noch in der Datei steht.", work: readPrompt },
 };
 function showTool(name) {
   tool = localStorage.tool = name;
   for (const button of $("toolChoice").children) button.ariaPressed = String(button.dataset.tool === name);
   for (const box of $("toolForm").querySelectorAll(".tool")) box.hidden = box.dataset.tool !== name;
   $("toolGo").textContent = TOOLS[name].go;
+  $("cropTo").parentElement.hidden = fromGallery; // always a PNG there, as only that keeps the prompt
   if ($("toolGo").disabled) return; // the message belongs to the running job
-  toolInfo(TOOLS[name].note);
+  const { note = "", kept, alone } = TOOLS[name];
+  toolInfo(note + (alone ? "" : kept || fromGallery ? KEPT : DOWNLOADED));
   $("bigLink").hidden = $("toolFound").hidden = true;
 }
 for (const button of $("toolChoice").children) button.onclick = () => showTool(button.dataset.tool);
@@ -4884,13 +4887,15 @@ function showToolFiles() {
   else $("cropImage").removeAttribute("src");
   showCrop();
 }
-$("toolFiles").onchange = () => {
+$("toolFiles").onchange = () => chooseFiles(false);
+function chooseFiles(own) {
+  fromGallery = own;
   $("captions").value = "";
   center = { x: .5, y: .5 };
   free = { ...WHOLE };
   showToolFiles();
-  if (!$("toolGo").disabled) showTool(tool); // the old result is about other pictures
-};
+  showTool(tool); // the old result is about other pictures
+}
 $("toolForm").onsubmit = async e => {
   e.preventDefault();
   const files = chosen(), job = {}, { work, long } = TOOLS[tool];
@@ -4910,31 +4915,58 @@ $("toolForm").onsubmit = async e => {
 
 // A file of its own, as an order of the form may still need the other one
 const uploadTool = file => upload(file, null, "werkzeug.png");
-async function enlargeFiles(files, info, job) {
-  const make = !$("wayBox").hidden && $("way").value === "good" ? restored : bigger, factor = Number($("factor").value);
+// What goes to "Meine Bilder". "make" returns the name there; a picture of the user's own gets into the folder of its original
+async function keepEach(files, info, job, make, own = fromGallery) {
   let last;
   const { done, rest } = await each(files, info, job, async file => {
-    const photo = await uploadTool(file);
-    if (photo.width * photo.height > 4.5e6) throw new Error(`Das Bild ist mit ${photo.width} × ${photo.height} schon groß. Vergrößern geht bis etwa 4 Megapixel.`);
-    last = await run(make(photo, factor), job);
+    last = await make(file);
+    if (own && folderOf(file.name) !== "none") await movePictures([last], folderOf(file.name));
   });
   if (files.length === 1 && done) {
-    $("bigResult").src = $("bigLink").href = last;
+    $("bigResult").src = $("bigLink").href = pictureUrl(last);
     $("bigLink").hidden = false;
-    info("Fertig. Klick auf das Bild für die volle Größe.");
+    info("Fertig, liegt in „Meine Bilder“. Klick auf das Bild für die volle Größe.");
   } else info((done ? `Fertig. ${done === 1 ? "1 Bild liegt" : `${done} Bilder liegen`} in „Meine Bilder“. ` : "") + rest);
 }
+const madeName = url => new URL(url, location.href).searchParams.get("filename");
+const intoGallery = async (blob, name) => (await ask("import?name=" + encodeURIComponent(fitting(blob, name)), blob)).name;
+async function enlargeFiles(files, info, job) {
+  const make = !$("wayBox").hidden && $("way").value === "good" ? restored : bigger, factor = Number($("factor").value);
+  await keepEach(files, info, job, async file => {
+    const photo = await uploadTool(file);
+    if (photo.width * photo.height > 4.5e6) throw new Error(`Das Bild ist mit ${photo.width} × ${photo.height} schon groß. Vergrößern geht bis etwa 4 Megapixel.`);
+    return madeName(await run(make(photo, factor), job));
+  });
+}
+async function convertFiles(files, info, job) {
+  const type = $("convertTo").value;
+  if (fromGallery) return keepEach(files, info, job, async file => intoGallery((await toImage(file, null, type)).blob, file.name));
+  await convert(files.map(file => ({ name: file.name, load: () => file })), type, info);
+}
 
+const plainFile = file => file.name.replace(/\.[^.]*$/, "");
+function clearGraph(image, { width, height }, save) {
+  return {
+    photo: n("LoadImage", { image }),
+    finder: n("LoadBackgroundRemovalModel", { bg_removal_name: cutModel }),
+    mask: n("RemoveBackground", { bg_removal_model: ["finder", 0], image: ["photo", 0], resolution: 1024 }),
+    // The old background would still be in the file, only not visible. Grey as in cutGraph for whatever ignores the transparency
+    solid: n("ThresholdMask", { mask: ["mask", 0], value: .01 }),
+    ground: n("EmptyImage", { width, height, batch_size: 1, color: 0xd3d3d3 }),
+    kept: n("ImageCompositeMasked", { destination: ["ground", 0], source: ["photo", 0], x: 0, y: 0, resize_source: false, mask: ["solid", 0] }),
+    outside: n("InvertMask", { mask: ["mask", 0] }),
+    whole: n("JoinImageWithAlpha", { image: ["kept", 0], alpha: ["outside", 0] }),
+    save,
+  };
+}
 async function clearFiles(files, info, job) {
-  await convert(files.map(file => ({ name: file.name.replace(/\.[^.]*$/, "") + "_frei.png", load: async () => {
-    const photo = await uploadTool(file), r = await fetch(await run({
-      photo: n("LoadImage", { image: photo.name }),
-      finder: n("LoadBackgroundRemovalModel", { bg_removal_name: cutModel }),
-      mask: n("RemoveBackground", { bg_removal_model: ["finder", 0], image: ["photo", 0], resolution: 1024 }),
-      outside: n("InvertMask", { mask: ["mask", 0] }),
-      whole: n("JoinImageWithAlpha", { image: ["photo", 0], alpha: ["outside", 0] }),
-      save: n("PreviewImage", { images: ["whole", 0] }),
-    }, job));
+  if (fromGallery) return keepEach(files, info, job, async file => {
+    const g = clearGraph(`${file.name} [output]`, await pictureSize(file), n("SaveImage", { images: ["whole", 0], filename_prefix: "frei_" + timestamp() }));
+    if (await inventedPicture(file.name).catch(() => false)) g.photo._meta = { title: INVENTED };
+    return madeName(await run(g, job));
+  });
+  await convert(files.map(file => ({ name: plainFile(file) + "_frei.png", load: async () => {
+    const photo = await uploadTool(file), r = await fetch(await run(clearGraph(photo.name, photo, n("PreviewImage", { images: ["whole", 0] })), job));
     if (!r.ok) throw new Error("Das fertige Bild konnte nicht gelesen werden.");
     return r.blob();
   } })), "image/png", info, job);
@@ -4967,6 +4999,11 @@ function showCrop() {
   $("cropInfo").textContent = `Wird ${size.width} × ${size.height} Pixel groß.` + (shape && chosen().length > 1 ? " Der Ausschnitt gilt für alle Bilder." : "");
 }
 $("cropImage").onload = $("cropShape").onchange = $("cropLong").onchange = $("cropZoom").oninput = showCrop;
+async function pictureSize(file) {
+  const picture = await openPicture(file), size = { width: picture.width, height: picture.height };
+  picture.close();
+  return size;
+}
 const cropSpot = e => { const r = $("cropBox").getBoundingClientRect(); return { x: within((e.clientX - r.left) / r.width, 1), y: within((e.clientY - r.top) / r.height, 1) }; };
 // Where the frame really is, as the border can have stopped it
 function cropCenter() {
@@ -5001,22 +5038,31 @@ $("cropFrame").onkeydown = e => {
 async function openPicture(file) {
   try { return await createImageBitmap(file); } catch { throw new Error(`„${file.name}“ kann der Browser nicht lesen.`); }
 }
-async function cropFiles(files, info) {
-  await convert(files.map(file => ({ name: file.name.replace(/\.[^.]*$/, "") + ($("cropShape").value ? "_ausschnitt.x" : "_klein.x"), load: async () => {
-    const picture = await openPicture(file), part = cropPart(picture.width, picture.height), copy = file.slice(0, file.size, file.type);
-    picture.close();
+async function cropFiles(files, info, job) {
+  const cut = async file => {
+    const { width, height } = await pictureSize(file), part = cropPart(width, height), copy = file.slice(0, file.size, file.type);
     crops.set(copy, { ...part, out: cropSize(part) }); // on a copy, as another tool may take the same file
     return copy;
-  } })), $("cropTo").value, info);
+  }, newName = file => plainFile(file) + ($("cropShape").value ? "_ausschnitt.x" : "_klein.x");
+  if (fromGallery) return keepEach(files, info, job, async file => intoGallery(await withTexts((await toImage(await cut(file), null)).blob, file), newName(file)));
+  await convert(files.map(file => ({ name: newName(file), load: () => cut(file) })), $("cropTo").value, info);
+}
+// The new PNG with the prompt and comment of the PNG it was made from, right after its first part
+async function withTexts(blob, file) {
+  const bytes = new Uint8Array(await file.arrayBuffer()), view = new DataView(bytes.buffer), texts = [];
+  if (view.getUint32(0) !== 0x89504e47) return blob;
+  for (let at = 8, type = ""; at + 8 <= bytes.length && type !== "IDAT";) {
+    const end = at + view.getUint32(at) + 12;
+    type = new TextDecoder("latin1").decode(bytes.subarray(at + 4, at + 8));
+    if (["tEXt", "iTXt"].includes(type)) texts.push(bytes.subarray(at, end));
+    at = end;
+  }
+  return new Blob([blob.slice(0, 33), ...texts, blob.slice(33)], { type: blob.type });
 }
 
-async function collage(files, info) {
-  const columns = Math.min(Number($("columns").value) || Math.ceil(Math.sqrt(files.length)), files.length), captions = $("captions").value.split("\n").map(x => x.trim()), sizes = [];
-  for (const file of files) { // not all open at once, large photos would fill the memory
-    const picture = await openPicture(file);
-    sizes.push({ width: picture.width, height: picture.height });
-    picture.close();
-  }
+async function collage(files, info, job) {
+  const own = fromGallery, columns = Math.min(Number($("columns").value) || Math.ceil(Math.sqrt(files.length)), files.length), captions = $("captions").value.split("\n").map(x => x.trim()), sizes = [];
+  for (const file of files) sizes.push(await pictureSize(file)); // not all open at once, large photos would fill the memory
   const rows = Array.from({ length: Math.ceil(files.length / columns) }, (_, i) => Math.max(...sizes.slice(i * columns, (i + 1) * columns).map(x => x.height / x.width)));
   const width = Math.floor(Math.min(Math.max(...sizes.map(x => x.width)), 8000 / columns, 8000 / rows.reduce((a, b) => a + b))), gap = Math.round(width / 40), line = captions.some(Boolean) ? Math.round(width / 12) : 0;
   const tall = rows.map(x => Math.round(x * width)), c = document.createElement("canvas"), pen = c.getContext("2d");
@@ -5044,7 +5090,9 @@ async function collage(files, info) {
   }
   const blob = await new Promise(r => c.toBlob(r, "image/jpeg", .95));
   if (!blob) throw new Error("Die Collage ist zu groß.");
-  download(blob, "collage_" + timestamp() + ".jpg");
+  const name = "collage_" + timestamp() + ".jpg";
+  if (own) return keepEach(files.slice(0, 1), info, job, () => intoGallery(blob, name), own);
+  download(blob, name);
   info(`Die Collage liegt im Ordner „Downloads“ (${c.width} × ${c.height}, ${fileSize(blob.size)}).`);
 }
 $("captionFill").onclick = async () => {
@@ -5109,7 +5157,7 @@ async function openInTools(names) {
   const data = new DataTransfer();
   for (const [file] of await Promise.all(names.map(fileList))) data.items.add(file);
   $("toolFiles").files = data.files;
-  $("toolFiles").onchange();
+  chooseFiles(true);
 }
 $("toolPick").onclick = async () => {
   $("toolPick").disabled = true;
@@ -5136,7 +5184,7 @@ $("toolsSelected").onclick = async () => {
 };
 $("toTools").onclick = async () => {
   if (!await handOver("toolFiles")) return;
-  $("toolFiles").onchange();
+  chooseFiles(true);
   jumpTo("toolsTitle");
 };
 showTool(Object.hasOwn(TOOLS, localStorage.tool ?? "") ? localStorage.tool : "big");

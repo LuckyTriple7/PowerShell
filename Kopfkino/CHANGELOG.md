@@ -2,6 +2,11 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.10.3.0] - 2026-12-26
+### Tools
+- Geändert: Stammen die Bilder aus **Meine Bilder**, landen die Ergebnisse auch dort, im Ordner des Originals und ohne „Speichern unter“. Nur bei Dateien von der Festplatte gibt es einen Download.
+- Neu: Ein zugeschnittenes eigenes Bild behält Prompt und Kommentar.
+
 ## [0.10.2.0] - 2026-12-26
 ### Tools
 - Neu: Der Knopf **Aus „Meine Bilder“** zeigt die eigenen Bilder mit ihren Ordnern zum Anklicken, auch mehrere auf einmal. Das geht auch bei verschlüsselten Bildern.

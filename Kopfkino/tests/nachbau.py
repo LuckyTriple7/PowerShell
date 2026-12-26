@@ -93,6 +93,9 @@ class Kopfkino:
             return reply({}, 200 if self.pictures.pop(name, None) else 404)
         if path == "/einfache-seite/closed":
             return reply({})
+        if path == "/einfache-seite/import":
+            self.pictures[query["name"]] = request.post_data_buffer
+            return reply({"name": query["name"]})
         if path == "/einfache-seite/comment":
             sent = request.post_data_json
             self.posts.append(("comment", sent))

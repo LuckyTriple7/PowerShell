@@ -1583,8 +1583,12 @@ def test_collage():
         k.page.click("#captionFill")
         k.page.wait_for_function("document.querySelector('#captions').value")
         assert sorted(k.value("#captions").split("\n")) == ["dpmpp_2m", "euler"], k.value("#captions")
-        name, picture = saved(k)
-        assert name.startswith("collage_") and picture.format == "JPEG" and picture.width > 2 * 1000 and picture.height > 1024
+        k.page.click("#toolGo")
+        k.wait_text("#toolInfo", "liegt in „Meine Bilder“")
+        made = [x for x in k.pictures if x.startswith("collage_")]
+        assert len(made) == 1 and k.page.is_visible("#bigResult")
+        picture = Image.open(BytesIO(k.pictures[made[0]]))
+        assert picture.format == "JPEG" and picture.width > 2 * 1000 and picture.height > 1024
         rest = k.value("#captions").split("\n")[1]
         k.page.click("#toolShown button >> nth=0")
         assert k.value("#captions") == rest, "the captions stay with their pictures"
@@ -1631,6 +1635,60 @@ def test_eigene_bilder():
         assert files() == ["foto.png", first]
         k.page.click("#toolGo")
         k.wait_text("#toolInfo", "2 Bilder liegen in „Meine Bilder“")
+
+
+def test_eigene_ergebnisse():
+    """What is made from own pictures stays in "Meine Bilder", next to the original, without a download."""
+    with kopfkino() as k:
+        k.create("Ein Baum")
+        tree = list(k.pictures)[0]
+        k.stored["/userdata/picture-folders.json"] = {"Wald": [tree]}
+        k.pictures["foto.png"] = png(90, 90)
+        k.page.on("download", lambda x: k.errors.append("download: " + x.suggested_filename))
+        k.page.click("#jump [data-to=toolsTitle]")
+
+        def make(tool, *names):
+            before = set(k.pictures)
+            k.page.click(f"#toolChoice [data-tool={tool}]")
+            k.page.click("#toolGo")
+            k.wait_text("#toolInfo", "in „Meine Bilder“. " if len(names) > 1 else "Fertig, liegt")
+            return [x for x in k.pictures if x not in before]
+
+        def pick(*names):
+            k.page.evaluate("document.querySelector('#clear').click()")
+            k.ready()
+            k.page.click("#toolPick")
+            k.page.select_option("#pickerFolder", "all")
+            for name in names:
+                k.page.click(f"#pickerList [aria-label='{name}']")
+            k.page.click("#pickerTake")
+            k.page.wait_for_function(f"document.querySelectorAll('#toolShown img').length === {len(names)}")
+
+        def invented(name):
+            return k.page.evaluate("name => inventedPicture(name)", name)
+        pick(tree)
+        free, = make("clear", tree)
+        g = k.jobs[-1]
+        assert g["photo"]["inputs"]["image"] == f"{tree} [output]" and g["save"]["class_type"] == "SaveImage" and g["outside"]["inputs"]["mask"] == ["mask", 0]
+        assert invented(free) and free in k.stored["/userdata/picture-folders.json"]["Wald"], "in the folder of the original"
+        k.page.click("#toolChoice [data-tool=crop]")
+        assert k.page.is_hidden("#cropTo")
+        k.page.select_option("#cropShape", "9:16")
+        part, = make("crop", tree)
+        assert part == tree.replace(".png", "_ausschnitt.png") and Image.open(BytesIO(k.pictures[part])).info["prompt"] == Image.open(BytesIO(k.pictures[tree])).info["prompt"]
+        assert invented(part) and Image.open(BytesIO(k.pictures[part])).size == (576, 1024)
+        assert make("convert", tree) == [tree.replace(".png", ".jpg")]
+        pick("foto.png")
+        free, = make("clear", "foto.png")
+        k.page.click("#toolChoice [data-tool=crop]")
+        k.page.select_option("#cropShape", "1:1")
+        part, = make("crop", "foto.png")
+        assert not invented(free) and not invented(part), "a photo stays a photo"
+        k.page.set_input_files("#toolFiles", file("platte.png", png()))
+        assert "„Downloads“" in k.text("#toolInfo") and k.page.is_visible("#cropTo")
+        assert not k.errors, k.errors
+        saved(k)
+        k.errors.clear()
 
 
 def test_auslesen():

@@ -137,10 +137,11 @@ def main():
         from io import BytesIO
         from PIL import Image
         assert upload("werkzeug.png", seen)[0] == 200 and (base / "input" / "werkzeug.png").read_bytes().startswith(MAGIC)
-        clear = run({"photo": node("LoadImage", image="werkzeug.png"), "mask": node("SolidMask", value=0.0, width=64, height=48), "outside": node("InvertMask", mask=["mask", 0]),
-                     "whole": node("JoinImageWithAlpha", image=["photo", 0], alpha=["outside", 0]), "save": node("PreviewImage", images=["whole", 0])})
+        clear = run({"photo": node("LoadImage", image="werkzeug.png"), "mask": node("SolidMask", value=0.0, width=64, height=48), "outside": node("InvertMask", mask=["mask", 0]), "solid": node("ThresholdMask", mask=["mask", 0], value=0.01),
+                     "ground": node("EmptyImage", width=64, height=48, batch_size=1, color=0xd3d3d3), "kept": node("ImageCompositeMasked", destination=["ground", 0], source=["photo", 0], x=0, y=0, resize_source=False, mask=["solid", 0]),
+                     "whole": node("JoinImageWithAlpha", image=["kept", 0], alpha=["outside", 0]), "save": node("PreviewImage", images=["whole", 0])})
         clear = good("/view?type=temp&filename=" + clear)
-        assert clear[25] == 6 and Image.open(BytesIO(clear)).getextrema()[3] == (0, 0), "a mask of nothing leaves nothing"
+        assert clear[25] == 6 and Image.open(BytesIO(clear)).getextrema() == ((0xd3, 0xd3),) * 3 + ((0, 0),), "a mask of nothing leaves nothing, also not hidden in the file"
         test = run({**make, "save": node("PreviewImage", images=["image", 0])})
         assert (base / "temp" / test).read_bytes().startswith(MAGIC) and good("/view?type=temp&filename=" + test).startswith(b"\x89PNG")
         for name in (copy, mixed):
