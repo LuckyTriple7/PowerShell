@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.9.20.0] - 2026-12-26
+### Bild erstellen
+- Neu: Knopf **Nochmal erstellen** unter jedem fertigen Bild. Es entsteht ein weiteres mit demselben Text und denselben Einstellungen. Das erste bleibt erhalten, das neue steht direkt daneben.
+
 ## [0.9.19.0] - 2026-12-26
 ### Trainingsbilder
 - Neu: **Bild mit dem ganzen Körper** als zweite Vorlage. Das Gesicht kommt vom Porträt, der Körper vom zweiten Bild.

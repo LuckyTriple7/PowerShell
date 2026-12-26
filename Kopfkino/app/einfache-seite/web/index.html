@@ -88,9 +88,9 @@ figure { flex: 1; min-height: 0; display: flex; flex-direction: column; margin: 
 #result { width: 100%; height: 100%; object-fit: scale-down; }
 #live { flex: 1; min-height: 0; width: 100%; object-fit: contain; }
 #empty { margin: auto; color: var(--second); }
-#link:not([hidden]) ~ #empty, #live:not([hidden]) ~ #empty, #link[hidden] ~ :is(figcaption, #discard) { display: none; }
-#discard { align-self: center; margin-top: 8px; }
-#discard:not(:hover) { background: var(--field); } /* the usual grey vanishes on the stage */
+#link:not([hidden]) ~ #empty, #live:not([hidden]) ~ #empty, #link[hidden] ~ :is(figcaption, #resultActions) { display: none; }
+#resultActions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 8px; }
+#resultActions button:not(:hover) { background: var(--field); } /* the usual grey vanishes on the stage */
 figcaption { padding-top: 12px; text-align: center; font: 12px/16px "Cascadia Mono", Consolas, monospace; color: var(--second); overflow-wrap: anywhere; }
 #variants { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 #variants:empty { display: none; }
@@ -501,7 +501,7 @@ dialog::backdrop { background: #0009; }
   <img id="live" alt="Vorschau, wird mit jedem Schritt genauer" hidden>
   <p id="empty">Hier erscheint dein Bild</p>
   <figcaption id="caption"></figcaption>
-  <button type="button" id="discard">In den Papierkorb</button>
+  <div id="resultActions"><button type="button" id="again" title="Noch ein Bild mit demselben Text und denselben Einstellungen, nur mit neuem Startwert">Nochmal erstellen</button><button type="button" id="discard">In den Papierkorb</button></div>
 </figure>
 <div id="variants" role="group" aria-label="Varianten" hidden></div>
 <button type="button" id="watch" hidden>Zurück zur Vorschau</button>
@@ -758,7 +758,7 @@ dialog::backdrop { background: #0009; }
 </dialog>
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
-  <p>Kopfkino <span id="version">0.9.19.0</span><span id="comfyVersion"></span></p>
+  <p>Kopfkino <span id="version">0.9.20.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -4280,15 +4280,15 @@ $("form").onsubmit = async e => {
   }
   const style = $("style").value, strengths = tryout ? [] : strengthList, compared = $("compare").value, k = strengths.length || 1;
   enqueue({
-    label: (tryout ? "Vorschau, " : "") + (ownScenes.length ? `${base} (${ownScenes.length} Szenen)` : base || `Stil ${$("style").selectedOptions[0].text}`), count: count * k, german: english ? [base, FAMILIES[familyOf(settings[5])].cfg ? exact.negative : "", ...scenes, ...picks] : null,
-    async picture(i, job, texts) {
+    label: (tryout ? "Vorschau, " : "") + (ownScenes.length ? `${base} (${ownScenes.length} Szenen)` : base || `Stil ${$("style").selectedOptions[0].text}`), count: count * k, german: english ? [base, FAMILIES[familyOf(settings[5])].cfg ? exact.negative : "", ...scenes, ...picks] : null, reseed: true,
+    async picture(i, job, texts, newSeed) {
       if (texts) {
         [base, exact.negative, ...scenes] = texts;
         picks = scenes.splice(ownScenes.length);
       }
       if (pair && !originals.length) originals = [await figureFile(pair[0], "white", job), await figureFile(pair[1], "dark green", job)];
       // Every scene starts from the same seeds, so the pictures stay alike; so do the strengths of one variant
-      const at = Math.floor(i / k), seed = String(BigInt.asUintN(64, first + BigInt(at % each))), scene = scenes[Math.floor(at / each)] ?? "", text = withStyle(withWords(withScene(withScene(base, scene), picks[at] ?? ""), words), style, photo && !exact.second), chosen = [...settings];
+      const at = Math.floor(i / k), seed = newSeed ?? String(BigInt.asUintN(64, first + BigInt(at % each))), scene = scenes[Math.floor(at / each)] ?? "", text = withStyle(withWords(withScene(withScene(base, scene), picks[at] ?? ""), words), style, photo && !exact.second), chosen = [...settings];
       if (strengths.length) chosen[4] = settings[4].map(x => x.name === compared ? { ...x, strength: strengths[i % k] } : x);
       const note = [tryout && "Vorschau, nicht gespeichert", strengths.length && `${shownName(compared)} ${strengths[i % k].toLocaleString("de-DE")}`, ownScenes[Math.floor(at / each)], ownPicks[at]].filter(Boolean).join(" · ");
       return { url: await create(originals[0] ?? photo, text, ...chosen, { ...exact, second: originals[1] ?? exact.second, seed, caption: photo && scene }, job), seed, note, english: texts ? text : "" };
@@ -4326,7 +4326,7 @@ addEventListener("pagehide", () => { if (!pageSettings.all.keepRunning) navigato
 
 async function work() {
   working = $("refine").disabled = $("trainMade").hidden = true;
-  $("variants").replaceChildren();
+  if (!waiting[0]?.after) $("variants").replaceChildren(); // one made again joins the others
   $("link").hidden = $("translated").hidden = true;
   hold(false);
   showCount();
@@ -4350,7 +4350,7 @@ async function work() {
   notify(problems.length ? "Es gab ein Problem. Schau bitte in Kopfkino nach." : made ? `${made > 1 ? `${made} Bilder sind` : "Das Bild ist"} fertig.` : "");
 }
 
-async function makePictures({ count, german, picture }) {
+async function makePictures({ label, count, german, picture, reseed, after }) {
   const start = Date.now(), texts = german?.filter(Boolean).length ?? 0;
   let done = 0, translated = 0, job = {}, english = null, error = null;
   const tick = () => { $("status").textContent = `${translated < texts ? `Text ${translated + 1} von ${texts} wird übersetzt, danach entsteht das Bild` : job.step ? job.step : `${count > 1 ? `Bild ${done + 1} von ${count}` : "Bild"} wird erstellt, das dauert ein paar Minuten`} … ${Math.round((Date.now() - start) / 1000)} s`; showProgress(job); };
@@ -4385,7 +4385,9 @@ async function makePictures({ count, german, picture }) {
       job = {};
       hold(false); // each new picture is shown while it is made
       $("cancel").onclick = () => { $("cancel").disabled = $("stop").disabled = true; cancel(job); };
-      await addResult(await picture(done, job, english));
+      const at = done, made = await picture(at, job, english);
+      await addResult({ ...made, again: reseed && (button => enqueue({ label: made.note || label, count: 1, reseed, after: button,
+        picture: (_, job, __, seed = String(Math.floor(Math.random() * 2 ** 48))) => picture(at, job, english, seed) })) }, after);
       // Not while the next order is being typed
       if (++done === 1 && !document.activeElement.matches("input, textarea, select")) $("view").scrollIntoView({ behavior: "smooth", block: "nearest" });
     }
@@ -4426,7 +4428,7 @@ $("watch").onclick = () => {
   $("live").hidden = false;
   $("link").hidden = true;
 };
-async function addResult({ url, seed, note, english }) {
+async function addResult({ url, seed, note, english, again }, after) {
   const button = document.createElement("button"), img = document.createElement("img");
   button.type = "button";
   button.ariaLabel = `Bild ${$("variants").children.length + 1}${seed && `, Startwert ${seed}`}${note && `, ${note}`}`;
@@ -4434,11 +4436,12 @@ async function addResult({ url, seed, note, english }) {
   img.alt = "";
   img.src = url;
   button.append(img);
-  button.onclick = () => { hold(true); return showResult(button, url, seed, note, english); };
-  $("variants").append(button);
-  if (!picked) await showResult(button, url, seed, note, english);
+  button.onclick = () => { hold(true); return showResult(button, url, seed, note, english, again); };
+  if (after?.isConnected) after.after(button);
+  else $("variants").append(button);
+  if (!picked) await showResult(button, url, seed, note, english, again);
 }
-async function showResult(button, url, seed, note, english) {
+async function showResult(button, url, seed, note, english, again) {
   for (const x of $("variants").children) x.ariaPressed = String(x === button);
   $("result").src = $("link").href = url;
   await $("result").decode().catch(() => {});
@@ -4448,6 +4451,8 @@ async function showResult(button, url, seed, note, english) {
   $("translated").hidden = !english;
   $("live").hidden = true;
   $("link").hidden = false;
+  $("again").hidden = !again;
+  $("again").onclick = () => again(button);
   $("discard").hidden = new URL(url, location).searchParams.get("type") === "temp"; // a preview is not kept anyway
 }
 // Puts the picture behind a link into the own bin; returns whether that worked

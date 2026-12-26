@@ -1,6 +1,6 @@
 # Kopfkino
 
-Aktuelle Version: **0.9.19.0**. Änderungen stehen in [`CHANGELOG.md`](CHANGELOG.md).
+Aktuelle Version: **0.9.20.0**. Änderungen stehen in [`CHANGELOG.md`](CHANGELOG.md).
 
 Bilder mit KI auf dem eigenen Windows-Rechner erstellen, ohne Konto und ohne Cloud. Kopfkino ist eine einfache deutsche Oberfläche für [ComfyUI](https://github.com/Comfy-Org/ComfyUI). Der Installer richtet alles ein: ComfyUI, die Bildmodelle, die Seite und ein Desktop-Symbol.
 
@@ -99,7 +99,7 @@ Die Version „base“ braucht andere Einstellungen und ist nicht vorgesehen.
 
 Kopfkino öffnet sich in einem eigenen Fenster ohne Adressleiste (Chrome oder Edge). Das dunkle Textfenster gehört zum Programm. Es muss offen bleiben, solange du Kopfkino benutzt. Schließt du das Kopfkino-Fenster mit dem X, fragt der Browser nach. Danach beendet sich das Programm nach etwa 10 Sekunden von selbst, und auch das Textfenster schließt sich. Ein Bild, das gerade entsteht, wird vorher noch fertig. Beides lässt sich im **Zahnrad** abschalten. Stürzt das Programm ab, weil der Speicher der Grafikkarte voll ist, startet es dort von selbst neu. Das erste Bild dauert länger, weil die Modelle geladen werden.
 
-- **Bild erstellen:** Text eingeben, auf **Bild erstellen** klicken. Während ein Bild entsteht, lassen sich weitere Aufträge einreihen. Gefällt das Ergebnis nicht, legt es **In den Papierkorb** direkt unter dem Bild weg.
+- **Bild erstellen:** Text eingeben, auf **Bild erstellen** klicken. Während ein Bild entsteht, lassen sich weitere Aufträge einreihen. Gefällt das Ergebnis nicht, macht **Nochmal erstellen** unter dem Bild ein weiteres mit demselben Text. **In den Papierkorb** legt es weg.
 - **Vorschau:** Macht ein kleines Probebild, um Prompt, Stil und LoRAs schnell zu prüfen. Es wird nicht gespeichert. Das große Bild ist wegen der anderen Größe anders aufgebaut.
 - **Szenen:** Eine Beschreibung oben, unter **Szenen** (aufklappen) pro Zeile eine Szene. Jede Zeile ergibt ein eigenes Bild. Szenenlisten lassen sich speichern.
 - **Zufällig abwechseln:** Aufklappen, ein Merkmal wie **Haare** oder **Ort** anklicken und die Liste nach Wunsch ändern, zum Beispiel „Haare: blond, braun, rot“. Jede Variante bekommt aus jeder Zeile eine andere Möglichkeit. Welche es war, steht unter dem Bild.
@@ -153,7 +153,7 @@ Mit einer LoRA erscheint eine erfundene Figur in jedem neuen Bild wieder gleich.
 1. In **Meine Bilder** das Bild öffnen und auf **Trainingsbilder für LoRA machen** klicken. Kopfkino prüft, wie groß das Gesicht ist.
 2. Ist es klein, etwa bei einer ganzen Figur: **Zuerst ein Porträt machen** wählen und die 4 Varianten erstellen. Das beste Porträt in **Meine Bilder** öffnen und dort wieder auf **Trainingsbilder für LoRA machen** klicken. So werden Augen und Gesicht scharf, und die Haltung wechselt von Bild zu Bild.
 3. Gibt es von der Figur auch ein Bild, auf dem der ganze Körper zu sehen ist, dieses unter **Bild mit dem ganzen Körper** auswählen. Das Gesicht kommt dann vom Porträt und der Körper von diesem Bild. Auch dieses Bild muss in Kopfkino aus Text entstanden sein. Ohne ein solches Bild den **Körperbau** aus der Liste wählen. Dann die **Kleidung** wählen. Was auf keinem Bild zu sehen ist, lernt die LoRA nicht, deshalb gibt es für erwachsene Figuren auch 8 Bilder in Badekleidung: Badeshorts für Männer, Badeanzug für Frauen. Auf Wunsch kommen 4 Bilder dazu, auf denen die Kamera leicht von oben oder unten schaut. Dann auf **Trainingsbilder eintragen** klicken. Kopfkino trägt 24 verschiedene Szenen ein: Gesicht, Oberkörper und ganze Figur, mit wechselnder Kleidung und Umgebung. Zeilen lassen sich ändern. Danach auf **24 Bilder erstellen** klicken.
-4. Unter den Bildern auf **Prüfen und als Trainingsbilder speichern** klicken. Mit ✕ alle Bilder weglassen, auf denen die Figur anders aussieht. 15 gute sind besser als 24 gemischte. Wer mehr Auswahl will, stellt vor dem Erstellen 2 Varianten ein und behält von jeder Szene die bessere.
+4. Ist ein Bild misslungen, es unten anklicken und **Nochmal erstellen** wählen. Dann unter den Bildern auf **Prüfen und als Trainingsbilder speichern** klicken. Mit ✕ alle Bilder weglassen, auf denen die Figur anders aussieht. 15 gute sind besser als 24 gemischte. Wer mehr Auswahl will, stellt vor dem Erstellen 2 Varianten ein und behält von jeder Szene die bessere.
 5. Name und Rufname eintragen, zum Beispiel „kinolook7 man“, und speichern. Der Ordner und die ZIP-Datei liegen unter `Training` im Bilderordner.
 6. Die ZIP-Datei bei einem Trainingsdienst hochladen, zum Beispiel beim [Krea 2 Trainer von fal.ai](https://fal.ai/models/fal-ai/krea-2-trainer) (kostenpflichtig, Anmeldung nötig). Er liest Bilder und Beschreibungen direkt aus der ZIP-Datei. Die Voreinstellung von 100 Schritten ist für eine Figur wohl zu wenig, 1000 sind ein brauchbarer Anfang. **Die Bilder verlassen dabei den eigenen Rechner.**
 7. Die fertige `.safetensors`-Datei in den Ordner `loras` legen, **Zurücksetzen** anklicken und beim Stift neben der LoRA einen kurzen Namen und den Rufnamen aus dem Training eintragen. Im Prompt genügt dann der Name.

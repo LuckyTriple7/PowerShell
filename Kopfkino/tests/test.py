@@ -804,6 +804,31 @@ def test_ganzer_koerper():
         assert page.is_hidden("#bodyShown") and page.is_enabled("#body") and k.value("#body") == ""
 
 
+def test_nochmal():
+    """One picture again: the same order with a new seed, next to the first one, the others stay."""
+    with kopfkino() as k:
+        page = k.page
+        page.evaluate("document.querySelector('#scenesFold').open = true")
+        page.fill("#scenes", "\n".join(f"scene {i}" for i in range(10)))
+        page.evaluate("() => { const wait = setTimeout; window.setTimeout = (f, ms, ...x) => wait(f, Math.min(ms, 20), ...x); }")
+        made = k.create("A person", jobs=10)
+        page.click("#variants button >> nth=2")
+        page.fill("#scene", "something else")
+        page.fill("#scenes", "")
+        for old in (2, 3):  # also one that was made again itself
+            again, = k.create(button="#again")
+            assert again["prompt"] == made[2]["prompt"] and again["sample"]["inputs"]["seed"] != made[2]["sample"]["inputs"]["seed"]
+            names = page.evaluate("[...document.querySelectorAll('#variants img')].map(x => new URL(x.src).searchParams.get('filename'))")
+            assert names.index(list(k.pictures)[-1]) == old + 1 and len(names) == old + 9 == len(set(names)), names
+            assert page.get_attribute(f"#variants button >> nth={old + 1}", "aria-pressed") == "true"
+        assert page.is_visible("#trainMade") and "scene 2" in k.text("#caption")
+        k.create("Something new")
+        assert page.locator("#variants button").count() == 1, "a new order starts afresh"
+        k.create("A preview", button="#tryout")
+        page.wait_for_selector("#again", state="visible")
+        assert k.create(button="#again")[0]["save"]["class_type"] == "PreviewImage"
+
+
 def test_bereich():
     with kopfkino() as k:
         k.create("Ein Mann im Park")
