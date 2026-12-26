@@ -1697,6 +1697,7 @@ def test_katalog():
         shapes = k.page.evaluate("[...document.querySelector('#format').options].map(o => o.value)")
         assert len(known) == 81 and all(x["shape"] in shapes and x["shape"] and x["text"] and x["info"] for x in known), len(known)
         assert not [x["title"] for x in known if x["group"] != "In Gesellschaft" and re.search(r"\b(he|his|him|she|her|man|woman)\b", x["text"])], "for everybody"
+        assert not [x["title"] for x in known if "full body" in x["text"] and not ("complete head" in x["text"] and re.search("look|smil|laugh|eyes on|expression", x["text"]))], "nobody without a head"
         k.page.click("#catalogOpen")
         k.page.wait_for_selector(".sceneRow")
         assert k.page.is_disabled("#catalogGo") and k.page.locator(".sceneRow").count() == 81
@@ -1715,8 +1716,8 @@ def test_katalog():
         k.page.wait_for_function("!working && document.querySelector('#status').textContent.startsWith('Fertig')")
         sizes = [(g["latent"]["inputs"]["width"], g["latent"]["inputs"]["height"]) for g in k.jobs]
         text = json.dumps(k.jobs[0])
-        assert sizes[0][0] > sizes[0][1] and sizes[1][0] < sizes[1][1] and len(sizes) == 2, sizes
-        assert "Mia, full body photo from head to feet, jogging along the beach" in text and "[3:2]" not in text
+        assert len(sizes) == 2 and 0.6 < sizes[0][0] / sizes[0][1] < 0.72 and sizes[1][0] / sizes[1][1] < 0.6, sizes
+        assert "Mia, full body photo, the complete head" in text and "jogging along the beach" in text and "[2:3]" not in text
         # A scene of the user's own
         k.page.click("#catalogOpen")
         k.page.click("#catalogNone")

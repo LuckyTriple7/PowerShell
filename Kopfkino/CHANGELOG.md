@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.11.2.0] - 2026-12-26
+### Bilder erstellen
+- Behoben: Bei Ganzkörper-Szenen aus dem **Szenenkatalog** konnte der Kopf abgeschnitten sein. Die Texte verlangen jetzt Kopf und Füße im Bild, sieben Szenen haben ein höheres Format.
+
 ## [0.11.1.0] - 2026-12-26
 ### Bilder erstellen
 - Neu: Der **Szenenkatalog** hat eine Gruppe **In Gesellschaft** mit 12 Szenen, in denen noch andere Leute zu sehen sind, zum Beispiel in der U-Bahn, beim Spieleabend und im Pool.
