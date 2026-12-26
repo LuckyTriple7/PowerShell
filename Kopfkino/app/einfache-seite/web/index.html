@@ -124,7 +124,7 @@ img { display: block; max-width: 100%; border-radius: 4px; }
 form:has(#secondBox[hidden], #second:disabled) .picked:has(> #secondShown) { display: none; }
 #restore { display: block; margin-top: 12px; }
 #restore[hidden] { display: none; }
-#refineInfo, #listInfo, #freeInfo, #notifyInfo, #compareInfo, #painterInfo, #scenesInfo, #randomInfo, #poseInfo, #secondInfo, #convertInfo, #bodyInfo, #outfitInfo, #settings p, #origin, #modelInfo, #loraInfo, #loraOther, #filterInfo, #importInfo, #galleryInfo, #tagInfo, #fileInfo, #modelFilterInfo { font-size: 13px; color: var(--second); overflow-wrap: anywhere; }
+#refineInfo, #listInfo, #freeInfo, #wordSearchInfo, #notifyInfo, #compareInfo, #painterInfo, #scenesInfo, #randomInfo, #poseInfo, #secondInfo, #convertInfo, #bodyInfo, #outfitInfo, #settings p, #origin, #modelInfo, #loraInfo, #loraOther, #filterInfo, #importInfo, #galleryInfo, #tagInfo, #fileInfo, #modelFilterInfo { font-size: 13px; color: var(--second); overflow-wrap: anywhere; }
 #notes { margin: 12px 0 0; padding: 12px 12px 12px 32px; background: var(--raised); border-radius: 8px; overflow-wrap: anywhere; }
 #notes .info { min-height: 24px; padding: 4px; line-height: 0; vertical-align: middle; background: none; color: var(--second); }
 #notes .info:hover { color: var(--text); }
@@ -159,6 +159,11 @@ form:has(#secondBox[hidden], #second:disabled) .picked:has(> #secondShown) { dis
 #modelHead button:hover, #modelHead a:hover { color: var(--text); }
 .tags button { min-height: 24px; padding: 4px; line-height: 0; background: none; color: var(--second); }
 .tags a:hover, .tags button:hover { color: var(--text); }
+.words { grid-column: 1 / -1; margin: 4px 0 4px 28px; font-size: 13px; }
+.words p { margin: 0; color: var(--second); }
+.words .choices { margin: 8px 0; }
+#wordSearch { margin-top: 16px; }
+#wordSearch p { font-size: 13px; color: var(--second); }
 .choices { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
 #traits { margin: 0 0 8px; }
 .choices button { min-height: 32px; padding: 4px 12px; font-size: 13px; font-weight: 400; overflow-wrap: anywhere; }
@@ -389,6 +394,11 @@ dialog::backdrop { background: #0009; }
       <div id="tagFilter" class="choices" role="group" aria-label="LoRAs nach Tags filtern" hidden></div>
       <p id="filterInfo" role="status" hidden></p>
     </fieldset>
+    <div id="wordSearch" hidden>
+      <button type="button" id="findWords" aria-describedby="wordSearchHelp"></button>
+      <p id="wordSearchHelp">Fragt bei Civitai mit den Prüfsummen der LoRAs nach. Die Dateien selbst werden nicht übertragen.</p>
+    </div>
+    <p id="wordSearchInfo" role="status"></p>
     <div id="compareBox" hidden>
       <label for="compare">LoRA-Stärken vergleichen</label>
       <select id="compare" autocomplete="off"><option value="">Nicht vergleichen</option></select>
@@ -667,7 +677,7 @@ dialog::backdrop { background: #0009; }
 </dialog>
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
-  <p>Kopfkino <span id="version">0.9.6.0</span><span id="comfyVersion"></span></p>
+  <p>Kopfkino <span id="version">0.9.7.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -1411,7 +1421,8 @@ async function listLoras() {
       row.className = "lora";
       row.dataset.name = name;
       // A full model in the LoRA folder does nothing useful there
-      const [family, isLora] = made[name] ?? ["unbekannt", true];
+      const [family, isLora, word] = made[name] ?? ["unbekannt", true];
+      if (word) fileWords.set(name, word);
       row.dataset.family = isLora ? family : "ganzes Modell, gehört in den Ordner " + (family === "SDXL" ? "checkpoints" : "diffusion_models");
       label.className = "check";
       box.type = "checkbox";
@@ -1425,7 +1436,7 @@ async function listLoras() {
       $("loras").append(row);
     }
     showFamily();
-    await Promise.allSettled([loraTags.load(), modelTags.load(), loraLinks.load(), loraNames.load(), loraWords.load(), modelNames.load(), modelLinks.load(), loraHashes.load(), modelHashes.load(), loraAliases.load(), modelAliases.load()]); // the editor reports it, the LoRAs work without tags
+    await Promise.allSettled([loraTags.load(), modelTags.load(), loraLinks.load(), loraNames.load(), loraWords.load(), loraTriggers.load(), modelNames.load(), modelLinks.load(), loraHashes.load(), modelHashes.load(), loraAliases.load(), modelAliases.load()]); // the editor reports it, the LoRAs work without tags
     showNames();
   } catch (err) {
     $("loraInfo").textContent = "LoRAs konnten nicht geladen werden. " + err.message;
@@ -1456,7 +1467,7 @@ function loraStore(file) {
   };
   return store;
 }
-const loraTags = loraStore("lora-tags.json"), modelTags = loraStore("model-tags.json"), loraLinks = loraStore("lora-links.json"), loraNames = loraStore("lora-names.json"), loraWords = loraStore("lora-words.json"), modelNames = loraStore("model-names.json"), modelLinks = loraStore("model-links.json"), loraHashes = loraStore("lora-hashes.json"), modelHashes = loraStore("model-hashes.json");
+const loraTags = loraStore("lora-tags.json"), modelTags = loraStore("model-tags.json"), loraLinks = loraStore("lora-links.json"), loraNames = loraStore("lora-names.json"), loraWords = loraStore("lora-words.json"), loraTriggers = loraStore("lora-triggers.json"), modelNames = loraStore("model-names.json"), modelLinks = loraStore("model-links.json"), loraHashes = loraStore("lora-hashes.json"), modelHashes = loraStore("model-hashes.json");
 // Names used in prompts of others, by their plain form, for files that are called differently here
 const loraAliases = loraStore("lora-aliases.json"), modelAliases = loraStore("model-aliases.json");
 const shownName = lora => loraNames.all[lora] || plainName(lora), shownModel = model => modelNames.all[model] || plainName(model);
@@ -1563,13 +1574,72 @@ const showModelLink = () => $("modelLink").replaceChildren(sourceLink(modelLinks
 const tagsOf = (name, store = loraTags) => store.all[name] ?? [];
 const allTags = (store = loraTags) => [...new Set(Object.values(store.all).flat())].sort((a, b) => a.localeCompare(b, "de"));
 
+// Words written in the file itself; loraTriggers has those from Civitai, an empty list means it knows none
+const fileWords = new Map(), openWords = new Set();
+// The "i" of a LoRA and below it the words it listens to, or "" if none are known
+function wordButton(row) {
+  const name = row.dataset.name, words = [...new Set([loraWords.all[name], ...loraTriggers.all[name] ?? [], fileWords.get(name)].filter(Boolean))];
+  row.querySelector(".words")?.remove();
+  if (!words.length) return "";
+  const button = document.createElement("button"), box = document.createElement("div"), list = document.createElement("div"), info = document.createElement("p");
+  Object.assign(button, { type: "button", title: "Trigger Words anzeigen", ariaLabel: "Trigger Words anzeigen von " + shownName(name) });
+  button.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.5v.01"/></svg>';
+  const show = () => { box.hidden = !openWords.has(name); button.ariaExpanded = String(!box.hidden); };
+  button.onclick = () => { if (!openWords.delete(name)) openWords.add(name); show(); };
+  box.className = "words";
+  list.className = "choices";
+  info.role = "status";
+  list.append(...words.map(word => Object.assign(document.createElement("button"), { type: "button", textContent: word, onclick: () => { info.textContent = addWord(word); } })));
+  box.append(Object.assign(document.createElement("p"), { textContent: "Trigger Words, ein Klick setzt sie vorn in den Prompt:" }), list, info);
+  row.append(box);
+  show();
+  return button;
+}
+function addWord(word) {
+  const text = $("scene").value.trimStart();
+  if ($("scene").readOnly) return "Der Prompt wird gerade überarbeitet. Versuche es danach noch einmal.";
+  if (text.toLowerCase().includes(word.toLowerCase())) return `„${word}“ steht schon im Prompt.`;
+  $("scene").value = text ? `${word}, ${text}` : word;
+  return `„${word}“ steht jetzt im Prompt.`;
+}
+const unasked = () => loraRows().map(row => row.dataset.name).filter(name => !loraTriggers.all[name]);
+function showWordSearch() {
+  const count = unasked().length;
+  $("wordSearch").hidden = !count && !asking;
+  $("findWords").textContent = asking ? "Suche abbrechen" : `Trigger Words suchen (${count} ${count === 1 ? "LoRA" : "LoRAs"})`;
+}
+let asking = false;
+$("findWords").onclick = async () => {
+  if (asking) { asking = false; return; }
+  asking = true;
+  showWordSearch();
+  const names = unasked(), info = $("wordSearchInfo");
+  let done = 0, found = 0, failed = 0, problem = "";
+  try {
+    for (const name of names) {
+      if (!asking || problem) break;
+      info.textContent = `LoRA ${++done} von ${names.length}: ${shownName(name)} …`;
+      const { status, answer } = await askSource(name, false);
+      if (status === 200 && answer.words || status === 404 && answer.sha256) {
+        await loraTriggers.save(name, answer.words ?? []);
+        if (answer.words?.length) found++;
+      } else if (status === 200 || status === 404 || status === 405) problem = RESTART_FIRST;
+      else if (!status) problem = "Läuft das Programm noch?";
+      else if (++failed === 3) problem = "Civitai antwortet gerade nicht. Versuche es später noch einmal, es geht dann an derselben Stelle weiter.";
+    }
+  } catch { problem = "Die Trigger Words konnten nicht gespeichert werden. Läuft das Programm noch?"; }
+  info.textContent = [problem || (asking ? "Fertig." : "Abgebrochen."), `Bei ${found} von ${done} LoRAs nennt Civitai Trigger Words.`, found && "Du findest sie neben der LoRA hinter dem „i“.", failed && !problem && `${failed} ließen sich nicht abfragen.`].filter(Boolean).join(" ");
+  asking = false;
+  showTags();
+};
 function showTags() {
   for (const row of loraRows()) {
     const name = row.dataset.name, edit = Object.assign(document.createElement("button"), { type: "button", title: "Name, Rufname, Tags und Quelle ändern", ariaLabel: "Name, Rufname, Tags und Quelle ändern von " + shownName(name) });
     edit.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-5L16 4l4 4L9 19zM13 7l4 4"/></svg>';
     edit.onclick = () => openEditor(name, false);
-    row.querySelector(".tags").replaceChildren(...tagsOf(name).map(x => Object.assign(document.createElement("span"), { textContent: x })), edit, sourceLink(loraLinks.all[name], shownName(name)));
+    row.querySelector(".tags").replaceChildren(...tagsOf(name).map(x => Object.assign(document.createElement("span"), { textContent: x })), wordButton(row), edit, sourceLink(loraLinks.all[name], shownName(name)));
   }
+  showWordSearch();
   showFilter();
 }
 
@@ -1681,18 +1751,21 @@ $("takeSource").onclick = async () => {
   showSource();
   if (await saveLink()) $("linkInfo").textContent = `Gespeichert: „${title}“`;
 };
+const RESTART_FIRST = "„Kopfkino“ muss einmal neu gestartet werden: das dunkle Textfenster schließen, dann das Desktop-Symbol starten.";
+// Status 0: the program does not answer
+async function askSource(name, model) {
+  try {
+    const r = await fetch("/einfache-seite/source", { method: "POST", body: JSON.stringify({ name, model }) });
+    return { status: r.status, answer: await r.json().catch(() => ({})) }; // an older program answers without JSON
+  } catch { return { status: 0, answer: {} }; }
+}
 $("findSource").onclick = async () => {
   const file = taggedLora, isModel = editsModel, info = $("linkInfo");
   $("findSource").disabled = true;
   info.textContent = "Lese die Datei und frage bei Civitai nach. Bei großen Modellen dauert das etwas …";
-  let status = 0, found = null, sum, unsaved = "";
-  try {
-    const r = await fetch("/einfache-seite/source", { method: "POST", body: JSON.stringify({ name: file, model: isModel }) });
-    status = r.status;
-    const answer = await r.json().catch(() => ({})); // an older program answers without JSON
-    if (r.ok) found = answer;
-    sum = answer.sha256;
-  } catch { /* reported below */ }
+  let unsaved = "";
+  const { status, answer } = await askSource(file, isModel), found = status === 200 ? answer : null, sum = answer.sha256;
+  if (found?.words && !isModel) await loraTriggers.save(file, found.words).then(showTags, () => { unsaved = " Die Trigger Words konnten nicht gespeichert werden."; });
   if (sum) await (isModel ? modelHashes : loraHashes).save(file, sum).catch(() => { unsaved = " Die Prüfsumme konnte nicht gespeichert werden."; });
   $("findSource").disabled = false;
   // Someone may have closed the window or opened it for another file meanwhile
@@ -1700,7 +1773,7 @@ $("findSource").onclick = async () => {
   if (sum) showHash(sum);
   if (!found) {
     info.textContent = status === 404 ? "Civitai kennt diese Datei nicht. Vielleicht stammt sie von einer anderen Seite, zum Beispiel Hugging Face."
-      : status === 405 ? "„Kopfkino“ muss einmal neu gestartet werden: das dunkle Textfenster schließen, dann das Desktop-Symbol starten."
+      : status === 405 ? RESTART_FIRST
       : status === 410 ? "Die Datei ist nicht mehr im Ordner." : status ? "Civitai antwortet gerade nicht. Prüfe die Internetverbindung oder versuche es später noch einmal." : "Läuft das Programm noch?";
     info.textContent += unsaved;
     return;

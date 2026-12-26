@@ -37,12 +37,26 @@ def detect(header):
     return "unbekannt", is_lora
 
 
+def trigger(header):
+    """The word a LoRA listens to, or "". Lists of several tags describe the training pictures, so they do not tell."""
+    meta = header.get("__metadata__") or {}
+    said = meta.get("modelspec.trigger_phrase")
+    try:
+        tags = {tag for found in json.loads(meta.get("ss_tag_frequency", "{}")).values() for tag in found}
+    except (ValueError, AttributeError, TypeError):
+        tags = set()
+    word = said if isinstance(said, str) and said.strip() else tags.pop() if len(tags) == 1 else ""
+    return " ".join(word.split())[:200]
+
+
 def detect_file(path):
+    """Returns (family or readable name, is_lora, trigger word)."""
     try:
         with open(path, "rb") as f:
             size = int.from_bytes(f.read(8), "little")
             if size > 50_000_000:
-                return "unbekannt", True
-            return detect(json.loads(f.read(size)))
+                return "unbekannt", True, ""
+            header = json.loads(f.read(size))
+            return *detect(header), trigger(header)
     except (OSError, ValueError, AttributeError):
-        return "unlesbar", True
+        return "unlesbar", True, ""

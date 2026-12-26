@@ -208,7 +208,9 @@ async def find_source(request):
             answer.raise_for_status()
             found = await answer.json()
         url = f"{CIVITAI}/models/{int(found['modelId'])}?modelVersionId={int(found['id'])}"
-        return web.json_response({"url": url, "title": str(found["model"]["name"]), "sha256": digest})
+        said = found.get("trainedWords")
+        words = [" ".join(x.split()).strip(" ,")[:500] for x in said if isinstance(x, str)] if isinstance(said, list) else []
+        return web.json_response({"url": url, "title": str(found["model"]["name"]), "sha256": digest, "words": [x for x in words if x]})
     except (ClientError, OSError, ValueError, KeyError, TypeError):  # a timeout is an OSError too
         return web.json_response({"sha256": digest}, status=502)
 

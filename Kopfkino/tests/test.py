@@ -81,6 +81,31 @@ def test_rufname():
         assert k.page.is_hidden("#wordForm")
 
 
+def test_trigger():
+    with kopfkino() as k:
+        page, button = k.page, '.lora[data-name="{}"] [title="Trigger Words anzeigen"]'
+        stil, zweite = button.format("stil.safetensors"), button.format("zweite.safetensors")
+        assert page.is_visible(zweite) and not page.locator(stil).count(), "only the file itself is known"
+        known = {"url": "https://civitai.com/models/1", "title": "Stil", "sha256": "00", "words": ["st1l", "<b>rot</b>"]}
+        k.source["stil.safetensors"] = ({**known, "words": None}, 200)
+        page.click("#findWords")
+        k.wait_text("#wordSearchInfo", "neu gestartet")
+        k.source["stil.safetensors"] = (known, 200)
+        page.click("#findWords")
+        k.wait_text("#wordSearchInfo", "Bei 1 von 2 LoRAs")  # the first try already asked for one
+        assert k.stored["/userdata/lora-triggers.json"] == {"stil.safetensors": known["words"], "zweite.safetensors": [], "alt.safetensors": []}
+        assert page.is_hidden("#wordSearch"), "nothing left to ask"
+        page.fill("#scene", "Ein Baum")
+        page.click(stil)
+        words = page.locator('.lora[data-name="stil.safetensors"] .words button')
+        assert words.all_text_contents() == known["words"]
+        words.first.click()
+        words.first.click()
+        assert k.value("#scene") == "st1l, Ein Baum"
+        page.click(stil)
+        assert page.is_hidden('.lora[data-name="stil.safetensors"] .words')
+
+
 def test_modelle():
     with kopfkino() as k:
         for model, kind in [(FLUX, "EmptyFlux2LatentImage"), (ZIMAGE, "ModelSamplingAuraFlow"), (CHROMA, "ModelSamplingAuraFlow"), (SDXL, "CheckpointLoaderSimple"),
@@ -749,10 +774,13 @@ def test_tresor():
 def test_dateien():
     """Without a browser: model detection, equal version numbers, scripts Windows PowerShell can read."""
     sys.path.insert(0, str(APP))
-    from family import detect
+    from family import detect, trigger
     for key, found in [("txt_fusion.a.lora_A.weight", ("krea2", True)), ("distilled_guidance_layer.x", ("chroma", False)), ("conditioner.embedders.1.model.x", ("SDXL", False)),
                        ("noise_refiner.0.x", ("zimage", False)), ("irgendwas", ("unbekannt", False))]:
         assert detect({key: {}}) == found, (key, detect({key: {}}))
+    for tags, word in [('{"1_x": {" haru7 ": 1}}', "haru7"), ('{"x": {"rot": 3, "blau": 2}}', ""), ('{"x": {"": 1}}', ""), ("kaputt", ""), ("[]", ""), ('{"x": 1}', "")]:
+        assert trigger({"__metadata__": {"ss_tag_frequency": tags}}) == word, tags
+    assert trigger({}) == ""
 
     def read(name):
         return (ROOT / name).read_text(encoding="utf-8-sig")

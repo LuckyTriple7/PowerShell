@@ -52,6 +52,7 @@ class Kopfkino:
         self.vault = {"on": False, "ready": False, "has_key": False, "encrypted": 0, "total": 3, "missing": False, "password": False,
                       "job": {"running": False, "encrypt": True, "done": 0, "total": 0, "failed": 0, "error": ""}}
         self.password = ""
+        self.source = {}  # what Civitai says about a file: (answer, status)
         self.found = png(white=True)  # what searching a picture or a preview gives
         self.running = False  # jobs never finish while this is set
 
@@ -66,8 +67,8 @@ class Kopfkino:
         if path == "/extensions/einfache-seite/index.html":
             return route.fulfill(path=APP / "web" / "index.html", content_type="text/html; charset=utf-8")
         if path == "/einfache-seite/families":
-            return reply({"loras": {k: [v, True] for k, v in LORAS.items() if k not in self.missing},
-                          "models": {k: [v, False] for k, v in FAMILIES.items() if k not in self.missing}})
+            return reply({"loras": {k: [v, True, "dat1" if k == "zweite.safetensors" else ""] for k, v in LORAS.items() if k not in self.missing},
+                          "models": {k: [v, False, ""] for k, v in FAMILIES.items() if k not in self.missing}})
         if path == "/einfache-seite/load":
             return reply({"cpu": 5, "cpu_temp": 40, "ram": [1, 2]})
         if path == "/einfache-seite/version":
@@ -76,6 +77,9 @@ class Kopfkino:
             return reply({"server": ""})
         if path in ("/einfache-seite/settings", "/einfache-seite/vault", "/einfache-seite/password", "/einfache-seite/restart"):
             return self.behind_the_cog(path.rsplit("/", 1)[1], request, query, reply)
+        if path == "/einfache-seite/source":
+            self.posts.append(("source", request.post_data_json))
+            return reply(*self.source.get(request.post_data_json["name"], ({"sha256": "00"}, 404)))
         if path == "/einfache-seite/training":
             self.posts.append(("training", request.post_data_json))
             return reply({"folder": "D:\\Bilder\\Training\\x"})

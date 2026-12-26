@@ -2,6 +2,12 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.9.7.0] - 2026-12-26
+### LoRAs
+- Neben LoRAs mit bekannten Trigger Words steht jetzt ein **i**. Es zeigt die Wörter an, ein Klick darauf setzt sie in den Prompt.
+- **Trigger Words suchen** fragt für alle LoRAs einmal bei Civitai nach, **Quelle suchen** für eine einzelne. Eindeutige Wörter liest Kopfkino direkt aus der Datei.
+- Nach dem Update muss Kopfkino einmal neu gestartet werden.
+
 ## [0.9.6.0] - 2026-12-26
 ### LoRAs
 - Neues Feld **Rufname** (Trigger-Wort) beim Stift neben jeder LoRA. Im Prompt genügt dann der Name aus der Liste, Kopfkino setzt beim Erstellen den Rufnamen dafür ein, wenn die LoRA angekreuzt ist.
