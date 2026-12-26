@@ -45,3 +45,17 @@ Ideen für Kopfkino, die noch nicht umgesetzt sind.
 - [ ] Videos in „Meine Bilder“ anzeigen, löschen und senden. Bisher kennt die Liste nur Bilder.
 - [ ] Festlegen, was bei hochgeladenen Fotos erlaubt ist. Die Sperre für echte Personen muss auch hier gelten.
 - [ ] Installer: Modelle als eigene Auswahl anbieten.
+
+## Mehrere Bilder ohne ständiges Nachladen
+
+**Stand 26.12.2026:** Hat jedes Bild einen anderen Text (Trainingsbilder, Szenen), lädt ComfyUI vor jedem Bild erst das Textmodell (bei Krea 2 rund 5 GB) und dann wieder das Bildmodell (rund 8 GB) auf die Grafikkarte. Beide zusammen passen nicht in 8 GB. Bei Varianten mit gleichem Text entfällt das.
+
+**Idee:** Vor dem ersten Bild einen Auftrag schicken, der alle Texte auf einmal liest (die Text-Bausteine aller Bilder, je mit `PreviewAny` als Ausgabe). Die Bilder danach nehmen die fertigen Ergebnisse aus dem Zwischenspeicher. In der Standardeinstellung wirft ComfyUI diese weg, sobald ein anderer Auftrag läuft: Der zweite Wert von `--cache-ram` ist so groß wie der ganze Arbeitsspeicher. In `start.ps1` müsste er kleiner sein, zum Beispiel `--cache-ram 3 6`.
+
+**Zuerst prüfen:** 3 Bilder auf die alte und 3 auf die neue Art messen, mit verschiedenen Texten und Krea 2. Nur einbauen, wenn es deutlich schneller ist und der Arbeitsspeicher (32 GB) beim Wechsel zwischen Modellen reicht.
+
+**Zu tun:**
+- [ ] Messen, auch beim Bearbeiten eines Bildes (Trainingsbilder), dort liest das Textmodell das Bild mit.
+- [ ] Seite: Texte vorab lesen lassen, wenn ein Auftrag mehrere verschiedene Texte hat. Abbrechen muss auch dabei gehen.
+- [ ] Die gespeicherten Bilder müssen denselben Ablauf enthalten wie bisher, sonst erkennt die Sperre sie nicht mehr als „nur aus Text entstanden“.
+- [ ] `start.ps1` anpassen, Installer und README prüfen.
