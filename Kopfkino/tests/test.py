@@ -1758,6 +1758,29 @@ def test_katalog():
         assert k.stored["/userdata/scene-catalog.json"] == {}
 
 
+def test_katalog_bild():
+    with kopfkino() as k:
+        own, = k.create("Ein Baum")
+
+        def opened():
+            k.page.click("#catalogOpen")
+            k.page.wait_for_selector(".sceneRow")
+            return k.value("#catalogWho")
+        assert is_locked(k, png()) and opened() == "" and k.text("#catalogInfo") == "", "nothing for a photo"
+        k.page.click("#catalogClose")
+        assert not is_locked(k, png(graph=own))
+        k.page.select_option("#like", "normal")
+        assert opened().startswith("Exactly the same person as in the picture") and "ausgewählten Bild" in k.text("#catalogInfo")
+        k.page.check(".sceneRow:has(b:text-is('Studio hell')) input")
+        k.page.click("#catalogUse")
+        assert k.value("#like") == "strong"
+        g, = k.create()
+        text, size = json.dumps(g), next(x["inputs"] for x in g.values() if "Latent" in x["class_type"] and "width" in x["inputs"])
+        assert "New picture: studio portrait photo" in text and "[3:4]" not in text and size["width"] < size["height"], size
+        k.page.set_input_files("#photo", [])
+        assert opened() == "", "gone with the picture"
+
+
 def test_auslesen():
     words = "Ein Bär im Schnee\nNegative prompt: Text\nSteps: 9, Sampler: DPM++ 2M, Seed: 77, Size: 512x768"
 

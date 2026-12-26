@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.12.0.0] - 2026-12-27
+### Bilder erstellen
+- Neu: Der **Szenenkatalog** geht auch ohne Charakter-LoRA. Ist ein selbst erstelltes Bild zum Bearbeiten ausgewählt, kommt die Figur aus diesem Bild. Kopfkino trägt den Text dafür ein und stellt **Ähnlichkeit zum Bild** auf „Stark“.
+
 ## [0.11.4.0] - 2026-12-26
 ### Bilder erstellen
 - Geändert: Der **Szenenkatalog** trägt bei **Wer ist zu sehen?** den Rufnamen der LoRA ein statt ihres Anzeigenamens.

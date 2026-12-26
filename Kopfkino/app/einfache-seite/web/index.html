@@ -923,7 +923,7 @@ section:first-child > .sceneHead { margin-top: 0; }
 </dialog>
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
-  <p>Kopfkino <span id="version">0.11.4.0</span><span id="comfyVersion"></span></p>
+  <p>Kopfkino <span id="version">0.12.0.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -3037,13 +3037,16 @@ function showMarks() {
   $("catalogGo").disabled = $("catalogUse").disabled = $("catalogNone").disabled = !count;
   for (const box of $("catalogList").querySelectorAll("section")) box.querySelector(".sceneHead button").textContent = box.querySelector("input:not(:checked)") ? "Alle" : "Keine";
 }
+const FROM_PICTURE = "Exactly the same person as in the picture, with the same face and hair, in a new pose and place. New picture:";
 $("catalogOpen").onclick = async () => {
   await ownScenes.load().catch(() => {}); // saving reports it
-  // The person whose LoRA is ticked, unless something else was typed
-  const chosen = chosenLoras().map(x => x.name), figure = chosen.find(x => tagsOf(x).some(tag => /^character$/i.test(tag))) ?? chosen.find(x => loraWords.all[x]), who = figure ? wordsOf(figure)[0] ?? shownName(figure) : "";
+  // The figure of the chosen picture or the person whose LoRA is ticked, unless something else was typed
+  const chosen = chosenLoras().map(x => x.name), figure = chosen.find(x => tagsOf(x).some(tag => /^character$/i.test(tag))) ?? chosen.find(x => loraWords.all[x]), drawn = $("photo").files.length > 0 && !locked && !$("photobox").hidden && !$("second").files.length;
+  const who = drawn ? FROM_PICTURE : figure ? wordsOf(figure)[0] ?? shownName(figure) : "";
   if ([sceneWho, ""].includes($("catalogWho").value.trim())) $("catalogWho").value = who;
   sceneWho = who;
-  $("catalogInfo").textContent = $("catalogFind").value = "";
+  $("catalogFind").value = "";
+  $("catalogInfo").textContent = drawn ? `Die Figur kommt aus dem ausgewählten Bild.${figure ? ` „${shownName(figure)}“ ist noch angekreuzt und kann das Gesicht verändern.` : ""}` : "";
   $("catalog").showModal();
   showCatalog();
   if (!who) $("catalogWho").focus();
@@ -3065,6 +3068,7 @@ function useScenes() {
   $("scene").value = who;
   $("scenes").value = lines;
   sceneUsed = `${who}\n${lines}`;
+  if (who === FROM_PICTURE) $("like").value = "strong";
   if (chosen.every(([id]) => !Object.hasOwn(ownScenes.all, id))) $("english").checked = false; // they are English already
   $("notes").hidden = true;
   chooseList("");
