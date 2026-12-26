@@ -177,7 +177,9 @@ def test_modelle():
 
 def test_mehrere():
     with kopfkino() as k:
+        k.page.click("#scenesFold summary")
         k.page.fill("#scenes", "am Strand\nim Wald")
+        assert "2 eingetragen" in k.text("#scenesFold summary")
         k.page.select_option("#count", "2")
         assert k.text("#go") == "4 Bilder erstellen"
         made = k.create("Eine Frau, {Szene}, Foto", jobs=4)
@@ -195,7 +197,10 @@ def test_mehrere():
 
 def test_zufall():
     with kopfkino() as k:
+        assert k.page.is_hidden("#random") and k.page.is_hidden("#scenes"), "folded until wanted"
+        k.page.click("#randomFold summary")
         k.page.click("#traits button:text-is('Haare')")
+        k.wait_text("#randomFold summary", "1 eingetragen")
         assert k.value("#random").startswith("Haare: blond") and k.page.is_disabled("#traits button:text-is('Haare')")
         k.page.fill("#random", "Haare: blond, rot\nHut, Mütze")
         k.page.select_option("#count", "4")
@@ -217,7 +222,8 @@ def test_wildcards():
         return {"name": name, "mimeType": "application/octet-stream", "buffer": content}
     with kopfkino() as k:
         page = k.page
-        assert page.is_hidden("#wildList") and page.is_hidden("#wildAdd")
+        page.click("#randomFold summary")
+        assert page.is_visible("#wildGo") and page.is_hidden("#wildList") and page.is_hidden("#wildAdd")
         page.set_input_files("#wildFiles", [text("Hüte, alt.txt", "Zylinder\nMütze".encode("cp1252")), text("Welt.zip", packed.getvalue()), text("kaputt.zip", b"nichts")])
         k.wait_text("#wildInfo", "4 Listen geladen")
         assert "kaputt.zip“ lässt sich nicht lesen" in k.text("#wildInfo")
@@ -237,8 +243,10 @@ def test_wildcards():
         page.fill("#random", "__kreis__")
         assert "__" not in k.create("Eine Frau")[0]["prompt"]["inputs"]["text"]
         page.fill("#random", "__fehlt__")
+        page.click("#randomFold summary")
         page.click("#go")
         k.wait_text("#status", "„fehlt“ gibt es hier nicht")
+        assert page.is_visible("#random"), "opened to show the line"
         page.select_option("#wildList", "Welt/pack/orte")
         page.click("#wildDelete")
         k.wait_text("#wildInfo", "Gelöscht")

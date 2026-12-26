@@ -2,6 +2,12 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.9.13.0] - 2026-12-26
+### Aussehen
+- **Szenen** und **Zufällig abwechseln** sind jetzt zugeklappt, damit Stil und Modell ohne Scrollen zu sehen sind. Ist etwas eingetragen, steht das in der Überschrift. Kopfkino merkt sich, ob sie offen waren.
+- **In den Papierkorb** unter dem fertigen Bild ist im hellen Design wieder gut zu erkennen.
+- **Wildcard-Datei laden** steht jetzt vor **Datei löschen**.
+
 ## [0.9.12.1] - 2026-12-26
 ### Tags
 - Tags von LoRAs und Modellen stehen jetzt immer in Großbuchstaben, egal wie sie eingegeben wurden.

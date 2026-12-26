@@ -1,6 +1,6 @@
 # Kopfkino
 
-Aktuelle Version: **0.9.12.1**. Änderungen stehen in [`CHANGELOG.md`](CHANGELOG.md).
+Aktuelle Version: **0.9.13.0**. Änderungen stehen in [`CHANGELOG.md`](CHANGELOG.md).
 
 Bilder mit KI auf dem eigenen Windows-Rechner erstellen, ohne Konto und ohne Cloud. Kopfkino ist eine einfache deutsche Oberfläche für [ComfyUI](https://github.com/Comfy-Org/ComfyUI). Der Installer richtet alles ein: ComfyUI, die Bildmodelle, die Seite und ein Desktop-Symbol.
 
@@ -101,8 +101,8 @@ Kopfkino öffnet sich in einem eigenen Fenster ohne Adressleiste (Chrome oder Ed
 
 - **Bild erstellen:** Text eingeben, auf **Bild erstellen** klicken. Während ein Bild entsteht, lassen sich weitere Aufträge einreihen. Gefällt das Ergebnis nicht, legt es **In den Papierkorb** direkt unter dem Bild weg.
 - **Vorschau:** Macht ein kleines Probebild, um Prompt, Stil und LoRAs schnell zu prüfen. Es wird nicht gespeichert. Das große Bild ist wegen der anderen Größe anders aufgebaut.
-- **Szenen:** Eine Beschreibung oben, darunter pro Zeile eine Szene. Jede Zeile ergibt ein eigenes Bild. Szenenlisten lassen sich speichern.
-- **Zufällig abwechseln:** Ein Merkmal wie **Haare** oder **Ort** anklicken und die Liste nach Wunsch ändern, zum Beispiel „Haare: blond, braun, rot“. Jede Variante bekommt aus jeder Zeile eine andere Möglichkeit. Welche es war, steht unter dem Bild.
+- **Szenen:** Eine Beschreibung oben, unter **Szenen** (aufklappen) pro Zeile eine Szene. Jede Zeile ergibt ein eigenes Bild. Szenenlisten lassen sich speichern.
+- **Zufällig abwechseln:** Aufklappen, ein Merkmal wie **Haare** oder **Ort** anklicken und die Liste nach Wunsch ändern, zum Beispiel „Haare: blond, braun, rot“. Jede Variante bekommt aus jeder Zeile eine andere Möglichkeit. Welche es war, steht unter dem Bild.
 - **Wildcards:** Unter **Zufällig abwechseln** lädt **Wildcard-Datei laden** fertige Wortlisten, zum Beispiel von Civitai, als `.txt` oder `.zip`. Liste auswählen und auf **Einfügen** klicken, dann bekommt jedes Bild eine andere Zeile daraus. Listen dürfen Auswahlen wie `{rot|blau}` und andere Listen (`__name__`) enthalten. Dateien im Format `.yaml` gehen nicht.
 - **Körperhaltung übernehmen (nur Krea 2):** Ein Vorlagenbild auswählen oder ein Bild in **Meine Bilder** öffnen und auf **Haltung übernehmen** klicken. Kopfkino zeichnet daraus ein Strichmännchen ohne Gesicht, nur das geht an das Bildmodell. Die Person im neuen Bild kommt aus dem Text. Fehlt das Feld, `Install.cmd` noch einmal starten.
 - **Stil:** Foto, Schwarz-Weiß, Ölgemälde, Anime und weitere. Die Auswahl hängt eine passende englische Beschreibung an den Prompt an, das Textfeld bleibt unverändert. Mit einem ausgewählten Bild wird dessen Stil geändert, das Textfeld darf dann leer bleiben.

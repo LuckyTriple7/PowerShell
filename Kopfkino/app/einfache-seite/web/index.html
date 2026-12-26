@@ -90,6 +90,7 @@ figure { flex: 1; min-height: 0; display: flex; flex-direction: column; margin: 
 #empty { margin: auto; color: var(--second); }
 #link:not([hidden]) ~ #empty, #live:not([hidden]) ~ #empty, #link[hidden] ~ :is(figcaption, #discard) { display: none; }
 #discard { align-self: center; margin-top: 8px; }
+#discard:not(:hover) { background: var(--field); } /* the usual grey vanishes on the stage */
 figcaption { padding-top: 12px; text-align: center; font: 12px/16px "Cascadia Mono", Consolas, monospace; color: var(--second); overflow-wrap: anywhere; }
 #variants { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 #variants:empty { display: none; }
@@ -171,7 +172,7 @@ form:has(#secondBox[hidden], #second:disabled) .picked:has(> #secondShown) { dis
 #pairShown { display: flex; gap: 8px; margin: 12px 0; }
 #pairShown img { height: 120px; border-radius: 8px; }
 .choices { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
-#traits { margin: 0 0 8px; }
+#scenesFold textarea, #traits { margin: 8px 0; }
 .choices button { min-height: 32px; padding: 4px 12px; font-size: 13px; font-weight: 400; overflow-wrap: anywhere; }
 .choices button[aria-pressed=true] { background: var(--accent); color: var(--on); }
 
@@ -329,15 +330,19 @@ dialog::backdrop { background: #0009; }
   <label for="scene">Was soll auf dem Bild zu sehen sein?</label>
   <textarea id="scene" required placeholder="Eine Frau mit roten Haaren sitzt in einem Café und lacht, Foto"></textarea>
   <div id="refining"><button type="button" id="refine">Prompt verfeinern</button><button type="button" id="refineCancel" hidden>Abbrechen</button><button type="button" id="refineUndo" hidden>Rückgängig</button><p id="refineInfo" role="status"></p></div>
-  <label for="scenes">Szenen, eine pro Zeile (optional)</label>
-  <textarea id="scenes" rows="3" aria-describedby="scenesInfo" placeholder="sitzt im Café, trägt einen beigen Mantel&#10;wartet am Flughafen, Jeans und Lederjacke"></textarea>
+  <details id="scenesFold">
+  <summary>Szenen, eine pro Zeile (optional)<span id="scenesUsed"></span></summary>
+  <textarea id="scenes" rows="3" aria-label="Szenen, eine pro Zeile" aria-describedby="scenesInfo" placeholder="sitzt im Café, trägt einen beigen Mantel&#10;wartet am Flughafen, Jeans und Lederjacke"></textarea>
   <p id="scenesInfo">Jede Zeile ergibt ein eigenes Bild. Sie kommt ans Ende des Textes oben oder dorthin, wo {Szene} steht.</p>
   <div id="listing"><select id="sceneLists" aria-label="Gespeicherte Szenenlisten" autocomplete="off"><option value="">Gespeicherte Szenenlisten</option></select><button type="button" id="listSave">Liste speichern</button><button type="button" id="listDelete" hidden>Liste löschen</button><label class="check"><input type="checkbox" id="withBase"> Basisprompt mitspeichern (der Text ganz oben)</label><p id="listInfo" role="status"></p></div>
-  <label for="random">Zufällig abwechseln (optional)</label>
+  </details>
+  <details id="randomFold">
+  <summary>Zufällig abwechseln (optional)<span id="randomUsed"></span></summary>
   <div id="traits" class="choices" role="group" aria-label="Merkmal hinzufügen"></div>
-  <textarea id="random" rows="3" aria-describedby="randomInfo" placeholder="Haare: blond, braun, rot"></textarea>
+  <textarea id="random" rows="3" aria-label="Zufällig abwechseln" aria-describedby="randomInfo" placeholder="Haare: blond, braun, rot"></textarea>
   <p id="randomInfo">Klick ein Merkmal an oder schreib selbst eines, pro Zeile. Jedes Bild bekommt aus jeder Zeile eine andere Möglichkeit. Lohnt sich ab zwei Varianten.</p>
-  <div id="wilding"><select id="wildList" aria-label="Wildcard-Liste" autocomplete="off" hidden></select><button type="button" id="wildAdd" hidden>Einfügen</button><button type="button" id="wildDelete" hidden>Datei löschen</button><button type="button" id="wildGo" title="Listen mit Wörtern, zum Beispiel von Civitai, als .txt oder .zip">Wildcard-Datei laden</button><input type="file" id="wildFiles" accept=".txt,.zip" multiple hidden><p id="wildInfo" role="status"></p></div>
+  <div id="wilding"><select id="wildList" aria-label="Wildcard-Liste" autocomplete="off" hidden></select><button type="button" id="wildAdd" hidden>Einfügen</button><button type="button" id="wildGo" title="Listen mit Wörtern, zum Beispiel von Civitai, als .txt oder .zip">Wildcard-Datei laden</button><button type="button" id="wildDelete" hidden>Datei löschen</button><input type="file" id="wildFiles" accept=".txt,.zip" multiple hidden><p id="wildInfo" role="status"></p></div>
+  </details>
   <label class="check"><input type="checkbox" id="english"> Für das Bildmodell ins Englische übersetzen (deine Texte hier bleiben deutsch)</label>
   <ul id="notes" role="status" hidden></ul>
   <div id="taken" popover role="dialog" aria-labelledby="takenTitle">
@@ -699,7 +704,7 @@ dialog::backdrop { background: #0009; }
 </dialog>
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
-  <p>Kopfkino <span id="version">0.9.12.1</span><span id="comfyVersion"></span></p>
+  <p>Kopfkino <span id="version">0.9.13.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -2236,6 +2241,7 @@ $("wildFiles").onchange = async () => {
 };
 $("wildAdd").onclick = () => {
   $("random").value = [$("random").value.trimEnd(), `__${$("wildList").value}__`].filter(Boolean).join("\n");
+  showTraits();
   $("wildInfo").textContent = "Eingefügt. Jedes Bild bekommt eine andere Zeile aus dieser Liste.";
 };
 $("wildDelete").onclick = async () => {
@@ -2253,6 +2259,7 @@ $("traits").append(...TRAITS.map(line => Object.assign(document.createElement("b
 // Used ones are locked; whoever does not want one any more deletes its line
 function showTraits() {
   const used = randomLines().map(x => x.name.toLowerCase());
+  $("randomUsed").textContent = used.length ? ` · ${used.length} eingetragen` : ""; // also seen while folded
   for (const button of $("traits").children) button.disabled = used.includes(button.textContent.toLowerCase());
 }
 $("random").oninput = showTraits;
@@ -2402,7 +2409,10 @@ $("listDelete").onclick = async () => {
 loadLists().then(() => chooseList(shownList)).catch(() => {}); // saving reports it, everything else works without lists
 // Tells before the start how many pictures there will be
 function showCount() {
-  const total = Math.max(1, sceneList().length) * Number($("count").value) * Math.max(1, strengthList.length), verb = working ? "einreihen" : "erstellen";
+  const scenes = sceneList().length;
+  $("scenesUsed").textContent = scenes ? ` · ${scenes} eingetragen` : "";
+  showTraits();
+  const total = Math.max(1, scenes) * Number($("count").value) * Math.max(1, strengthList.length), verb = working ? "einreihen" : "erstellen";
   $("go").textContent = total > 1 ? `${total} Bilder ${verb}` : `Bild ${verb}`;
 }
 $("scenes").oninput = $("count").onchange = showCount;
@@ -2413,6 +2423,10 @@ $("seed").oninput = () => { $("keep").checked = $("seed").value !== ""; };
 $("size").onchange = $("format").onchange = () => { $("width").value = $("height").value = ""; };
 // A closed <details> would hide the browser's message about an invalid field
 for (const id of ["exact", "loraFold", "pairFold"]) $(id).addEventListener("invalid", () => { $(id).open = true; }, true);
+for (const id of ["scenesFold", "randomFold"]) {
+  $(id).open = !!localStorage[id];
+  $(id).ontoggle = () => { localStorage[id] = $(id).open ? "1" : ""; };
+}
 $("loraFold").open = !localStorage.lorasFolded;
 $("loraFold").ontoggle = () => { localStorage.lorasFolded = $("loraFold").open ? "" : "1"; };
 
@@ -3518,6 +3532,7 @@ async function fillSeries(scene, scenes, count, region, like = "strong") {
   $("pose").onchange();
   $("scene").value = scene;
   $("scenes").value = scenes;
+  $("scenesFold").open = true;
   $("random").value = $("style").value = $("compare").value = "";
   showTraits();
   $("compare").onchange();
@@ -3864,6 +3879,7 @@ $("form").onsubmit = async e => {
   }
   const lost = [...$("random").value.matchAll(/__(.+?)__/g)].find(x => !wildcardLines(x[1]).length);
   if (lost) {
+    $("randomFold").open = true;
     $("status").textContent = `Die Wildcard-Liste „${lost[1]}“ gibt es hier nicht. Lade die Datei noch einmal oder lösche die Zeile bei „Zufällig abwechseln“.`;
     return;
   }
