@@ -783,7 +783,7 @@ dialog::backdrop { background: #0009; }
 </dialog>
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
-  <p>Kopfkino <span id="version">0.9.24.1</span><span id="comfyVersion"></span></p>
+  <p>Kopfkino <span id="version">0.9.24.2</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -4129,16 +4129,10 @@ $("seriesPortrait").onclick = async () => {
     showNotes(...region ? ["Als Vorlage dient nur der Ausschnitt mit Kopf und Schultern."] : [], "Eine Augenfarbe kannst du im Text ergänzen, zum Beispiel „bright blue eyes“.",
       "Such dir nach dem Erstellen das beste Porträt aus, öffne es in „Meine Bilder“ und klick dort wieder auf „Trainingsbilder für LoRA machen“.");
 };
-// From the newest run in "Meine Bilder": the names tell when each picture was started
-function secondsPerPicture() {
-  const names = [...Map.groupBy(pictures.filter(x => details.get(x)?.run), x => details.get(x).run).values()].find(x => x.length > 4) ?? [];
-  const times = names.map(x => x.match(/(\d{4}-\d\d-\d\d)_(\d\d)-(\d\d)-(\d\d)/)).filter(Boolean).map(x => Date.parse(`${x[1]}T${x[2]}:${x[3]}:${x[4]}`) / 1000).sort((a, b) => a - b);
-  return times.slice(1).map((x, i) => x - times[i]).sort((a, b) => a - b)[times.length >> 1] ?? 0;
-}
 function showSets() {
-  const count = Object.keys(SETS).reduce((sum, id) => sum + ($(id).checked && SETS[id].length), 0), minutes = Math.round(count * secondsPerPicture() / 60);
+  const count = Object.keys(SETS).reduce((sum, id) => sum + ($(id).checked && SETS[id].length), 0);
   $("figureBox").hidden = $("figure").disabled = !$("underwear").checked && !$("around").checked;
-  $("setsInfo").textContent = !count ? "Hak mindestens eine Zeile an." : `Zusammen: ${count} Bilder${minutes ? `, etwa ${plural(minutes, "Minute", "Minuten")}, wenn es so schnell geht wie beim letzten Lauf` : ""}`;
+  $("setsInfo").textContent = !count ? "Hak mindestens eine Zeile an." : `Zusammen: ${count} Bilder`;
 }
 for (const id in SETS) {
   $(id).onchange = showSets;
