@@ -96,6 +96,7 @@ figcaption { padding-top: 12px; text-align: center; font: 12px/16px "Cascadia Mo
 #variants:empty { display: none; }
 #variants button { width: 64px; height: 64px; padding: 0; background: var(--stage); }
 #variants button[aria-pressed=true] { outline: 2px solid var(--accent); outline-offset: 2px; }
+#variants [data-waiting] { opacity: .4; }
 #variants img { width: 100%; height: 100%; object-fit: cover; border-radius: 8px; }
 #progress { margin: -8px 0 16px; font-size: 13px; color: var(--second); font-variant-numeric: tabular-nums; }
 #progress progress { display: block; width: 100%; height: 8px; margin-bottom: 8px; accent-color: var(--accent); }
@@ -506,7 +507,7 @@ dialog::backdrop { background: #0009; }
   <img id="live" alt="Vorschau, wird mit jedem Schritt genauer" hidden>
   <p id="empty">Hier erscheint dein Bild</p>
   <figcaption id="caption"></figcaption>
-  <div id="resultActions"><button type="button" id="again" title="Noch ein Bild mit demselben Text und denselben Einstellungen, nur mit neuem Startwert">Nochmal erstellen</button><button type="button" id="discard">In den Papierkorb</button></div>
+  <div id="resultActions"><button type="button" id="again">Nochmal erstellen</button><button type="button" id="discard">In den Papierkorb</button></div>
 </figure>
 <div id="variants" role="group" aria-label="Varianten" hidden></div>
 <button type="button" id="watch" hidden>Zurück zur Vorschau</button>
@@ -572,7 +573,7 @@ dialog::backdrop { background: #0009; }
   </div>
   <p id="importInfo" role="status"></p>
   <p id="galleryInfo" role="status"></p>
-  <button type="button" id="runOpen" hidden>Prüfen und als Trainingsbilder speichern</button>
+  <button type="button" id="runOpen" hidden>Diesen Trainingslauf laden</button>
   <p id="deleteInfo" role="alert" hidden></p>
   <div id="thumbs"></div>
   <div id="selection" hidden><span id="selected" role="status"></span><select id="moveSelected" aria-label="In Ordner legen" autocomplete="off"></select><button type="button" id="trashSelected">In den Papierkorb</button><button type="button" id="deleteSelected" class="primary">Löschen</button><button type="button" id="sendSelected">Senden an …</button><button type="button" id="jpgSelected">Als JPG speichern</button><button type="button" id="copySelected">Kopieren nach …</button><button type="button" id="shareSelected" hidden>Link erstellen</button><button type="button" id="pairSelected" title="Zwei Figuren in ein neues Bild setzen. Das zuerst angehakte ist Bild 1" hidden>Beide als Vorlage nehmen</button><button type="button" id="trainSelected">Als Trainingsbilder speichern</button><button type="button" id="unselect">Auswahl aufheben</button></div>
@@ -765,7 +766,7 @@ dialog::backdrop { background: #0009; }
 </dialog>
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
-  <p>Kopfkino <span id="version">0.9.21.0</span><span id="comfyVersion"></span></p>
+  <p>Kopfkino <span id="version">0.9.22.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -803,7 +804,7 @@ dialog::backdrop { background: #0009; }
     <input id="trainWord" maxlength="60" autocomplete="off" aria-describedby="trainWordHelp">
     <p id="trainWordHelp">Ein erfundenes Wort, mit dem du die fertige LoRA später im Prompt aufrufst, zum Beispiel „kinolook7“. Bei einer Figur gehört dazu, was sie ist: „kinolook7 man“ oder „kinolook7 woman“. Es steht dann am Anfang jeder Textdatei.</p>
     <p>Beschreibe bei jedem Bild, was zu sehen ist. Lass weg, was die LoRA lernen soll, dafür steht der Rufname.</p>
-    <p>Lass mit ✕ jedes Bild weg, auf dem die Figur anders aussieht oder etwas nicht stimmt, oder mach es mit „Nochmal erstellen“ neu. Dabei gilt der Text daneben, du kannst ihn vorher ändern. Ein Klick auf ein Bild zeigt es groß. Was du hier änderst, bleibt gespeichert.</p>
+    <p>Lass mit ✕ jedes Bild weg, auf dem die Figur anders aussieht oder etwas nicht stimmt, oder klick auf „Durch neues ersetzen“. Dabei gilt der Text daneben, du kannst ihn vorher ändern. Ein Klick auf ein Bild zeigt es groß. Was du hier änderst, bleibt gespeichert.</p>
     <div id="trainRows"></div>
     <p id="trainInfo" role="status"></p>
     <div id="trainActions"><button class="primary" id="trainSave">Speichern</button><button type="button" id="trainClose">Schließen</button></div>
@@ -3398,7 +3399,8 @@ async function inventedPicture(name, depth = 0) {
 }
 // Copies for training a LoRA, under the same rule as changing a part
 const trainStore = loraStore("training-pictures.json"); // name: { text, out }, only what was changed by hand
-let trainQueue = Promise.resolve(), trainSources = {};
+let trainQueue = Promise.resolve();
+const trainSources = {}; // the originals of older runs, as named by hand
 function keepTrain(name, change) {
   trainQueue = trainQueue.then(() => trainStore.change(all => { all[name] = { ...all[name], ...change }; }))
     .catch(() => { $("trainInfo").textContent = "Die Änderung konnte nicht gespeichert werden. Läuft das Programm noch?"; });
@@ -3415,38 +3417,105 @@ $("trainMade").onclick = async () => {
   $("trainMade").disabled = false;
 };
 $("runOpen").onclick = async () => {
-  $("runOpen").disabled = true;
-  await openTrainer(pictures.filter(passes).reverse(), $("deleteInfo"));
+  const info = $("deleteInfo");
+  $("runOpen").disabled = info.hidden = true;
+  try { info.textContent = await loadRun(pictures.filter(passes).reverse()); } catch { info.textContent = "Der Trainingslauf konnte nicht geladen werden. Läuft das Programm noch?"; }
   $("runOpen").disabled = false;
+  info.hidden = !info.textContent;
 };
+// Brings the page back to where it was right after the run: the form filled in, all pictures below. Returns a problem, if any
+let runLoaded = false;
+async function loadRun(names) {
+  if (working) return "Warte bitte, bis der laufende Auftrag fertig ist.";
+  const rows = (await Promise.all(names.map(async name => {
+    const g = await inventedPicture(name) && await storedGraph(await (await fetch(pictureUrl(name), { headers: { Range: "bytes=0-262143" }, cache: "no-store" })).blob());
+    return g && { name, g, title: g.save._meta.title };
+  }))).filter(Boolean);
+  if (!rows.length) return "Das geht nur mit Bildern, die hier ganz aus Text entstanden sind.";
+  const { g, title } = rows[0], x = settingsOf(g), scene = x.prompt.replace(title, () => "{Szene}"), files = {};
+  if ($("scene").value.trim() && $("scene").value !== scene && !confirm("Dein Text, deine Szenen und die Merkmale im Formular werden ersetzt. Weiter?")) return "";
+  // One picture that names the original speaks for the whole run
+  for (const key of ["photo", "photo2"]) if (g[key]) {
+    files[key] = await sourceFile(g, key, rows.map(y => y.g[key]?._meta).find(meta => meta?.source));
+    if (!files[key]) return "Ohne die Vorlage lässt sich der Lauf nicht laden.";
+  }
+  for (const [field, file] of [["photo", files.photo], ["second", files.photo2], ["pose", null]]) {
+    const data = new DataTransfer();
+    if (file) data.items.add(file);
+    $(field).files = data.files;
+    await $(field).onchange();
+  }
+  await reuse(x);
+  $("scene").value = scene;
+  $("scenes").value = [...new Set(rows.map(y => y.title))].join("\n");
+  $("scenesFold").open = true;
+  if (x.size?.width === x.size?.height) $("format").value = "1:1";
+  $("count").value = "1";
+  $("keep").checked = false;
+  showCount();
+  showSecond();
+  if (working) return "Warte bitte, bis der laufende Auftrag fertig ist."; // started meanwhile
+  $("variants").replaceChildren();
+  hold(true);
+  for (const { name, g, title } of rows) await addResult({ url: pictureUrl(name), seed: settingsOf(g).sample.seed, note: title, english: "", replaces: true, again: canRemake(g) && (async button => {
+    try {
+      const found = await sourceFiles(g);
+      if (found) enqueue(remakeOrder({ g, name, text: title, files: found, after: button }));
+    } catch { $("status").textContent = "Die Vorlage konnte nicht geladen werden. Läuft das Programm noch?"; }
+  }) });
+  runLoaded = true;
+  $("variants").hidden = $("trainMade").hidden = false;
+  $("variants").firstElementChild.click();
+  $("status").textContent = "";
+  showNotes(`Trainingslauf mit ${plural(rows.length, "Bild", "Bildern")} geladen.`, "Klick unten das Bild an, das dir nicht gefällt, und dann auf „Durch neues ersetzen“. Du kannst gleich mehrere nacheinander anklicken.",
+    "Passt alles, klick auf „Prüfen und als Trainingsbilder speichern“.");
+  $("view").scrollIntoView({ behavior: "smooth", block: "start" });
+  return "";
+}
 // The original as a file: the picture names it, older ones do not, so it is asked for once
-async function sourceFile({ source, crop } = {}, key) {
+async function sourceFile(g, key, { source, crop } = g[key]._meta ?? {}) {
+  const known = key + runOf(g);
   if (source && await inventedPicture(source).catch(() => false)) {
     const [file] = await fileList(source);
     if (crop) crops.set(file, crop);
-    return file;
+    return trainSources[known] = file;
   }
-  if (!trainSources[key]) {
+  if (!trainSources[known]) {
     if (!$("gallery").open) await Promise.allSettled([folders.load(), trash.load()]).then(readFolders);
     const name = await askPicture(key === "photo" ? "Aus welchem Bild sind die Trainingsbilder entstanden?" : "Welches war das zweite Bild, das mit dem ganzen Körper?", await listPictures());
     if (!name) return null;
-    [trainSources[key]] = await fileList(name);
+    [trainSources[known]] = await fileList(name);
   }
-  return trainSources[key];
+  return trainSources[known];
+}
+async function sourceFiles(g) {
+  const files = {};
+  for (const key of ["photo", "photo2"]) if (g[key] && !(files[key] = await sourceFile(g, key))) return null;
+  return files;
 }
 // The stored order once more with a new seed. Only for graphs that inventedPicture() has let through
+const runOf = g => { const { title, run } = g.save?._meta ?? {}, x = settingsOf(g); return run ?? x.model + x.prompt?.replace(title, ""); };
 const canRemake = g => g.sample?.class_type === "KSampler" && g.save?.class_type === "SaveImage" && Object.entries(g).every(([key, x]) => x.class_type !== "LoadImage" || ["photo", "photo2"].includes(key)) && !settingsOf(g)?.part;
 async function remake(g, row) {
-  const button = row.querySelector(".side button"), info = row.querySelector(".side p"), text = row.querySelector("textarea").value.trim(), files = {};
+  const name = row.dataset.name;
+  const button = row.querySelector(".side button"), info = row.querySelector(".side p"), text = row.querySelector("textarea").value.trim();
+  let files;
   const free = message => { button.disabled = false; info.textContent = message; };
   button.disabled = true;
   try {
-    for (const key of ["photo", "photo2"]) if (g[key] && !(files[key] = await sourceFile(g[key]._meta, key))) return free("");
+    files = await sourceFiles(g);
   } catch { return free("Die Vorlage konnte nicht geladen werden. Läuft das Programm noch?"); }
+  if (!files) return free("");
   info.textContent = "Kommt dran, sobald nichts anderes mehr läuft …";
-  enqueue({ label: text, count: 1, reseed: true, more: true, async picture(_, job, __, seed = String(Math.floor(Math.random() * 2 ** 48))) {
+  enqueue(remakeOrder({ g, name, text, files, after: [...$("variants").children].find(x => nameOf(x) === name), begin: () => { info.textContent = "Wird erstellt …"; }, failed: free, done(name, g) {
+    if (row.isConnected) row.replaceWith(trainRow({ name, text, g }));
+    countTrainRows();
+  } }));
+}
+function remakeOrder({ g, name, text, files, after, begin, done, failed }) {
+  return { label: text, count: 1, reseed: true, more: true, replaces: true, old: name, after, async picture(_, job, __, seed = String(Math.floor(Math.random() * 2 ** 48))) {
     try {
-      info.textContent = "Wird erstellt …";
+      begin?.();
       const next = structuredClone(g), old = g.save._meta?.title, words = next.prompt.inputs, field = "text" in words ? "text" : "prompt", size = g.latent?.inputs;
       if (old && text && words[field].includes(old)) {
         words[field] = words[field].replace(old, () => text);
@@ -3460,21 +3529,18 @@ async function remake(g, row) {
       }
       next.sample.inputs.seed = seed;
       next.save.inputs.filename_prefix = "bild_" + timestamp();
-      const url = await run(next, job), name = new URL(url, location).searchParams.get("filename");
-      free("");
-      if (row.isConnected) row.after(trainRow({ name, text, g: next }));
-      countTrainRows();
+      const url = await run(next, job);
+      done?.(new URL(url, location).searchParams.get("filename"), next);
       return { url, seed, note: text, english: "" };
     } catch (err) {
-      free(err.message);
+      failed?.(err.message);
       throw err;
     }
-  } });
+  } };
 }
 async function openTrainer(names, info) {
   await trainQueue;
   await trainStore.load().catch(() => {}); // saving reports it
-  trainSources = {};
   if (info === $("deleteInfo")) info.hidden = true;
   const rows = (await Promise.all(names.map(async name => {
     try {
@@ -3496,7 +3562,7 @@ async function openTrainer(names, info) {
 }
 function trainRow({ name, text, g }) {
   const row = document.createElement("div"), side = Object.assign(document.createElement("div"), { className: "side" }), area = Object.assign(document.createElement("textarea"), { defaultValue: text, required: true, ariaLabel: `Beschreibung für ${name}` });
-  const again = Object.assign(document.createElement("button"), { type: "button", textContent: "Nochmal erstellen", hidden: !canRemake(g), onclick: () => remake(g, row) }), info = document.createElement("p");
+  const again = Object.assign(document.createElement("button"), { type: "button", textContent: "Durch neues ersetzen", title: REPLACES, hidden: !canRemake(g), onclick: () => remake(g, row) }), info = document.createElement("p");
   info.role = "status";
   area.onchange = () => { if (area.value !== area.defaultValue) keepTrain(name, { text: area.defaultValue = area.value }); };
   row.dataset.name = name;
@@ -4205,7 +4271,7 @@ async function readDetails(names = pictures) {
       // The name holds the time of creation; other files only have the time of the last change
       const day = name.match(/(\d{4}-\d\d-\d\d)_\d\d-\d\d-\d\d/)?.[1] ?? new Date(r.headers.get("Last-Modified")).toLocaleDateString("sv-SE");
       const time = name.match(/_(\d\d)-(\d\d)-\d\d/), title = g?.photo?._meta?.title === INVENTED && g.save?._meta?.title;
-      details.set(name, { day, time: time ? `, ${time[1]}:${time[2]}` : "", run: title && x ? g.save._meta.run ?? x.model + x.prompt?.replace(title, "") : undefined, model: x?.model, loras: x?.loras.map(l => l.name) ?? [], text: [name, ...facts(g, x).flat()].join("\n").toLowerCase() });
+      details.set(name, { day, time: time ? `, ${time[1]}:${time[2]}` : "", run: title && x ? runOf(g) : undefined, model: x?.model, loras: x?.loras.map(l => l.name) ?? [], text: [name, ...facts(g, x).flat()].join("\n").toLowerCase() });
     } catch { /* tried again next time */ }
   }
   showCovers();
@@ -4245,7 +4311,7 @@ function filterPictures() {
 }
 $("byRun").onchange = $("byModel").onchange = $("byLora").onchange = $("byFrom").onchange = $("byTo").onchange = $("byText").oninput = $("byStar").onchange = filterPictures;
 
-const countPictures = () => { const all = pictures.filter(name => isTrashed(name) === (folder === "trash")).length; showFolders(); $("pictureFilter").hidden = !pictures.length; $("runOpen").hidden = !$("byRun").value || folder === "trash" || !pictures.some(passes); $("galleryInfo").textContent = pictures.length && !filtering() && folder !== "all" ?
+const countPictures = () => { const all = pictures.filter(name => isTrashed(name) === (folder === "trash")).length; showFolders(); $("pictureFilter").hidden = !pictures.length; $("runOpen").hidden = ["", "all"].includes($("byRun").value) || folder === "trash" || !pictures.some(passes); $("galleryInfo").textContent = pictures.length && !filtering() && folder !== "all" ?
   folder === "trash" ? all ? "Diese Bilder sind nur ausgeblendet, die Dateien liegen noch im Bilderordner. Der Pfeil auf einem Bild holt es zurück, der Mülleimer löscht es endgültig." : "Der Papierkorb ist leer." : pictures.some(passes) ? "Neueste zuerst." : folder === "none" ? "Alle Bilder liegen in Ordnern." : "Dieser Ordner ist leer. Kreuze unter „Alle“ Bilder an und wähle unten „In Ordner legen“."
   : pictures.length && filtering() ? `${pictures.filter(passes).length} von ${all} Bildern passen.` : all ? `${all} Bilder, neueste zuerst. Klick auf ein Bild zeigt Prompt, Modell und LoRAs. Ist eins angehakt, wählt der Klick weitere aus.` : pictures.length ? "Alle Bilder liegen im Papierkorb." : "Noch keine Bilder."; };
 // Newest first; each entry ends with " [output]"
@@ -4385,7 +4451,7 @@ $("form").onsubmit = async e => {
   }
   const style = $("style").value, strengths = tryout ? [] : strengthList, compared = $("compare").value, k = strengths.length || 1;
   enqueue({
-    label: (tryout ? "Vorschau, " : "") + (ownScenes.length ? `${base} (${ownScenes.length} Szenen)` : base || `Stil ${$("style").selectedOptions[0].text}`), count: count * k, german: english ? [base, FAMILIES[familyOf(settings[5])].cfg ? exact.negative : "", ...scenes, ...picks] : null, reseed: true,
+    label: (tryout ? "Vorschau, " : "") + (ownScenes.length ? `${base} (${ownScenes.length} Szenen)` : base || `Stil ${$("style").selectedOptions[0].text}`), count: count * k, german: english ? [base, FAMILIES[familyOf(settings[5])].cfg ? exact.negative : "", ...scenes, ...picks] : null, reseed: true, replaces: !tryout && !!photo && !locked && ownScenes.length > 0, // training pictures
     async picture(i, job, texts, newSeed) {
       if (texts) {
         [base, exact.negative, ...scenes] = texts;
@@ -4405,15 +4471,23 @@ $("form").onsubmit = async e => {
 const waiting = [];
 function enqueue(order) {
   waiting.push(order);
+  if (order.replaces) markWaiting(order.after, true);
   showWaiting();
   if (!working) work();
+}
+const REPLACES = "Erstellt dasselbe Bild mit neuem Startwert. Das alte kommt dann in den Papierkorb von „Meine Bilder“ und lässt sich dort zurückholen.";
+const nameOf = button => new URL(button.querySelector("img").src).searchParams.get("filename");
+function markWaiting(button, on) {
+  if (!button) return;
+  button.toggleAttribute("data-waiting", on);
+  if (button.ariaPressed === "true") $("again").disabled = on;
 }
 function showWaiting() {
   $("waiting").hidden = !waiting.length;
   $("waiting").replaceChildren(...waiting.map(order => {
     const row = document.createElement("li"), text = document.createElement("span"), remove = document.createElement("button");
     text.textContent = text.title = `Wartet: ${order.count > 1 ? `${order.count} Bilder, ` : ""}${order.label}`;
-    Object.assign(remove, { type: "button", textContent: "Entfernen", ariaLabel: "Wartenden Auftrag entfernen: " + order.label, onclick: () => { waiting.splice(waiting.indexOf(order), 1); showWaiting(); } });
+    Object.assign(remove, { type: "button", textContent: "Entfernen", ariaLabel: "Wartenden Auftrag entfernen: " + order.label, onclick: () => { waiting.splice(waiting.indexOf(order), 1); if (order.replaces) markWaiting(order.after, false); showWaiting(); } });
     row.append(text, remove);
     return row;
   }));
@@ -4431,9 +4505,14 @@ addEventListener("pagehide", () => { if (!pageSettings.all.keepRunning) navigato
 
 async function work() {
   working = $("refine").disabled = $("trainMade").hidden = true;
-  if (!waiting[0]?.more) $("variants").replaceChildren(); // one made again joins the others
-  $("link").hidden = $("translated").hidden = true;
-  hold(false);
+  if (!waiting[0]?.more) { // one made again joins the others
+    $("variants").replaceChildren();
+    runLoaded = false;
+  }
+  if (!waiting[0]?.replaces) { // while bad ones are replaced, the others can be looked at in peace
+    $("link").hidden = $("translated").hidden = true;
+    hold(false);
+  }
   showCount();
   const problems = [];
   let made = 0, planned = 0, last = "";
@@ -4449,13 +4528,13 @@ async function work() {
   }
   working = $("refine").disabled = false;
   showCount();
-  $("trainMade").hidden = $("variants").children.length < 10; // fewer are no use for a training
+  $("trainMade").hidden = $("variants").children.length < (runLoaded ? 1 : 10); // fewer are no use for a training
   $("status").textContent = problems.length ? [...new Set(problems)].join(" ") + (waiting.length ? " Wartende Aufträge laufen weiter, wenn du wieder auf „Bild erstellen“ klickst." : "")
     : last || `${planned > 1 ? `Fertig, ${made} von ${planned} Bildern.` : "Fertig."} Klick auf das Bild für die volle Größe.`;
   notify(problems.length ? "Es gab ein Problem. Schau bitte in Kopfkino nach." : made ? `${made > 1 ? `${made} Bilder sind` : "Das Bild ist"} fertig.` : "");
 }
 
-async function makePictures({ label, count, german, picture, reseed, after }) {
+async function makePictures({ label, count, german, picture, reseed, after, replaces, old }) {
   const start = Date.now(), texts = german?.filter(Boolean).length ?? 0;
   let done = 0, translated = 0, job = {}, english = null, error = null;
   const tick = () => { $("status").textContent = `${translated < texts ? `Text ${translated + 1} von ${texts} wird übersetzt, danach entsteht das Bild` : job.step ? job.step : `${count > 1 ? `Bild ${done + 1} von ${count}` : "Bild"} wird erstellt, das dauert ein paar Minuten`} … ${Math.round((Date.now() - start) / 1000)} s`; showProgress(job); };
@@ -4488,18 +4567,20 @@ async function makePictures({ label, count, german, picture, reseed, after }) {
     }
     while (done < count && !$("stop").disabled) {
       job = {};
-      hold(false); // each new picture is shown while it is made
+      hold(replaces && picked); // each new picture is shown while it is made
       $("cancel").onclick = () => { $("cancel").disabled = $("stop").disabled = true; cancel(job); };
       const at = done, made = await picture(at, job, english);
-      await addResult({ ...made, again: reseed && (button => enqueue({ label: made.note || label, count: 1, reseed, more: true, after: button,
+      await addResult({ ...made, replaces, again: reseed && (button => enqueue({ label: made.note || label, count: 1, reseed, more: true, replaces, old: replaces && nameOf(button), after: button,
         picture: (_, job, __, seed = String(Math.floor(Math.random() * 2 ** 48))) => picture(at, job, english, seed) })) }, after);
+      if (old) await trashPictures([old], true);
       // Not while the next order is being typed
-      if (++done === 1 && !document.activeElement.matches("input, textarea, select")) $("view").scrollIntoView({ behavior: "smooth", block: "nearest" });
+      if (++done === 1 && !old && !document.activeElement.matches("input, textarea, select")) $("view").scrollIntoView({ behavior: "smooth", block: "nearest" });
     }
   } catch (err) {
     error = Object.assign(err, { cancelled: job.cancelled });
   } finally {
     clearInterval(timer);
+    if (old) markWaiting(after, false);
     $("running").hidden = $("progress").hidden = $("live").hidden = $("watch").hidden = true;
     onPreview = null;
     $("link").hidden = !$("variants").children.length; // after a stop the last finished picture is back
@@ -4533,7 +4614,7 @@ $("watch").onclick = () => {
   $("live").hidden = false;
   $("link").hidden = true;
 };
-async function addResult({ url, seed, note, english, again }, after) {
+async function addResult({ url, seed, note, english, again, replaces }, after) {
   const button = document.createElement("button"), img = document.createElement("img");
   button.type = "button";
   button.ariaLabel = `Bild ${$("variants").children.length + 1}${seed && `, Startwert ${seed}`}${note && `, ${note}`}`;
@@ -4541,12 +4622,14 @@ async function addResult({ url, seed, note, english, again }, after) {
   img.alt = "";
   img.src = url;
   button.append(img);
-  button.onclick = () => { hold(true); return showResult(button, url, seed, note, english, again); };
-  if (after?.isConnected) after.after(button);
+  button.onclick = () => { hold(true); return showResult(button, url, seed, note, english, again, replaces); };
+  const instead = replaces && after?.isConnected, shown = instead && after.ariaPressed === "true";
+  if (instead) after.replaceWith(button);
+  else if (after?.isConnected) after.after(button);
   else $("variants").append(button);
-  if (!picked) await showResult(button, url, seed, note, english, again);
+  if (shown || !picked) await showResult(button, url, seed, note, english, again, replaces);
 }
-async function showResult(button, url, seed, note, english, again) {
+async function showResult(button, url, seed, note, english, again, replaces) {
   for (const x of $("variants").children) x.ariaPressed = String(x === button);
   $("result").src = $("link").href = url;
   await $("result").decode().catch(() => {});
@@ -4557,6 +4640,9 @@ async function showResult(button, url, seed, note, english, again) {
   $("live").hidden = true;
   $("link").hidden = false;
   $("again").hidden = !again;
+  $("again").disabled = button.hasAttribute("data-waiting");
+  $("again").textContent = replaces ? "Durch neues ersetzen" : "Nochmal erstellen";
+  $("again").title = replaces ? REPLACES : "Noch ein Bild mit demselben Text und denselben Einstellungen, nur mit neuem Startwert";
   $("again").onclick = () => again(button);
   $("discard").hidden = new URL(url, location).searchParams.get("type") === "temp"; // a preview is not kept anyway
 }

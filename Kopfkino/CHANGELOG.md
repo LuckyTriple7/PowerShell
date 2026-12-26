@@ -2,6 +2,11 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.9.22.0] - 2026-12-26
+### Trainingsbilder
+- Neu: **Diesen Trainingslauf laden** bringt einen ganzen Lauf auf die Hauptseite zurück, mit Vorlage, Szenen, Modell und allen Bildern.
+- Neu: **Durch neues ersetzen** rechnet ein schlechtes Trainingsbild neu. Das neue steht an derselben Stelle, das alte liegt im Papierkorb von „Meine Bilder“. Mehrere lassen sich nacheinander anklicken, wartende sind blass.
+
 ## [0.9.21.0] - 2026-12-26
 ### Trainingsbilder
 - Neu: „Meine Bilder“ hat einen Filter **Trainingsbilder**, für alle zusammen oder für einen einzelnen Lauf. Er findet auch Bilder, die vor diesem Update entstanden sind.
