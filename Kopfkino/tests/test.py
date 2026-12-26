@@ -1695,11 +1695,11 @@ def test_katalog():
     with kopfkino() as k:
         known = k.page.evaluate("Object.values(CATALOG)")
         shapes = k.page.evaluate("[...document.querySelector('#format').options].map(o => o.value)")
-        assert len(known) == 69 and all(x["shape"] in shapes and x["shape"] and x["text"] and x["info"] for x in known), len(known)
-        assert not [x["title"] for x in known if re.search(r"\b(he|his|him|she|her|man|woman)\b", x["text"])], "for everybody"
+        assert len(known) == 81 and all(x["shape"] in shapes and x["shape"] and x["text"] and x["info"] for x in known), len(known)
+        assert not [x["title"] for x in known if x["group"] != "In Gesellschaft" and re.search(r"\b(he|his|him|she|her|man|woman)\b", x["text"])], "for everybody"
         k.page.click("#catalogOpen")
         k.page.wait_for_selector(".sceneRow")
-        assert k.page.is_disabled("#catalogGo") and k.page.locator(".sceneRow").count() == 69
+        assert k.page.is_disabled("#catalogGo") and k.page.locator(".sceneRow").count() == 81
 
         def tick(title):
             k.page.check(f".sceneRow:has(b:text-is('{title}')) input")
@@ -1738,7 +1738,7 @@ def test_katalog():
         k.open()
         k.page.click("#catalogOpen")
         k.page.wait_for_selector(".sceneRow")
-        assert k.page.locator(".sceneRow").count() == 70
+        assert k.page.locator(".sceneRow").count() == 82
         k.page.click("[aria-label='„Barista“ ändern']")
         assert k.page.is_hidden("#sceneDelete")
         k.page.fill("#sceneName", "Kaffeebar")
@@ -1749,7 +1749,7 @@ def test_katalog():
         k.page.wait_for_selector("[aria-label='„Barista“ ändern']")
         k.page.click("[aria-label='„Auf dem Mond“ ändern']")
         k.page.click("#sceneDelete")
-        k.page.wait_for_function("document.querySelectorAll('.sceneRow').length === 69")
+        k.page.wait_for_function("document.querySelectorAll('.sceneRow').length === 81")
         assert k.stored["/userdata/scene-catalog.json"] == {}
 
 

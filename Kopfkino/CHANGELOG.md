@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.11.1.0] - 2026-12-26
+### Bilder erstellen
+- Neu: Der **Szenenkatalog** hat eine Gruppe **In Gesellschaft** mit 12 Szenen, in denen noch andere Leute zu sehen sind, zum Beispiel in der U-Bahn, beim Spieleabend und im Pool.
+
 ## [0.11.0.0] - 2026-12-26
 ### Bilder erstellen
 - Neu: **Szenenkatalog** mit 69 fertigen Szenen zum Ankreuzen. Jedes Bild bekommt das passende Format. Eigene Szenen lassen sich hinzufügen, ändern und löschen.
