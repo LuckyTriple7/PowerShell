@@ -147,6 +147,26 @@ def main():
                 assert ask("/einfache-seite/delete-file", {"name": bad, "model": model})[0] == 410, (bad, model)
         assert ini.exists() and ask("/einfache-seite/source", {"name": "../../kopfkino.ini", "model": True})[0] == 410
 
+        # A comment in the picture, once encrypted and once not
+        bare = png(300, 200, {"text": node("CLIPTextEncode", text="Bär")})
+        for on in (True, False):
+            assert vault(action="on" if on else "off")[0] == 200
+            name = good("/einfache-seite/import?name=mit-notiz.png", bare)["name"]
+            os.utime(bilder / name, (10**9, 10**9))
+            for text in ("Erste Notiz", "  Schöne Äste 🌳\nzweite Zeile "):
+                good("/einfache-seite/comment", {"name": name, "text": text})
+                with Image.open(BytesIO(good("/view?type=output&filename=" + name))) as image:
+                    assert image.info["Comment"] == text.strip() and image.info["prompt"] == Image.open(BytesIO(bare)).info["prompt"]
+                    assert image.tobytes() == Image.open(BytesIO(bare)).tobytes()
+            assert (bilder / name).read_bytes().startswith(MAGIC) == on and (bilder / name).stat().st_mtime == 10**9
+            folder = Path(good("/einfache-seite/training", {"name": f"notiz{on}", "pictures": [{"name": name, "text": "x"}]})["folder"])
+            assert b"Erste" not in (folder / "001.png").read_bytes() and b"Comment" not in (folder / "001.png").read_bytes()
+            good("/einfache-seite/comment", {"name": name, "text": ""})
+            assert good("/view?type=output&filename=" + name) == bare, "without a comment it is the old file again"
+            for wrong in ({"name": name}, {"name": "../../kopfkino.ini", "text": "x"}, {"text": "x"}, {"name": name, "text": "\ud800"}):
+                assert ask("/einfache-seite/comment", wrong)[0] == 410, wrong
+            (bilder / name).unlink()
+
         # Taking LoRAs out of the settings of a picture, once encrypted and once not
         def lora(source, name):
             return node("LoraLoader", model=[source, 0], clip=[source, 1], lora_name=name, strength_model=1, strength_clip=1)

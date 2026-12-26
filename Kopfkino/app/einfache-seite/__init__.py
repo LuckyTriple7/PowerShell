@@ -147,6 +147,48 @@ def without_loras(data, names):
     return None
 
 
+COMMENT = b"iTXtComment\0"
+
+
+def with_comment(data, text):
+    """The same PNG with this comment instead of the old one, every other byte unchanged; None if it is no PNG."""
+    if not data.startswith(b"\x89PNG\r\n\x1a\n"):
+        return None
+    parts, at = [data[:8]], 8
+    while at < len(data):
+        end = at + 12 + int.from_bytes(data[at:at + 4])
+        if not data.startswith(COMMENT, at + 4):
+            parts.append(data[at:end])
+        at = end
+    if text:
+        # Not compressed, no language, no translated keyword. In front, so the page finds it without loading the picture
+        chunk = COMMENT + b"\0\0\0\0" + text.encode()
+        parts.insert(2, (len(chunk) - 4).to_bytes(4) + chunk + zlib.crc32(chunk).to_bytes(4))
+    return b"".join(parts)
+
+
+def set_comment(name, text):
+    path = picture_path(name)
+    new = path and with_comment(tresor.read(path), text.replace("\0", "").strip()[:2000])
+    if new:
+        tresor.replace(path, tresor.encrypt(new) if key_id(path) else new, new)
+    return bool(new)
+
+
+@PromptServer.instance.routes.post("/einfache-seite/comment")
+async def post_comment(request):
+    data = await request.json()
+    try:
+        found = await asyncio.to_thread(set_comment, data.get("name"), data.get("text"))
+    except (TypeError, AttributeError, ValueError):
+        found = False
+    except TresorError as err:
+        return web.json_response({"error": str(err)}, status=400)
+    except OSError:
+        return web.json_response({"error": "Die Datei ließ sich nicht speichern."}, status=500)
+    return web.json_response({}, status=200 if found else 410)
+
+
 def drop_loras(name, loras):
     path = picture_path(name)
     new = path and without_loras(tresor.read(path), loras)

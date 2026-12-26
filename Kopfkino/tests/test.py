@@ -553,6 +553,46 @@ def test_unpassende_lora():
         assert not button.count() and k.page.is_hidden("#viewerInfo")
 
 
+def test_kommentar():
+    """An own note in the picture: saved on leaving the field, found by the search, and Del only deletes letters there."""
+    with kopfkino() as k:
+        page = k.page
+        k.create("Ein Baum")
+        k.create("Ein Haus")
+        tree, house = k.pictures
+        k.pictures["foto.jpg"] = b"\xff\xd8\xff" + bytes(20)
+        k.gallery(tree)
+        page.wait_for_selector("#comment")
+        page.fill("#comment", "Schönste Äste 🌳")
+        page.press("#comment", "Home")
+        page.keyboard.press("Delete")
+        page.keyboard.press("ArrowRight")
+        assert k.value("#comment") == "chönste Äste 🌳" and page.is_visible("#viewer") and not k.stored.get("/userdata/picture-trash.json")
+        k.file_status = 405
+        page.focus("#close")
+        k.wait_text("#commentInfo", "neu gestartet")
+        k.file_status = 200
+        page.focus("#comment")
+        page.keyboard.press("Escape")
+        page.wait_for_function("!document.querySelector('#viewer').open")
+        page.wait_for_timeout(200)
+        assert k.posts[-1] == ("comment", {"name": tree, "text": "chönste Äste 🌳"})
+        page.fill("#byText", "schönste")
+        assert k.shown() == []
+        page.fill("#byText", "chönste ä")
+        assert k.shown() == [tree]
+        page.fill("#byText", "")
+        k.gallery(tree)
+        page.wait_for_function("document.querySelector('#comment').value === 'chönste Äste 🌳'")
+        count = len(k.posts)
+        page.click("#newer")
+        page.wait_for_function("document.querySelector('#comment').value === ''")
+        page.click("#close")
+        page.wait_for_timeout(100)
+        assert len(k.posts) == count, "nothing was changed"
+        assert not is_locked(k, k.pictures[tree]), "still known as made from text"
+
+
 def test_bilder():
     with kopfkino() as k:
         k.create("Ein Baum")
@@ -1224,7 +1264,7 @@ def test_passwort():
         page.wait_for_selector("#codeBox", state="visible")
         assert page.is_hidden("#confirmForm")
         page.click("#settingsClose")
-        assert k.text("#code") == "", "not left in a closed window"
+        page.wait_for_function("!document.querySelector('#code').textContent")  # not left in a closed window; the browser reports closing a moment later
         page.click("#settingsOpen")
         page.click("#passwordRemove")
         k.wait_text("#passwordInfo", "stimmt nicht")

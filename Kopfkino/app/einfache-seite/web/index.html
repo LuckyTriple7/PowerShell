@@ -302,6 +302,8 @@ dialog::backdrop { background: #0009; }
 #reuseBox, #facts { grid-column: 2; }
 #reuseBox { grid-row: 3; display: grid; gap: 8px; }
 #enlarge { display: flex; gap: 8px; }
+#comment { min-height: 72px; }
+#commentInfo { margin: 4px 0 0; font-size: 13px; color: var(--second); }
 #enlarge button { flex: 1; padding: 8px; }
 #facts { grid-row: 4; }
 #settings { width: min(560px, calc(100% - 32px)); outline: none; }
@@ -567,7 +569,7 @@ dialog::backdrop { background: #0009; }
     <div><label for="byLora">LoRA</label><select id="byLora" autocomplete="off"><option value="">Alle</option></select></div>
     <div><label for="byFrom">Von (Datum)</label><input id="byFrom" type="date" autocomplete="off"></div>
     <div><label for="byTo">Bis (Datum)</label><input id="byTo" type="date" autocomplete="off"></div>
-    <div><label for="byText">Suche</label><input id="byText" type="search" autocomplete="off" placeholder="z. B. Strand" title="Sucht im Prompt und in den Angaben"></div>
+    <div><label for="byText">Suche</label><input id="byText" type="search" autocomplete="off" placeholder="z. B. Strand" title="Sucht im Prompt, in den Angaben und in deinen Kommentaren"></div>
     <div><label for="byRun">Trainingsbilder</label><select id="byRun" autocomplete="off"><option value="">Egal</option></select></div>
     <label class="check"><input id="byStar" type="checkbox" autocomplete="off"> Nur Favoriten</label>
   </div>
@@ -624,7 +626,7 @@ dialog::backdrop { background: #0009; }
   <nav><button type="button" id="newer">← Neueres</button><button type="button" id="older">Älteres →</button><button type="button" id="star" class="star" aria-pressed="false">Favorit</button><select id="moveShown" aria-label="Ordner dieses Bildes" autocomplete="off"></select><button type="button" id="send">Senden an …</button><button type="button" id="toJpg">Als JPG speichern</button><button type="button" id="copyShown">Kopieren nach …</button><button type="button" id="share" hidden>Link erstellen</button><button type="button" id="delete">Löschen</button><button type="button" id="close">Schließen</button></nav>
   <p id="viewerInfo" role="alert" hidden></p>
   <a id="bigView" target="_blank"><img id="shown" alt=""></a>
-  <div id="reuseBox" hidden><button type="button" id="reuse" class="primary">Einstellungen ins Formular übernehmen</button><button type="button" id="editWhole">Bild bearbeiten</button><button type="button" id="toSecond" title="Zusammen mit dem Bild im Formular zu einem neuen Bild machen">Als zweites Bild nehmen</button><button type="button" id="cutOut" title="Nur die Person behalten, der Hintergrund wird hellgrau">Person freistellen</button><button type="button" id="repaint">Bereich ändern</button><button type="button" id="toSeries" title="Viele verschiedene Bilder dieser Figur machen, zum Trainieren einer LoRA">Trainingsbilder für LoRA machen</button><button type="button" id="toPose" title="Ein neues Bild mit derselben Körperhaltung machen">Haltung übernehmen</button><div id="enlarge"><button type="button" data-factor="2">2× größer machen</button><button type="button" data-factor="4">4× größer machen</button></div></div>
+  <div id="reuseBox" hidden><button type="button" id="reuse" class="primary">Einstellungen ins Formular übernehmen</button><button type="button" id="editWhole">Bild bearbeiten</button><button type="button" id="toSecond" title="Zusammen mit dem Bild im Formular zu einem neuen Bild machen">Als zweites Bild nehmen</button><button type="button" id="cutOut" title="Nur die Person behalten, der Hintergrund wird hellgrau">Person freistellen</button><button type="button" id="repaint">Bereich ändern</button><button type="button" id="toSeries" title="Viele verschiedene Bilder dieser Figur machen, zum Trainieren einer LoRA">Trainingsbilder für LoRA machen</button><button type="button" id="toPose" title="Ein neues Bild mit derselben Körperhaltung machen">Haltung übernehmen</button><div id="enlarge"><button type="button" data-factor="2">2× größer machen</button><button type="button" data-factor="4">4× größer machen</button></div><div id="commentBox"><label for="comment">Kommentar</label><textarea id="comment" maxlength="2000" autocomplete="off" aria-describedby="commentInfo"></textarea><p id="commentInfo" role="status"></p></div></div>
   <dl id="facts" class="facts"></dl>
 </dialog>
 <dialog id="zoom" aria-label="Bild in groß">
@@ -766,7 +768,7 @@ dialog::backdrop { background: #0009; }
 </dialog>
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
-  <p>Kopfkino <span id="version">0.9.22.1</span><span id="comfyVersion"></span></p>
+  <p>Kopfkino <span id="version">0.9.23.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -1129,6 +1131,18 @@ async function storedGraph(file) {
     }
   } catch { /* damaged or foreign file: treat as a real photo */ }
   return null;
+}
+
+// The comment in a PNG as text, null if the file is none
+async function storedComment(file) {
+  const bytes = new Uint8Array(await file.arrayBuffer()), view = new DataView(bytes.buffer), latin = new TextDecoder("latin1"), start = "Comment\0\0\0\0\0"; // as our program writes it
+  if (bytes.length < 8 || view.getUint32(0) !== 0x89504e47) return null;
+  for (let at = 8; at + 8 <= bytes.length; at += view.getUint32(at) + 12) {
+    const type = latin.decode(bytes.subarray(at + 4, at + 8)), body = bytes.subarray(at + 8, at + 8 + view.getUint32(at));
+    if (type === "IDAT") break;
+    if (type === "iTXt" && latin.decode(body.subarray(0, start.length)) === start) return new TextDecoder().decode(body.subarray(start.length));
+  }
+  return "";
 }
 
 // Without mp the picture keeps its size
@@ -3033,12 +3047,13 @@ async function showPicture(i) {
   $("reuseBox").hidden = $("viewerInfo").hidden = true;
   showStar();
   if (!$("viewer").open) $("viewer").showModal();
-  let rows, settings = null, cut = null, read = false;
+  let rows, settings = null, cut = null, read = false, comment = null;
   try {
     const r = await fetch(url);
     if (!r.ok) throw new Error();
-    const g = await storedGraph(await r.blob());
+    const file = await r.blob(), g = await storedGraph(file);
     read = true;
+    comment = await storedComment(file);
     settings = settingsOf(g);
     cut = isCut(g) ? g : null;
     rows = facts(g, settings);
@@ -3048,6 +3063,7 @@ async function showPicture(i) {
   if (name !== pictures[current]) return;
   [shownSettings, shownCut] = [settings, cut];
   $("reuseBox").hidden = !read;
+  showComment(name, comment);
   $("reuse").hidden = !settings;
   $("repaint").hidden = !settings && !cut;
   $("cutOut").hidden = !cutModel;
@@ -3062,6 +3078,35 @@ async function showPicture(i) {
     type: "button", textContent: useless.length > 1 ? "Unpassende LoRAs entfernen" : "Unpassende LoRA entfernen", onclick: e => dropLoras(e.target, name, useless) }));
 }
 // Takes them out of the stored settings; the picture itself stays as it is
+// Saved as soon as the field is left. defaultValue is what the file holds
+function showComment(name, text) {
+  $("commentBox").hidden = text === null; // only a PNG can hold one
+  $("comment").dataset.name = name;
+  $("comment").value = $("comment").defaultValue = text ?? "";
+  $("commentInfo").textContent = "Wird von selbst im Bild gespeichert, sobald du woanders hinklickst.";
+}
+async function saveComment() {
+  const field = $("comment"), { name } = field.dataset, text = field.value.trim();
+  if (text === field.defaultValue) return;
+  field.defaultValue = text;
+  let problem = "Läuft das Programm noch?";
+  try {
+    const r = await fetch("/einfache-seite/comment", { method: "POST", body: JSON.stringify({ name, text }) });
+    problem = r.ok ? "" : r.status === 404 || r.status === 405 ? RESTART_FIRST : (await r.json().catch(() => ({}))).error ?? "Diese Datei ist nicht mehr da oder kann keinen Kommentar aufnehmen.";
+  } catch { /* reported below */ }
+  if (field.dataset.name === name) {
+    $("commentInfo").textContent = problem ? "Nicht gespeichert. " + problem : text ? "Gespeichert." : "Kommentar entfernt.";
+    if (problem) field.defaultValue = "\0"; // so leaving the field tries again
+  } else if (problem) { // already leafed on
+    $("viewerInfo").textContent = `Der Kommentar zu ${name} wurde nicht gespeichert. ${problem}`;
+    $("viewerInfo").hidden = false;
+  }
+  if (problem) return;
+  details.delete(name);
+  await readDetails();
+}
+$("comment").onblur = saveComment;
+$("viewer").addEventListener("close", saveComment); // Esc
 async function dropLoras(button, name, loras) {
   if (!confirm(`${loras.map(x => `„${shownName(x)}“`).join(" und ")} aus den Angaben dieses Bildes entfernen? Das Bild selbst ändert sich nicht. Rückgängig machen lässt sich das nicht.`)) return;
   button.disabled = true;
@@ -4119,7 +4164,7 @@ $("zoomed").onclick = e => {
 $("zoomClose").onclick = () => $("zoom").close();
 // On the document, because a button that gets disabled loses the focus to the page
 document.onkeydown = e => {
-  if (!$("viewer").open || document.querySelector("dialog[open]:not(#viewer)") || e.target.matches("select")) return; // there the keys choose a folder
+  if (!$("viewer").open || document.querySelector("dialog[open]:not(#viewer)") || e.target.matches("select, textarea")) return; // there the keys choose a folder or change the comment
   const button = { ArrowLeft: "newer", ArrowRight: "older", Delete: "delete" }[e.key];
   if (button) $(button).click();
 };
@@ -4278,11 +4323,11 @@ async function readDetails(names = pictures) {
       // The graph stands at the start of the file, so the picture itself is not loaded
       const r = await fetch(pictureUrl(name), { headers: { Range: "bytes=0-262143" }, cache: "no-store" });
       if (!r.ok) continue;
-      const g = await storedGraph(await r.blob()), x = settingsOf(g);
+      const file = await r.blob(), g = await storedGraph(file), x = settingsOf(g);
       // The name holds the time of creation; other files only have the time of the last change
       const day = name.match(/(\d{4}-\d\d-\d\d)_\d\d-\d\d-\d\d/)?.[1] ?? new Date(r.headers.get("Last-Modified")).toLocaleDateString("sv-SE");
       const time = name.match(/_(\d\d)-(\d\d)-\d\d/), title = g?.photo?._meta?.title === INVENTED && g.save?._meta?.title;
-      details.set(name, { day, time: time ? `, ${time[1]}:${time[2]}` : "", run: title && x ? runOf(g) : undefined, model: x?.model, loras: x?.loras.map(l => l.name) ?? [], text: [name, ...facts(g, x).flat()].join("\n").toLowerCase() });
+      details.set(name, { day, time: time ? `, ${time[1]}:${time[2]}` : "", run: title && x ? runOf(g) : undefined, model: x?.model, loras: x?.loras.map(l => l.name) ?? [], text: [name, await storedComment(file), ...facts(g, x).flat()].join("\n").toLowerCase() });
     } catch { /* tried again next time */ }
   }
   showCovers();

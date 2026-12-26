@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.9.23.0] - 2026-12-26
+### Meine Bilder
+- Neu: Zu jedem PNG-Bild lässt sich ein eigener **Kommentar** eintragen. Er wird im Bild selbst gespeichert, und die Suche findet ihn. Dafür muss Kopfkino nach dem Update einmal neu gestartet werden.
+
 ## [0.9.22.1] - 2026-12-26
 ### Trainingsbilder
 - Bei älteren Läufen fragt Kopfkino nur noch ein einziges Mal nach der Vorlage und merkt sie sich dann. Mit **Andere Vorlage wählen** lässt sie sich ändern.

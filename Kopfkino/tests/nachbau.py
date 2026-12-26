@@ -91,6 +91,14 @@ class Kopfkino:
             return reply({}, 200 if self.pictures.pop(name, None) else 404)
         if path == "/einfache-seite/closed":
             return reply({})
+        if path == "/einfache-seite/comment":
+            sent = request.post_data_json
+            self.posts.append(("comment", sent))
+            if self.file_status == 200:
+                chunk = b"iTXtComment\0\0\0\0\0" + sent["text"].encode()
+                old = self.pictures[sent["name"]]
+                self.pictures[sent["name"]] = old[:33] + struct.pack(">I", len(chunk) - 4) + chunk + struct.pack(">I", zlib.crc32(chunk)) + old[33:]
+            return reply({}, self.file_status)
         if path == "/einfache-seite/drop-loras":
             self.posts.append(("drop-loras", request.post_data_json))
             if self.file_status == 200:
