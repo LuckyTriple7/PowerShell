@@ -195,7 +195,8 @@ form:has(#secondBox[hidden], #second:disabled) .picked:has(> #secondShown) { dis
 .choices button[aria-pressed=true] { background: var(--accent); color: var(--on); }
 
 #toolForm { margin-top: 16px; }
-#toolFiles { max-width: 640px; }
+#toolSource { display: flex; flex-wrap: wrap; gap: 8px; }
+#toolFiles { flex: 0 1 480px; min-width: 0; }
 .tool { display: flex; flex-wrap: wrap; gap: 0 16px; }
 .tool > div { flex: 0 1 280px; }
 .tool label { margin: 8px 0; }
@@ -334,6 +335,8 @@ dialog::backdrop { background: #0009; }
 #picker { width: min(900px, calc(100% - 32px)); }
 #pickerList { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 12px; max-height: 60vh; margin: 16px 0; padding: 4px; overflow-y: auto; }
 #pickerList button { padding: 0; background: var(--stage); }
+#pickerList button[aria-pressed=true] { position: relative; outline: 3px solid var(--accent); outline-offset: 0; }
+#pickerList button[aria-pressed=true]::after { content: "✓"; position: absolute; top: 8px; right: 8px; width: 24px; border-radius: 12px; font-size: 14px; line-height: 24px; background: var(--accent); color: var(--on); }
 #pickerList img { display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: cover; border-radius: 8px; }
 #paintActions, #trainActions, #shareActions, #seriesActions { display: flex; gap: 8px; margin-top: 16px; }
 #viewer { width: min(1400px, 96vw); max-width: none; max-height: 96vh; }
@@ -596,8 +599,8 @@ dialog::backdrop { background: #0009; }
 <details id="toolsFold">
 <summary>Größer machen, zuschneiden, umwandeln und mehr</summary>
 <form id="toolForm">
-  <label for="toolFiles">Bilder auswählen oder hierher ziehen (auch mehrere)</label>
-  <input type="file" id="toolFiles" accept="image/*" multiple required>
+  <label for="toolFiles">Bilder auswählen (auch mehrere)</label>
+  <div id="toolSource"><button type="button" id="toolPick">Aus „Meine Bilder“</button><input type="file" id="toolFiles" accept="image/*" title="Von der Festplatte auswählen oder hierher ziehen" multiple required></div>
   <div id="toolShown"></div>
   <div id="toolChoice" class="choices" role="group" aria-label="Werkzeug">
     <button type="button" data-tool="big">Größer machen</button>
@@ -866,11 +869,12 @@ dialog::backdrop { background: #0009; }
   <select id="pickerFolder"></select>
   <div id="pickerList"></div>
   <p id="pickerInfo" role="status"></p>
+  <button type="button" id="pickerTake" class="primary" hidden></button>
   <button type="button" id="pickerClose">Abbrechen</button>
 </dialog>
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
-  <p>Kopfkino <span id="version">0.10.1.0</span><span id="comfyVersion"></span></p>
+  <p>Kopfkino <span id="version">0.10.2.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -4348,15 +4352,25 @@ function setBody(name) {
 }
 $("bodyClear").onclick = () => { setBody(""); $("bodyPick").focus(); };
 // Chosen inside the page, because the files on the disk may be encrypted
-let pickable = [], pickDone = null;
+let pickable = [], pickDone = null, marked = null; // marked: the names chosen so far if several are allowed
+function showMarked() {
+  for (const button of $("pickerList").children) button.ariaPressed = marked && String(marked.includes(button.ariaLabel));
+  $("pickerTake").hidden = !marked;
+  $("pickerTake").disabled = !marked?.length;
+  $("pickerTake").textContent = marked?.length ? `${marked.length === 1 ? "1 Bild" : `${marked.length} Bilder`} übernehmen` : "Übernehmen";
+}
 function showPicker() {
   const key = $("pickerFolder").value, names = pickable.filter(x => key === "all" || folderOf(x) === key);
-  $("pickerInfo").textContent = names.length ? "" : "Hier sind keine anderen Bilder.";
+  $("pickerInfo").textContent = names.length ? "" : marked ? "Hier sind keine Bilder." : "Hier sind keine anderen Bilder.";
   $("pickerList").replaceChildren(...names.map(name => {
     const button = Object.assign(document.createElement("button"), { type: "button", ariaLabel: name }), img = Object.assign(new Image(), { loading: "lazy", alt: "" });
     img.src = pictureUrl(name);
     button.append(img);
     button.onclick = async () => {
+      if (marked) {
+        marked = marked.includes(name) ? marked.filter(x => x !== name) : [...marked, name];
+        return showMarked();
+      }
       const invented = await inventedPicture(name).catch(() => false);
       if (!$("picker").open) return;
       if (!invented) return void ($("pickerInfo").textContent = "Dieses Bild geht nicht, weil darauf eine echte Person sein könnte. Nimm eines, das hier aus Text entstanden ist.");
@@ -4365,9 +4379,11 @@ function showPicker() {
     };
     return button;
   }));
+  showMarked();
 }
-// Returns the name of the chosen picture, or null
-async function askPicture(title, names) {
+// Returns the name of the chosen picture, or null. With a list of names already chosen it returns such a list
+async function askPicture(title, names, several = null) {
+  marked = several;
   $("pickerTitle").textContent = title;
   pickable = names.filter(x => !isTrashed(x));
   $("pickerFolder").replaceChildren(new Option("Alle", "all"), new Option("Ohne Ordner", "none"), ...folderNames().map(x => new Option(x, "f:" + x)));
@@ -4382,6 +4398,10 @@ $("bodyPick").onclick = async () => {
   if (name) setBody(name);
 };
 $("pickerFolder").onchange = showPicker;
+$("pickerTake").onclick = () => {
+  pickDone(marked);
+  $("picker").close();
+};
 $("pickerClose").onclick = () => $("picker").close();
 // Fills the form for the open picture; returns whether that worked
 async function fillSeries(scene, scenes, count, region, like = "strong", body = null) {
@@ -5090,11 +5110,24 @@ async function openInTools(names) {
   for (const [file] of await Promise.all(names.map(fileList))) data.items.add(file);
   $("toolFiles").files = data.files;
   $("toolFiles").onchange();
-  jumpTo("toolsTitle");
 }
+$("toolPick").onclick = async () => {
+  $("toolPick").disabled = true;
+  try {
+    if (!$("gallery").open) { // otherwise it has read them already
+      await Promise.allSettled([folders.load(), trash.load(), pageSettings.load()]);
+      folder = pageSettings.all.startFolder ?? folder;
+      readFolders();
+    }
+    const all = await listPictures(), names = await askPicture("Bilder auswählen", all, chosen().map(x => x.name).filter(x => all.includes(x)));
+    if (names) await openInTools(names);
+  } catch { toolInfo("Die Bilder konnten nicht geladen werden. Läuft das Programm noch?"); }
+  $("toolPick").disabled = false;
+};
 $("toolsSelected").onclick = async () => {
   try {
     await openInTools(tickOrder);
+    jumpTo("toolsTitle");
     $("unselect").click();
   } catch {
     $("deleteInfo").textContent = "Die Bilder konnten nicht geladen werden. Läuft das Programm noch?";

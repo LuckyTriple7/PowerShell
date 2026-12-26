@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.10.2.0] - 2026-12-26
+### Tools
+- Neu: Der Knopf **Aus „Meine Bilder“** zeigt die eigenen Bilder mit ihren Ordnern zum Anklicken, auch mehrere auf einmal. Das geht auch bei verschlüsselten Bildern.
+
 ## [0.10.1.0] - 2026-12-26
 ### Trainingsbilder
 - Geändert: Die Szene mit dem Joggen spielt auf einem gepflasterten Weg und nennt die Kleidung genau. Vorher kam manchmal ein Sandstrand ohne Fußspuren heraus.

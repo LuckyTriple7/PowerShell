@@ -1595,6 +1595,44 @@ def test_collage():
         k.wait_text("#toolInfo", "nichts, worin")
 
 
+def test_eigene_bilder():
+    """Own pictures for the tools, chosen inside the page, as the files on the disk may be encrypted."""
+    with kopfkino() as k:
+        k.create("Ein Baum")
+        k.create("Ein Haus")
+        k.pictures["foto.png"] = png(90, 90)
+        k.pictures["weg.png"] = png()
+        k.stored["/userdata/picture-trash.json"] = {"weg.png": True}
+        first, second = list(k.pictures)[:2]
+        k.page.click("#jump [data-to=toolsTitle]")
+
+        def pick(*names):
+            k.page.click("#toolPick")
+            for name in names:
+                k.page.click(f"#pickerList [aria-label='{name}']")
+
+        def files():
+            return k.page.evaluate("[...document.querySelector('#toolFiles').files].map(x => x.name)")
+        k.page.click("#toolPick")
+        k.page.wait_for_selector("#pickerList button")
+        assert k.page.locator("#pickerList button").count() == 3 and k.page.is_disabled("#pickerTake"), "nothing from the bin"
+        k.page.click("#pickerClose")
+        assert files() == []
+        pick(second, "foto.png")
+        assert k.text("#pickerTake") == "2 Bilder übernehmen"
+        k.page.select_option("#pickerFolder", "none")
+        assert k.page.locator("#pickerList [aria-pressed=true]").count() == 2, "stays when the folder changes"
+        k.page.click("#pickerTake")
+        k.page.wait_for_function("document.querySelectorAll('#toolShown img').length === 2")
+        assert files() == [second, "foto.png"]
+        pick(second, first)  # the first one is taken off again
+        k.page.click("#pickerTake")
+        k.page.wait_for_function("document.querySelector('#toolFiles').files[1]?.name.startsWith('bild_')")
+        assert files() == ["foto.png", first]
+        k.page.click("#toolGo")
+        k.wait_text("#toolInfo", "2 Bilder liegen in „Meine Bilder“")
+
+
 def test_auslesen():
     words = "Ein Bär im Schnee\nNegative prompt: Text\nSteps: 9, Sampler: DPM++ 2M, Seed: 77, Size: 512x768"
 
