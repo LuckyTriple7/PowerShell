@@ -2,6 +2,11 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.11.0.0] - 2026-12-26
+### Bilder erstellen
+- Neu: **Szenenkatalog** mit 69 fertigen Szenen zum Ankreuzen. Jedes Bild bekommt das passende Format. Eigene Szenen lassen sich hinzufügen, ändern und löschen.
+- Neu: Bei **Szenen** kann vor jeder Zeile ein eigenes Bildformat stehen, zum Beispiel `[9:16]`.
+
 ## [0.10.3.0] - 2026-12-26
 ### Tools
 - Geändert: Stammen die Bilder aus **Meine Bilder**, landen die Ergebnisse auch dort, im Ordner des Originals und ohne „Speichern unter“. Nur bei Dateien von der Festplatte gibt es einen Download.

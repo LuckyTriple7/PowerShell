@@ -1691,6 +1691,68 @@ def test_eigene_ergebnisse():
         k.errors.clear()
 
 
+def test_katalog():
+    with kopfkino() as k:
+        known = k.page.evaluate("Object.values(CATALOG)")
+        shapes = k.page.evaluate("[...document.querySelector('#format').options].map(o => o.value)")
+        assert len(known) == 69 and all(x["shape"] in shapes and x["shape"] and x["text"] and x["info"] for x in known), len(known)
+        assert not [x["title"] for x in known if re.search(r"\b(he|his|him|she|her|man|woman)\b", x["text"])], "for everybody"
+        k.page.click("#catalogOpen")
+        k.page.wait_for_selector(".sceneRow")
+        assert k.page.is_disabled("#catalogGo") and k.page.locator(".sceneRow").count() == 69
+
+        def tick(title):
+            k.page.check(f".sceneRow:has(b:text-is('{title}')) input")
+        tick("Kletterhalle")
+        k.page.fill("#catalogFind", "strand joggen")
+        assert k.page.locator(".sceneRow").count() == 1
+        tick("Joggen am Strand")
+        assert k.text("#catalogGo") == "2 Bilder erstellen"
+        k.page.click("#catalogGo")
+        assert "wer zu sehen" in k.text("#catalogInfo")
+        k.page.fill("#catalogWho", "Mia")
+        k.page.click("#catalogGo")
+        k.page.wait_for_function("!working && document.querySelector('#status').textContent.startsWith('Fertig')")
+        sizes = [(g["latent"]["inputs"]["width"], g["latent"]["inputs"]["height"]) for g in k.jobs]
+        text = json.dumps(k.jobs[0])
+        assert sizes[0][0] > sizes[0][1] and sizes[1][0] < sizes[1][1] and len(sizes) == 2, sizes
+        assert "Mia, full body photo from head to feet, jogging along the beach" in text and "[3:2]" not in text
+        # A scene of the user's own
+        k.page.click("#catalogOpen")
+        k.page.click("#catalogNone")
+        k.page.click("#catalogNew")
+        k.page.fill("#sceneName", "Auf dem Mond")
+        k.page.fill("#sceneGroup", "Weltall")
+        k.page.select_option("#sceneShape", "16:9")
+        k.page.fill("#sceneText", "steht auf dem Mond,\nim Raumanzug")
+        k.page.click("#sceneForm .primary")
+        k.page.wait_for_selector("#sceneEdit", state="hidden")
+        saved_scenes = k.stored["/userdata/scene-catalog.json"]
+        assert [(x["group"], x["shape"], x["text"]) for x in saved_scenes.values()] == [("Weltall", "16:9", "steht auf dem Mond, im Raumanzug")]
+        assert k.text("#catalogGo") == "1 Bild erstellen", "a new scene is ticked"
+        k.page.click("#catalogUse")
+        assert k.value("#scenes") == "[16:9] steht auf dem Mond, im Raumanzug" and "eigenem Bildformat" in k.text("#scenesUsed")
+        made = k.create()[0]["latent"]["inputs"]
+        assert made["width"] > 1.7 * made["height"]
+        # Changing a given one and getting it back
+        k.open()
+        k.page.click("#catalogOpen")
+        k.page.wait_for_selector(".sceneRow")
+        assert k.page.locator(".sceneRow").count() == 70
+        k.page.click("[aria-label='„Barista“ ändern']")
+        assert k.page.is_hidden("#sceneDelete")
+        k.page.fill("#sceneName", "Kaffeebar")
+        k.page.click("#sceneForm .primary")
+        k.page.click("[aria-label='„Kaffeebar“ ändern']")
+        assert k.text("#sceneDelete") == "Original wiederherstellen"
+        k.page.click("#sceneDelete")
+        k.page.wait_for_selector("[aria-label='„Barista“ ändern']")
+        k.page.click("[aria-label='„Auf dem Mond“ ändern']")
+        k.page.click("#sceneDelete")
+        k.page.wait_for_function("document.querySelectorAll('.sceneRow').length === 69")
+        assert k.stored["/userdata/scene-catalog.json"] == {}
+
+
 def test_auslesen():
     words = "Ein Bär im Schnee\nNegative prompt: Text\nSteps: 9, Sampler: DPM++ 2M, Seed: 77, Size: 512x768"
 
