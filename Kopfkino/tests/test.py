@@ -44,7 +44,7 @@ def is_locked(k, content):
     k.page.set_input_files("#photo", file("x.png", content))
     k.page.wait_for_selector("#origin:not([hidden])")
     locked = k.page.evaluate("document.querySelector('#loras').disabled")
-    assert k.page.is_visible("#modebox") != locked
+    assert k.page.is_visible("#lorabox") != locked and not (locked and k.page.is_visible("#modebox"))
     assert k.page.evaluate("name => [...document.querySelector('#model').options].find(o => o.value === name).disabled", REBUILT) == locked
     return locked
 
@@ -889,6 +889,39 @@ def test_ganzer_koerper():
         page.wait_for_selector("#series[open]")  # the text below is still the old one until then
         k.wait_text("#seriesInfo", "groß genug")
         assert page.is_hidden("#bodyShown") and page.is_enabled("#body") and k.value("#body") == ""
+
+
+def test_hinweise():
+    """The settings of the model stand together, the LoRAs last. The "i" explains samplers and schedulers for the chosen model."""
+    with kopfkino() as k:
+        page = k.page
+        order = ["model", "mode", "format", "size", "count", "exact", "keep", "loraFold", "pairFold", "actions"]
+        assert page.evaluate("ids => [...document.querySelectorAll(ids.map(x => '#' + x).join())].map(x => x.id)", order) == order
+        page.keyboard.press("Alt+Digit3")
+        assert page.evaluate("document.activeElement.id") == "format"
+        page.keyboard.press("Alt+Digit4")
+        assert page.evaluate("document.activeElement.parentElement.id") == "loraFold"
+        page.evaluate("""() => {
+          document.querySelector("#exact").open = true;
+          for (const [id, names] of [["sampler", ["res_multistep_cfg_pp"]], ["scheduler", ["simple", "karras"]]])
+            for (const name of names) if (!has(id, name)) $(id).add(new Option(name));
+        }""")
+        def rows(which):
+            page.click(f"#{which}Hint")
+            page.wait_for_selector("#hints:popover-open")
+            text = page.inner_text("#hints")
+            page.click("#hints button")
+            page.wait_for_selector("#hints", state="hidden")
+            return text
+        good, bad = rows("sampler").split("Besser nicht")
+        assert "Krea 2" in good and good.index("euler") < good.index("er_sde") and "Vorgabe. Schnell" in good and "alle mit cfg_pp" in bad and "bringt nichts" in bad
+        assert "karras" in rows("scheduler").split("Besser nicht")[1]
+        page.select_option("#mode", "rebalance")
+        text = rows("sampler")
+        assert "mit Rebalance" in text and text.index("er_sde") < text.index("euler")
+        # Every family has its table, and its default stands in the first row, once
+        assert page.evaluate("""() => Object.keys(FAMILIES).filter(f => GOOD_SAMPLERS[f]?.[0][0] !== FAMILIES[f].sampler
+          || schedulerHints(f)[0][1][0][0] !== (FAMILIES[f].scheduler ?? "simple"))""") == []
 
 
 def test_standard():

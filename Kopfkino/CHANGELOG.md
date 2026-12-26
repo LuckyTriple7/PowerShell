@@ -2,6 +2,11 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.9.31.0] - 2026-12-26
+### Einstellungen
+- Neu: Ein **„i“** neben Rechenverfahren und Scheduler zeigt eine Tabelle für das gewählte Modell: was gut passt, was länger dauert und was du besser nicht nimmst.
+- Geändert: Bildformat, Bildgröße, Anzahl und „Genaue Werte“ stehen jetzt direkt unter dem Modell, die LoRAs ganz am Ende. Dazu passend springt **Alt+3** zum Bildformat und **Alt+4** zu den LoRAs.
+
 ## [0.9.30.0] - 2026-12-26
 ### Einstellungen
 - Neu: Der **Würfel** neben dem Startwert würfelt eine neue Zahl. Sie bleibt dann stehen, bis der Haken bei „Startwert behalten“ entfernt wird.
