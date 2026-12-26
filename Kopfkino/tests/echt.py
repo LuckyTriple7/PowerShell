@@ -134,10 +134,15 @@ def main():
         assert upload("maske.png", png(64, 48, white=True))[0] == 200
         mixed = run({"photo": node("LoadImage", image="eingabe.png"), "mask": node("LoadImageMask", image="maske.png", channel="red"), "ground": node("EmptyImage", width=64, height=48, batch_size=1, color=0),
                      "both": node("ImageCompositeMasked", destination=["ground", 0], source=["photo", 0], x=0, y=0, resize_source=False, mask=["mask", 0]), "save": node("SaveImage", images=["both", 0], filename_prefix="misch")})
-        test = run({**make, "save": node("PreviewImage", images=["image", 0])})
-        assert (base / "temp" / test).read_bytes().startswith(MAGIC) and good("/view?type=temp&filename=" + test).startswith(b"\x89PNG")
         from io import BytesIO
         from PIL import Image
+        assert upload("werkzeug.png", seen)[0] == 200 and (base / "input" / "werkzeug.png").read_bytes().startswith(MAGIC)
+        clear = run({"photo": node("LoadImage", image="werkzeug.png"), "mask": node("SolidMask", value=0.0, width=64, height=48), "outside": node("InvertMask", mask=["mask", 0]),
+                     "whole": node("JoinImageWithAlpha", image=["photo", 0], alpha=["outside", 0]), "save": node("PreviewImage", images=["whole", 0])})
+        clear = good("/view?type=temp&filename=" + clear)
+        assert clear[25] == 6 and Image.open(BytesIO(clear)).getextrema()[3] == (0, 0), "a mask of nothing leaves nothing"
+        test = run({**make, "save": node("PreviewImage", images=["image", 0])})
+        assert (base / "temp" / test).read_bytes().startswith(MAGIC) and good("/view?type=temp&filename=" + test).startswith(b"\x89PNG")
         for name in (copy, mixed):
             assert Image.open(BytesIO(good("/view?type=output&filename=" + name))).convert("RGB").getpixel((5, 5)) == (0x11, 0x22, 0x33), name
 

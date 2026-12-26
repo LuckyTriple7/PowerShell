@@ -119,9 +119,9 @@ img { display: block; max-width: 100%; border-radius: 4px; }
 .picked { position: relative; width: fit-content; max-width: 100%; margin-top: 12px; }
 .picked:has(> img[hidden]) { display: none; }
 .picked img { max-height: 240px; }
-#convertShown { display: flex; flex-wrap: wrap; gap: 0 8px; }
-#convertShown .picked { min-width: 40px; min-height: 40px; }
-#convertShown img { max-height: 120px; }
+#toolShown { display: flex; flex-wrap: wrap; gap: 0 8px; }
+#toolShown .picked { min-width: 40px; min-height: 40px; }
+#toolShown img { max-height: 120px; }
 .picked button { position: absolute; top: 4px; right: 4px; min-height: 32px; padding: 8px; line-height: 0; }
 /* Half the row each, once there are two */
 #previews:has(#secondShown:not([hidden])) .picked { max-width: calc(50% - 4px); }
@@ -129,7 +129,7 @@ img { display: block; max-width: 100%; border-radius: 4px; }
 form:has(#secondBox[hidden], #second:disabled) .picked:has(> #secondShown) { display: none; }
 #restore { display: block; margin-top: 12px; }
 #restore[hidden] { display: none; }
-#refineInfo, #listInfo, #wildInfo, #freeInfo, #setupInfo, #trialInfo, #wordSearchInfo, #notifyInfo, #compareInfo, #painterInfo, #scenesInfo, #randomInfo, #poseInfo, #secondInfo, #defaultInfo, #convertInfo, #bodyInfo, #bodyPickInfo, #settings p, #origin, #modelInfo, #loraInfo, #loraOther, #filterInfo, #importInfo, #galleryInfo, #tagInfo, #fileInfo, #modelFilterInfo { font-size: 13px; color: var(--second); overflow-wrap: anywhere; }
+#refineInfo, #listInfo, #wildInfo, #freeInfo, #setupInfo, #trialInfo, #wordSearchInfo, #notifyInfo, #compareInfo, #painterInfo, #scenesInfo, #randomInfo, #poseInfo, #secondInfo, #defaultInfo, #toolInfo, #bodyInfo, #bodyPickInfo, #settings p, #origin, #modelInfo, #loraInfo, #loraOther, #filterInfo, #importInfo, #galleryInfo, #tagInfo, #fileInfo, #modelFilterInfo { font-size: 13px; color: var(--second); overflow-wrap: anywhere; }
 #notes { margin: 12px 0 0; padding: 12px 12px 12px 32px; background: var(--raised); border-radius: 8px; overflow-wrap: anywhere; }
 #notes .info { min-height: 24px; padding: 4px; line-height: 0; vertical-align: middle; background: none; color: var(--second); }
 #notes .info:hover { color: var(--text); }
@@ -194,11 +194,24 @@ form:has(#secondBox[hidden], #second:disabled) .picked:has(> #secondShown) { dis
 .choices button { min-height: 32px; padding: 4px 12px; font-size: 13px; font-weight: 400; overflow-wrap: anywhere; }
 .choices button[aria-pressed=true] { background: var(--accent); color: var(--on); }
 
-#bigForm, #convertForm { display: grid; grid-template-columns: minmax(0, 420px) 200px auto; gap: 8px 16px; justify-content: start; margin-top: 16px; }
-#bigForm label, #convertForm label { grid-row: 1; margin: 0; align-self: end; } #bigForm > :not(label), #convertForm > :not(label) { grid-row: 2; }
-/* Its label and field take part in the row like the others */
-#wayBox { display: contents; } #way { grid-row: 2; }
-#bigForm:has(#wayBox:not([hidden])) { grid-template-columns: minmax(0, 420px) 200px minmax(0, 340px) auto; }
+#toolForm { margin-top: 16px; }
+#toolFiles { max-width: 640px; }
+.tool { display: flex; flex-wrap: wrap; gap: 0 16px; }
+.tool > div { flex: 0 1 280px; }
+.tool label { margin: 8px 0; }
+.tool > #captionBox { flex-basis: 480px; }
+#captions { min-height: 88px; }
+#captionFill { margin-top: 8px; min-height: 32px; padding: 4px 12px; font-size: 13px; }
+.tool > #cropBox { flex: none; position: relative; width: fit-content; max-width: 100%; margin-top: 16px; overflow: hidden; touch-action: none; user-select: none; }
+#cropBox:has(#cropFrame:not([hidden])) { cursor: move; }
+#cropImage { max-height: 44vh; border-radius: 0; }
+#cropFrame { position: absolute; border: 2px solid #fff; box-shadow: 0 0 0 9999px #0009; }
+#cropFrame:focus-visible { outline-offset: -4px; }
+#cropZoom { accent-color: var(--accent); }
+#cropInfo { flex-basis: 100%; font-size: 13px; color: var(--second); }
+#toolGo { margin-top: 16px; }
+#toolFound { max-width: 640px; }
+#toolFacts { margin-top: 16px; }
 #bigResult { max-height: 70vh; }
 #bigDiscard { margin-bottom: 12px; }
 #bigDiscard:has(+ #bigLink[hidden]) { display: none; }
@@ -375,9 +388,8 @@ dialog::backdrop { background: #0009; }
   #bigView, #reuseBox, #facts { grid-area: auto; }
   #view { position: static; height: 80vh; }
   #divider { display: none; }
-  #bigForm, #convertForm { display: block; }
-  #bigForm label, #convertForm label { margin: 16px 0 8px; }
-  #bigGo, #convertGo { width: 100%; margin-top: 16px; }
+  .tool > div { flex: 1 1 240px; }
+  #toolGo { width: 100%; }
 }
 @media (prefers-reduced-motion: reduce) { button { transition: none; } }
 /* Must win over every display rule above */
@@ -582,34 +594,57 @@ dialog::backdrop { background: #0009; }
 <section>
 <h2 id="toolsTitle">Tools</h2>
 <details id="toolsFold">
-<summary>Bild größer machen, Format umwandeln</summary>
-<h3 id="bigTitle">Bild größer machen</h3>
-<form id="bigForm">
-  <label for="bigPhoto">Bild auswählen (bleibt gleich, wird nur größer oder schärfer)</label>
-  <input type="file" id="bigPhoto" accept="image/*" required>
-  <label for="factor">Größe</label>
-  <select id="factor"><option value="2">Doppelt (2×)</option><option value="4">Vierfach (4×)</option><option value="1">Gleich groß, nur schärfer</option></select>
-  <div id="wayBox" hidden>
-    <label for="way">Verfahren</label>
-    <select id="way"><option value="fast">Schnell (Real-ESRGAN)</option><option value="good">Gründlich, für unscharfe Fotos (SeedVR2)</option></select>
+<summary>Größer machen, zuschneiden, umwandeln und mehr</summary>
+<form id="toolForm">
+  <label for="toolFiles">Bilder auswählen oder hierher ziehen (auch mehrere)</label>
+  <input type="file" id="toolFiles" accept="image/*" multiple required>
+  <div id="toolShown"></div>
+  <div id="toolChoice" class="choices" role="group" aria-label="Werkzeug">
+    <button type="button" data-tool="big">Größer machen</button>
+    <button type="button" data-tool="crop">Zuschneiden, verkleinern</button>
+    <button type="button" data-tool="convert">Umwandeln</button>
+    <button type="button" data-tool="clear">Hintergrund entfernen</button>
+    <button type="button" data-tool="collage">Collage</button>
+    <button type="button" data-tool="read">Prompt auslesen</button>
   </div>
-  <button id="bigGo" class="primary">Größer machen</button>
+  <div class="tool" data-tool="big">
+    <div><label for="factor">Größe</label>
+    <select id="factor"><option value="2">Doppelt (2×)</option><option value="4">Vierfach (4×)</option><option value="1">Gleich groß, nur schärfer</option></select></div>
+    <div id="wayBox" hidden><label for="way">Verfahren</label>
+    <select id="way"><option value="fast">Schnell (Real-ESRGAN)</option><option value="good">Gründlich, für unscharfe Fotos (SeedVR2)</option></select></div>
+  </div>
+  <div class="tool" data-tool="crop">
+    <div><label for="cropShape">Ausschnitt</label>
+    <select id="cropShape"><option value="">Ganzes Bild</option><option value="free">Frei (Rahmen aufziehen)</option><option value="1:1">Quadratisch (1:1)</option><option value="9:16">Handy hochkant (9:16)</option><option value="3:4">Hochformat (3:4)</option><option value="4:3">Querformat (4:3)</option><option value="16:9">Breitbild (16:9)</option></select></div>
+    <div id="cropZoomBox"><label for="cropZoom">Ausschnitt kleiner oder größer</label>
+    <input type="range" id="cropZoom" min="10" max="100" value="100"></div>
+    <div><label for="cropLong">Lange Seite</label>
+    <select id="cropLong"><option value="">Nicht verkleinern</option><option value="2048">2048 Pixel</option><option value="1600">1600 Pixel (gut für E-Mail)</option><option value="1024">1024 Pixel</option><option value="640">640 Pixel</option></select></div>
+    <div><label for="cropTo">Dateiformat</label>
+    <select id="cropTo"><option value="image/jpeg">JPG (kleine Datei)</option><option value="image/webp">WebP (noch kleiner)</option><option value="image/png">PNG (ohne Verlust)</option></select></div>
+    <div id="cropBox" hidden><img id="cropImage" alt="Bild zum Zuschneiden" draggable="false"><div id="cropFrame" tabindex="0" role="group" aria-label="Ausschnitt, mit den Pfeiltasten verschieben"></div></div>
+    <p id="cropInfo"></p>
+  </div>
+  <div class="tool" data-tool="convert">
+    <div><label for="convertTo">Umwandeln in</label>
+    <select id="convertTo"><option value="image/jpeg">JPG (kleine Datei)</option><option value="image/webp">WebP (noch kleiner)</option><option value="image/png">PNG (ohne Verlust)</option></select></div>
+  </div>
+  <div class="tool" data-tool="clear"></div>
+  <div class="tool" data-tool="collage">
+    <div><label for="columns">Bilder nebeneinander</label>
+    <select id="columns"><option value="">Automatisch</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></div>
+    <div id="captionBox"><label for="captions">Beschriftung (optional, eine Zeile je Bild)</label>
+    <textarea id="captions" autocomplete="off"></textarea>
+    <button type="button" id="captionFill" title="Trägt ein, worin sich die Bilder unterscheiden, zum Beispiel Sampler oder Schritte">Unterschiede eintragen</button></div>
+  </div>
+  <div class="tool" data-tool="read"></div>
+  <button id="toolGo" class="primary"></button>
 </form>
-<div class="picked"><img id="bigShown" alt="Ausgewähltes Bild" hidden><button type="button" data-field="bigPhoto" title="Bild entfernen" aria-label="Bild entfernen"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
-<p id="bigStatus" role="status"></p>
-<button type="button" id="bigCancel" hidden>Abbrechen</button>
+<p id="toolInfo" role="status"></p>
+<button type="button" id="toolCancel" hidden>Abbrechen</button>
 <button type="button" id="bigDiscard">In den Papierkorb</button>
 <a id="bigLink" target="_blank" hidden><img id="bigResult" alt="Vergrößertes Bild"></a>
-<h3>Format umwandeln</h3>
-<form id="convertForm">
-  <label for="convertFiles">Bilder auswählen (auch mehrere)</label>
-  <input type="file" id="convertFiles" accept="image/*" multiple required>
-  <label for="convertTo">Umwandeln in</label>
-  <select id="convertTo"><option value="image/jpeg">JPG (kleine Datei)</option><option value="image/webp">WebP (noch kleiner)</option><option value="image/png">PNG (ohne Verlust)</option></select>
-  <button id="convertGo" class="primary">Umwandeln</button>
-</form>
-<div id="convertShown"></div>
-<p id="convertInfo" role="status">Alles bleibt auf diesem Rechner. Die neuen Dateien liegen im Ordner „Downloads“ und enthalten keinen Prompt und keinen Aufnahmeort mehr.</p>
+<div id="toolFound" hidden><button type="button" id="toolUse" class="primary">Ins Formular übernehmen</button><dl id="toolFacts" class="facts"></dl></div>
 </details>
 </section>
 <section>
@@ -634,7 +669,7 @@ dialog::backdrop { background: #0009; }
   <button type="button" id="runOpen" hidden>Diesen Trainingslauf laden</button>
   <p id="deleteInfo" role="alert" hidden></p>
   <div id="thumbs"></div>
-  <div id="selection" hidden><span id="selected" role="status"></span><select id="moveSelected" aria-label="In Ordner legen" autocomplete="off"></select><button type="button" id="trashSelected">In den Papierkorb</button><button type="button" id="deleteSelected" class="primary">Löschen</button><button type="button" id="sendSelected">Senden an …</button><button type="button" id="jpgSelected">Als JPG speichern</button><button type="button" id="copySelected">Kopieren nach …</button><button type="button" id="shareSelected" hidden>Link erstellen</button><button type="button" id="duoSelected" title="Beide Bilder groß nebeneinander" hidden>Vergleichen</button><button type="button" id="pairSelected" title="Zwei Figuren in ein neues Bild setzen. Das zuerst angehakte ist Bild 1" hidden>Beide als Vorlage nehmen</button><button type="button" id="trainSelected">Als Trainingsbilder speichern</button><button type="button" id="unselect">Auswahl aufheben</button></div>
+  <div id="selection" hidden><span id="selected" role="status"></span><select id="moveSelected" aria-label="In Ordner legen" autocomplete="off"></select><button type="button" id="trashSelected">In den Papierkorb</button><button type="button" id="deleteSelected" class="primary">Löschen</button><button type="button" id="sendSelected">Senden an …</button><button type="button" id="jpgSelected" title="Als JPG im Ordner „Downloads“ speichern">Als JPG</button><button type="button" id="toolsSelected" title="Größer machen, zuschneiden, Collage und mehr">Tools</button><button type="button" id="copySelected">Kopieren nach …</button><button type="button" id="shareSelected" hidden>Link erstellen</button><button type="button" id="duoSelected" title="Beide Bilder groß nebeneinander" hidden>Vergleichen</button><button type="button" id="pairSelected" title="Zwei Figuren in ein neues Bild setzen. Das zuerst angehakte ist Bild 1" hidden>Beide als Vorlage nehmen</button><button type="button" id="trainSelected">Als Trainingsbilder speichern</button><button type="button" id="unselect">Auswahl aufheben</button></div>
 </details>
 </section>
 <dialog id="browser" aria-labelledby="browserTitle">
@@ -679,7 +714,7 @@ dialog::backdrop { background: #0009; }
   <button type="button" id="tagClose">Fertig</button>
 </dialog>
 <dialog id="viewer" aria-label="Bild mit Angaben">
-  <nav><button type="button" id="newer">← Neueres</button><button type="button" id="older">Älteres →</button><button type="button" id="star" class="star" aria-pressed="false">Favorit</button><select id="moveShown" aria-label="Ordner dieses Bildes" autocomplete="off"></select><button type="button" id="send">Senden an …</button><button type="button" id="toJpg">Als JPG speichern</button><button type="button" id="copyShown">Kopieren nach …</button><button type="button" id="share" hidden>Link erstellen</button><button type="button" id="delete">Löschen</button><button type="button" id="close">Schließen</button></nav>
+  <nav><button type="button" id="newer">← Neueres</button><button type="button" id="older">Älteres →</button><button type="button" id="star" class="star" aria-pressed="false">Favorit</button><select id="moveShown" aria-label="Ordner dieses Bildes" autocomplete="off"></select><button type="button" id="send">Senden an …</button><button type="button" id="toJpg">Als JPG speichern</button><button type="button" id="toTools" title="Zuschneiden, umwandeln, Hintergrund entfernen und mehr">Tools</button><button type="button" id="copyShown">Kopieren nach …</button><button type="button" id="share" hidden>Link erstellen</button><button type="button" id="delete">Löschen</button><button type="button" id="close">Schließen</button></nav>
   <p id="viewerInfo" role="alert" hidden></p>
   <a id="bigView" target="_blank"><img id="shown" alt=""></a>
   <div id="reuseBox" hidden><button type="button" id="reuse" class="primary">Einstellungen ins Formular übernehmen</button><button type="button" id="editWhole">Bild bearbeiten</button><button type="button" id="toSecond" title="Zusammen mit dem Bild im Formular zu einem neuen Bild machen">Als zweites Bild nehmen</button><button type="button" id="cutOut" title="Nur die Person behalten, der Hintergrund wird hellgrau">Person freistellen</button><button type="button" id="repaint">Bereich ändern</button><button type="button" id="toSeries" title="Viele verschiedene Bilder dieser Figur machen, zum Trainieren einer LoRA">Trainingsbilder für LoRA machen</button><button type="button" id="toPose" title="Ein neues Bild mit derselben Körperhaltung machen">Haltung übernehmen</button><div id="enlarge"><button type="button" data-factor="2">2× größer machen</button><button type="button" data-factor="4">4× größer machen</button></div><div id="commentBox"><label for="comment">Kommentar</label><textarea id="comment" maxlength="2000" autocomplete="off" aria-describedby="commentInfo"></textarea><p id="commentInfo" role="status"></p></div></div>
@@ -835,7 +870,7 @@ dialog::backdrop { background: #0009; }
 </dialog>
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
-  <p>Kopfkino <span id="version">0.9.33.0</span><span id="comfyVersion"></span></p>
+  <p>Kopfkino <span id="version">0.10.0.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -1220,12 +1255,13 @@ async function toImage(file, mp, type = "image/png") {
   img.src = URL.createObjectURL(file);
   try { await img.decode(); } catch { throw new Error("Dieses Bildformat kann der Browser nicht lesen. Nimm bitte JPG oder PNG."); }
   const part = crops.get(file) ?? { x: 0, y: 0, width: img.naturalWidth, height: img.naturalHeight };
-  const { width, height } = mp ? fit(part.width, part.height, mp) : part;
+  const { width, height } = mp ? fit(part.width, part.height, mp) : part.out ?? part;
   const c = document.createElement("canvas");
   c.width = width;
   c.height = height;
   const pen = c.getContext("2d");
   if (type === "image/jpeg") { pen.fillStyle = "#fff"; pen.fillRect(0, 0, width, height); } // JPG has no transparency, it would turn black
+  if (part.out) pen.imageSmoothingQuality = "high";
   pen.drawImage(img, part.x, part.y, part.width, part.height, 0, 0, width, height);
   URL.revokeObjectURL(img.src);
   const blob = await new Promise(r => c.toBlob(r, type, .95));
@@ -1376,7 +1412,6 @@ async function api(path, options) {
 
 async function upload(file, mp, name = "eingabe.png") {
   const { blob, width, height } = await toImage(file, mp);
-  if (!mp && width * height > 4.5e6) throw new Error(`Das Bild ist mit ${width} × ${height} schon groß. Vergrößern geht bis etwa 4 Megapixel.`);
   const form = new FormData();
   form.append("image", blob, name);
   form.append("overwrite", "true");
@@ -3044,13 +3079,6 @@ $("pose").onchange = () => {
   if (file) $("poseShown").src = URL.createObjectURL(file);
 };
 
-$("bigPhoto").onchange = () => {
-  const file = $("bigPhoto").files[0];
-  URL.revokeObjectURL($("bigShown").src);
-  $("bigShown").hidden = !file;
-  if (file) $("bigShown").src = URL.createObjectURL(file);
-};
-addEventListener("pageshow", () => $("bigPhoto").onchange()); // the browser may have restored the field
 for (const button of document.querySelectorAll(".picked button")) button.onclick = async () => {
   const field = $(button.dataset.field), next = secondFile();
   field.value = "";
@@ -3105,15 +3133,10 @@ $("clear").onclick = () => {
     $("link").hidden = $("variants").hidden = $("translated").hidden = $("trainMade").hidden = true;
     $("status").textContent = "";
   }
-  $("bigForm").reset();
-  $("bigPhoto").onchange();
-  $("convertFiles").value = "";
-  $("convertFiles").onchange(); // first, as a reset skips a locked choice
-  $("convertForm").reset();
-  if (!$("bigGo").disabled) {
-    $("bigLink").hidden = true;
-    $("bigStatus").textContent = "";
-  }
+  $("toolFiles").value = "";
+  $("toolFiles").onchange(); // first, as a reset skips a locked choice
+  $("toolForm").reset();
+  showCrop();
   document.querySelectorAll(".lora").forEach(row => row.remove());
   filterTags.clear();
   modelFilterTags.clear();
@@ -3164,10 +3187,10 @@ showLoad();
 
 // Locked while this page makes a picture or a text
 const lockFree = new MutationObserver(() => {
-  $("free").disabled = $("refine").disabled || $("bigGo").disabled;
+  $("free").disabled = $("refine").disabled || $("toolGo").disabled;
   if ($("free").disabled) $("freeInfo").textContent = "";
 });
-for (const id of ["refine", "bigGo"]) lockFree.observe($(id), { attributeFilter: ["disabled"] });
+for (const id of ["refine", "toolGo"]) lockFree.observe($(id), { attributeFilter: ["disabled"] });
 $("free").onclick = async () => {
   try {
     const queue = await api("/queue"); // another window may be at work
@@ -3543,49 +3566,42 @@ for (const [button, what, text] of [["copyUrl", "Link", () => $("shareUrl").valu
     try { await navigator.clipboard.writeText(text()); $("shareInfo").textContent = `${what} kopiert.`; }
     catch { $("shareInfo").textContent = "Kopieren ging nicht. Markiere den Text und drücke Strg+C."; }
   };
-// Converts one after the other and hands each to the browser as a download. "load" gives the file, the result says what did not work
-async function convert(files, type, info) {
+// One after the other. The result says how many worked and what did not
+async function each(files, info, job, work) {
   const failed = [];
-  for (const [i, { name, load }] of files.entries()) {
+  let done = 0;
+  for (const [i, file] of files.entries()) {
+    if (job.cancelled) break;
     if (files.length > 1) info(`${i + 1} von ${files.length} …`);
     try {
-      const { blob } = await toImage(await load(), null, type), link = document.createElement("a");
-      link.href = URL.createObjectURL(blob);
-      link.download = name.replace(/\.[^.]*$/, "") + { "image/jpeg": ".jpg", "image/png": ".png", "image/webp": ".webp" }[type];
-      link.click();
-      setTimeout(() => URL.revokeObjectURL(link.href), 60000);
-    } catch (err) { failed.push(`„${name}“: ${err.message}`); }
+      await work(file);
+      done++;
+    } catch (err) {
+      if (job.cancelled) break;
+      failed.push(`„${file.name}“: ${err.message}`);
+      if (err.offline) break;
+    }
   }
-  const done = files.length - failed.length;
-  info((done ? `${done === 1 ? "1 Bild liegt" : `${done} Bilder liegen`} im Ordner „Downloads“. ` : "") + (failed.length ? "Nicht umgewandelt: " + failed.join(" ") : ""));
+  return { done, rest: (job.cancelled ? "Abgebrochen. " : "") + (failed.length ? "Nicht geklappt: " + failed.join(" ") : "") };
 }
-// Only JPGs chosen: the other format is the only useful target, and the other way round. A mixture leaves the choice
-$("convertFiles").onchange = () => {
-  const files = [...$("convertFiles").files], options = [...$("convertTo").options];
-  for (const o of options) o.disabled = files.length > 0 && files.every(x => x.type === o.value);
-  if ($("convertTo").selectedOptions[0].disabled) $("convertTo").value = options.find(o => !o.disabled).value;
-  for (const img of $("convertShown").querySelectorAll("img")) URL.revokeObjectURL(img.src);
-  $("convertShown").replaceChildren(...files.map(file => {
-    const box = Object.assign(document.createElement("div"), { className: "picked" }), remove = document.querySelector(".picked button").cloneNode(true);
-    delete remove.dataset.field;
-    remove.title = remove.ariaLabel = file.name + " entfernen";
-    remove.onclick = () => {
-      const rest = new DataTransfer();
-      for (const x of files) if (x !== file) rest.items.add(x);
-      $("convertFiles").files = rest.files;
-      $("convertFiles").focus({ preventScroll: true });
-      $("convertFiles").onchange();
-    };
-    box.append(Object.assign(new Image(), { src: URL.createObjectURL(file), alt: file.name }), remove);
-    return box;
-  }));
-};
-$("convertForm").onsubmit = async e => {
-  e.preventDefault();
-  $("convertGo").disabled = true;
-  await convert([...$("convertFiles").files].map(file => ({ name: file.name, load: () => file })), $("convertTo").value, text => { $("convertInfo").textContent = text; });
-  $("convertGo").disabled = false;
-};
+function download(blob, name) {
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(blob);
+  link.download = name.replace(/\.[^.]*$/, "") + { "image/jpeg": ".jpg", "image/png": ".png", "image/webp": ".webp" }[blob.type];
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+}
+const fileSize = bytes => bytes < 1e6 ? `${Math.ceil(bytes / 1000)} KB` : `${(bytes / 1e6).toLocaleString("de-DE", { maximumFractionDigits: 1 })} MB`;
+// Hands each picture to the browser as a download. "load" gives the file
+async function convert(files, type, info, job = {}) {
+  let bytes = 0;
+  const { done, rest } = await each(files, info, job, async ({ name, load }) => {
+    const { blob } = await toImage(await load(), null, type);
+    bytes += blob.size;
+    download(blob, name);
+  });
+  info((done ? `${done === 1 ? "1 Bild liegt" : `${done} Bilder liegen`} im Ordner „Downloads“ (${fileSize(bytes)}). ` : "") + rest);
+}
 // Always readable, also if the file itself is encrypted
 async function readPicture(name) {
   const r = await fetch(pictureUrl(name)).catch(() => null);
@@ -4100,7 +4116,10 @@ function paintOrder({ name, x, text, denoise, seed, size, mask, loras, balance, 
 }
 // Without its model, which older installations do not have, there is no button
 let cutModel = "";
-installed("LoadBackgroundRemovalModel", "bg_removal_name").then(names => { cutModel = names.find(x => x === "birefnet.safetensors") ?? names[0] ?? ""; });
+installed("LoadBackgroundRemovalModel", "bg_removal_name").then(names => { cutModel = names.find(x => x === "birefnet.safetensors") ?? names[0] ?? "";
+  $("toolChoice").querySelector("[data-tool=clear]").hidden = !cutModel;
+  if (!cutModel && tool === "clear") showTool("big");
+});
 function cutGraph(name, size) {
   return {
     photo: n("LoadImage", { image: `${name} [output]` }),
@@ -4178,16 +4197,17 @@ async function handOver(field) {
   return true;
 }
 for (const button of $("enlarge").children) button.onclick = async () => {
-  if ($("bigGo").disabled) {
-    $("viewerInfo").textContent = "Gerade wird noch ein Bild vergrößert. Versuche es danach noch einmal.";
+  if ($("toolGo").disabled) {
+    $("viewerInfo").textContent = "Unter „Tools“ läuft gerade noch etwas. Versuche es danach noch einmal.";
     $("viewerInfo").hidden = false;
     return;
   }
-  if (!await handOver("bigPhoto")) return;
-  $("bigPhoto").onchange();
+  if (!await handOver("toolFiles")) return;
+  showTool("big");
+  $("toolFiles").onchange();
   $("factor").value = button.dataset.factor;
-  jumpTo("bigTitle");
-  $("bigForm").requestSubmit();
+  jumpTo("toolsTitle");
+  $("toolForm").requestSubmit();
 };
 $("toPose").onclick = async () => {
   if (!await handOver("pose")) return;
@@ -4433,11 +4453,11 @@ $("toSecond").onclick = async () => {
   $("scene").select();
   $("form").scrollIntoView({ behavior: "smooth" });
 };
-const focusAt = { modelHead: "model", formatbox: "format", bigTitle: "bigPhoto" };
+const focusAt = { modelHead: "model", formatbox: "format" };
 function jumpTo(to) {
   if (to === "loraFold") $("loraFold").open = true;
   if (to === "galleryTitle") $("gallery").open = true;
-  if (to === "toolsTitle" || to === "bigTitle") $("toolsFold").open = true;
+  if (to === "toolsTitle") $("toolsFold").open = true;
   const place = $(to).offsetParent ? $(to) : $("modelHead"); // a photo can hide the LoRAs or the format
   const behavior = matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
   if (to === "scene") scrollTo({ top: 0, behavior });
@@ -4795,26 +4815,300 @@ $("gallery").ontoggle = async () => {
 // Still open after a reload, which also reads the folder again
 $("gallery").open = !!localStorage.galleryOpen;
 
-$("bigForm").onsubmit = async e => {
+let tool = "";
+const chosen = () => [...$("toolFiles").files], toolInfo = text => { $("toolInfo").textContent = text; };
+const DOWNLOADED = "Die neue Datei liegt danach im Ordner „Downloads“, ohne Prompt und Aufnahmeort.";
+const TOOLS = {
+  big: { go: "Größer machen", note: "Das Ergebnis liegt danach in „Meine Bilder“.", long: true, work: enlargeFiles },
+  crop: { go: "Speichern", note: DOWNLOADED, work: cropFiles },
+  convert: { go: "Umwandeln", note: DOWNLOADED, work: (files, info) => convert(files.map(file => ({ name: file.name, load: () => file })), $("convertTo").value, info) },
+  clear: { go: "Hintergrund entfernen", note: "Person oder Gegenstand bleibt, der Rest wird durchsichtig. " + DOWNLOADED, long: true, work: clearFiles },
+  collage: { go: "Collage erstellen", note: DOWNLOADED, work: collage },
+  read: { go: "Prompt auslesen", note: "Geht mit Bildern aus Kopfkino, ComfyUI, Civitai und ähnlichen Programmen, solange der Prompt noch in der Datei steht.", work: readPrompt },
+};
+function showTool(name) {
+  tool = localStorage.tool = name;
+  for (const button of $("toolChoice").children) button.ariaPressed = String(button.dataset.tool === name);
+  for (const box of $("toolForm").querySelectorAll(".tool")) box.hidden = box.dataset.tool !== name;
+  $("toolGo").textContent = TOOLS[name].go;
+  if ($("toolGo").disabled) return; // the message belongs to the running job
+  toolInfo(TOOLS[name].note);
+  $("bigLink").hidden = $("toolFound").hidden = true;
+}
+for (const button of $("toolChoice").children) button.onclick = () => showTool(button.dataset.tool);
+
+function showToolFiles() {
+  const files = chosen(), options = [...$("convertTo").options];
+  // Only JPGs chosen: that target makes no sense. A mixture leaves the choice
+  for (const o of options) o.disabled = files.length > 0 && files.every(x => x.type === o.value);
+  if ($("convertTo").selectedOptions[0].disabled) $("convertTo").value = options.find(o => !o.disabled).value;
+  for (const img of $("toolShown").querySelectorAll("img")) URL.revokeObjectURL(img.src);
+  $("toolShown").replaceChildren(...files.map((file, i) => {
+    const box = Object.assign(document.createElement("div"), { className: "picked" }), remove = document.querySelector(".picked button").cloneNode(true);
+    delete remove.dataset.field;
+    remove.title = remove.ariaLabel = file.name + " entfernen";
+    remove.onclick = () => {
+      const rest = new DataTransfer(), lines = $("captions").value.split("\n");
+      for (const x of files) if (x !== file) rest.items.add(x);
+      lines.splice(i, 1);
+      $("captions").value = lines.join("\n");
+      $("toolFiles").files = rest.files;
+      $("toolFiles").focus({ preventScroll: true });
+      showToolFiles();
+    };
+    box.append(Object.assign(new Image(), { src: URL.createObjectURL(file), alt: file.name }), remove);
+    return box;
+  }));
+  $("cropBox").hidden = !files.length;
+  if (files.length) $("cropImage").src = $("toolShown").querySelector("img").src;
+  else $("cropImage").removeAttribute("src");
+  showCrop();
+}
+$("toolFiles").onchange = () => {
+  $("captions").value = "";
+  center = { x: .5, y: .5 };
+  free = { ...WHOLE };
+  showToolFiles();
+  if (!$("toolGo").disabled) showTool(tool); // the old result is about other pictures
+};
+$("toolForm").onsubmit = async e => {
   e.preventDefault();
-  $("bigGo").disabled = true;
-  $("bigLink").hidden = true;
-  $("bigStatus").textContent = "Bild wird vergrößert …";
-  const job = {};
-  $("bigCancel").hidden = $("bigCancel").disabled = false;
-  $("bigCancel").onclick = () => { $("bigCancel").disabled = true; cancel(job); };
+  const files = chosen(), job = {}, { work, long } = TOOLS[tool];
+  $("toolGo").disabled = true;
+  $("bigLink").hidden = $("toolFound").hidden = true;
+  toolInfo("Einen Moment …");
+  $("toolCancel").hidden = !long;
+  $("toolCancel").disabled = false;
+  $("toolCancel").onclick = () => { $("toolCancel").disabled = true; cancel(job); };
   try {
-    $("bigResult").src = $("bigLink").href = await run((!$("wayBox").hidden && $("way").value === "good" ? restored : bigger)(await upload($("bigPhoto").files[0]), Number($("factor").value)), job);
+    await work(files, toolInfo, job);
+    if (long && !job.cancelled) notify(files.length > 1 ? "Die Bilder sind fertig." : "Das Bild ist fertig.");
+  } catch (err) { toolInfo(err.message); }
+  $("toolGo").disabled = false;
+  $("toolCancel").hidden = true;
+};
+
+// A file of its own, as an order of the form may still need the other one
+const uploadTool = file => upload(file, null, "werkzeug.png");
+async function enlargeFiles(files, info, job) {
+  const make = !$("wayBox").hidden && $("way").value === "good" ? restored : bigger, factor = Number($("factor").value);
+  let last;
+  const { done, rest } = await each(files, info, job, async file => {
+    const photo = await uploadTool(file);
+    if (photo.width * photo.height > 4.5e6) throw new Error(`Das Bild ist mit ${photo.width} × ${photo.height} schon groß. Vergrößern geht bis etwa 4 Megapixel.`);
+    last = await run(make(photo, factor), job);
+  });
+  if (files.length === 1 && done) {
+    $("bigResult").src = $("bigLink").href = last;
     $("bigLink").hidden = false;
-    $("bigStatus").textContent = "Fertig. Klick auf das Bild für die volle Größe.";
-    notify("Das vergrößerte Bild ist fertig.");
-  } catch (err) {
-    $("bigStatus").textContent = err.message;
-  } finally {
-    $("bigGo").disabled = false;
-    $("bigCancel").hidden = true;
+    info("Fertig. Klick auf das Bild für die volle Größe.");
+  } else info((done ? `Fertig. ${done === 1 ? "1 Bild liegt" : `${done} Bilder liegen`} in „Meine Bilder“. ` : "") + rest);
+}
+
+async function clearFiles(files, info, job) {
+  await convert(files.map(file => ({ name: file.name.replace(/\.[^.]*$/, "") + "_frei.png", load: async () => {
+    const photo = await uploadTool(file), r = await fetch(await run({
+      photo: n("LoadImage", { image: photo.name }),
+      finder: n("LoadBackgroundRemovalModel", { bg_removal_name: cutModel }),
+      mask: n("RemoveBackground", { bg_removal_model: ["finder", 0], image: ["photo", 0], resolution: 1024 }),
+      outside: n("InvertMask", { mask: ["mask", 0] }),
+      whole: n("JoinImageWithAlpha", { image: ["photo", 0], alpha: ["outside", 0] }),
+      save: n("PreviewImage", { images: ["whole", 0] }),
+    }, job));
+    if (!r.ok) throw new Error("Das fertige Bild konnte nicht gelesen werden.");
+    return r.blob();
+  } })), "image/png", info, job);
+}
+
+// Parts of the width and height, so the same frame fits every chosen picture
+const WHOLE = { x: 0, y: 0, width: 1, height: 1 }, within = (x, most) => Math.min(Math.max(x, 0), most);
+let center = { x: .5, y: .5 }, free = { ...WHOLE }, grip = null;
+function cropPart(w, h) {
+  const shape = $("cropShape").value;
+  if (!shape || shape === "free") {
+    const part = shape ? free : WHOLE, x = Math.min(Math.round(part.x * w), w - 1), y = Math.min(Math.round(part.y * h), h - 1);
+    return { x, y, width: within(Math.round(part.width * w), w - x) || 1, height: within(Math.round(part.height * h), h - y) || 1 };
+  }
+  const [a, b] = shape.split(":"), wide = Math.min(w, h * a / b) * $("cropZoom").value / 100, width = Math.max(1, Math.round(wide)), height = Math.max(1, Math.round(wide * b / a));
+  return { x: Math.round(within(center.x * w - width / 2, w - width)), y: Math.round(within(center.y * h - height / 2, h - height)), width, height };
+}
+function cropSize({ width, height }) {
+  const by = Math.min(1, (Number($("cropLong").value) || Infinity) / Math.max(width, height));
+  return { width: Math.max(1, Math.round(width * by)), height: Math.max(1, Math.round(height * by)) };
+}
+function showCrop() {
+  const { naturalWidth: w, naturalHeight: h } = $("cropImage"), shape = $("cropShape").value;
+  $("cropZoomBox").hidden = !shape || shape === "free";
+  $("cropFrame").hidden = !shape;
+  $("cropInfo").textContent = "";
+  if (!w || !chosen().length) return;
+  const part = cropPart(w, h), size = cropSize(part), percent = (x, of) => x / of * 100 + "%";
+  Object.assign($("cropFrame").style, { left: percent(part.x, w), top: percent(part.y, h), width: percent(part.width, w), height: percent(part.height, h) });
+  $("cropInfo").textContent = `Wird ${size.width} × ${size.height} Pixel groß.` + (shape && chosen().length > 1 ? " Der Ausschnitt gilt für alle Bilder." : "");
+}
+$("cropImage").onload = $("cropShape").onchange = $("cropLong").onchange = $("cropZoom").oninput = showCrop;
+const cropSpot = e => { const r = $("cropBox").getBoundingClientRect(); return { x: within((e.clientX - r.left) / r.width, 1), y: within((e.clientY - r.top) / r.height, 1) }; };
+// Where the frame really is, as the border can have stopped it
+function cropCenter() {
+  const { naturalWidth: w, naturalHeight: h } = $("cropImage"), part = cropPart(w, h);
+  return { x: (part.x + part.width / 2) / w, y: (part.y + part.height / 2) / h };
+}
+$("cropBox").onpointerdown = e => {
+  if (!$("cropShape").value || e.button) return;
+  $("cropBox").setPointerCapture(e.pointerId);
+  grip = { from: cropSpot(e), center: cropCenter() };
+};
+$("cropBox").onpointermove = e => {
+  if (!grip) return;
+  const at = cropSpot(e), { from } = grip;
+  if ($("cropShape").value === "free") free = { x: Math.min(at.x, from.x), y: Math.min(at.y, from.y), width: Math.abs(at.x - from.x), height: Math.abs(at.y - from.y) };
+  else center = { x: grip.center.x + at.x - from.x, y: grip.center.y + at.y - from.y };
+  showCrop();
+};
+$("cropBox").onpointerup = $("cropBox").onpointercancel = () => {
+  grip = null;
+  if (free.width < .02 || free.height < .02) free = { ...WHOLE }; // only a click
+  showCrop();
+};
+$("cropFrame").onkeydown = e => {
+  const [x, y] = { ArrowLeft: [-.01, 0], ArrowRight: [.01, 0], ArrowUp: [0, -.01], ArrowDown: [0, .01] }[e.key] ?? [];
+  if (x === undefined) return;
+  e.preventDefault();
+  if ($("cropShape").value === "free") free = { ...free, x: within(free.x + x, 1 - free.width), y: within(free.y + y, 1 - free.height) };
+  else { const now = cropCenter(); center = { x: now.x + x, y: now.y + y }; }
+  showCrop();
+};
+async function openPicture(file) {
+  try { return await createImageBitmap(file); } catch { throw new Error(`„${file.name}“ kann der Browser nicht lesen.`); }
+}
+async function cropFiles(files, info) {
+  await convert(files.map(file => ({ name: file.name.replace(/\.[^.]*$/, "") + ($("cropShape").value ? "_ausschnitt.x" : "_klein.x"), load: async () => {
+    const picture = await openPicture(file), part = cropPart(picture.width, picture.height), copy = file.slice(0, file.size, file.type);
+    picture.close();
+    crops.set(copy, { ...part, out: cropSize(part) }); // on a copy, as another tool may take the same file
+    return copy;
+  } })), $("cropTo").value, info);
+}
+
+async function collage(files, info) {
+  const columns = Math.min(Number($("columns").value) || Math.ceil(Math.sqrt(files.length)), files.length), captions = $("captions").value.split("\n").map(x => x.trim()), sizes = [];
+  for (const file of files) { // not all open at once, large photos would fill the memory
+    const picture = await openPicture(file);
+    sizes.push({ width: picture.width, height: picture.height });
+    picture.close();
+  }
+  const rows = Array.from({ length: Math.ceil(files.length / columns) }, (_, i) => Math.max(...sizes.slice(i * columns, (i + 1) * columns).map(x => x.height / x.width)));
+  const width = Math.floor(Math.min(Math.max(...sizes.map(x => x.width)), 8000 / columns, 8000 / rows.reduce((a, b) => a + b))), gap = Math.round(width / 40), line = captions.some(Boolean) ? Math.round(width / 12) : 0;
+  const tall = rows.map(x => Math.round(x * width)), c = document.createElement("canvas"), pen = c.getContext("2d");
+  c.width = columns * (width + gap) + gap;
+  c.height = tall.reduce((a, b) => a + b + line + gap, gap);
+  pen.fillStyle = "#fff";
+  pen.fillRect(0, 0, c.width, c.height);
+  pen.fillStyle = "#111";
+  pen.textAlign = "center";
+  pen.textBaseline = "middle";
+  pen.imageSmoothingQuality = "high";
+  let y = gap;
+  for (const [i, file] of files.entries()) {
+    const row = Math.floor(i / columns), x = gap + i % columns * (width + gap), height = Math.round(sizes[i].height / sizes[i].width * width), picture = await openPicture(file);
+    pen.drawImage(picture, x, y + (tall[row] - height) / 2, width, height);
+    picture.close();
+    if (captions[i]) {
+      const font = size => { pen.font = `500 ${size}px "Segoe UI", system-ui, sans-serif`; };
+      font(line * .6);
+      const long = pen.measureText(captions[i]).width;
+      if (long > width) font(line * .6 * width / long);
+      pen.fillText(captions[i], x + width / 2, y + tall[row] + line / 2);
+    }
+    if ((i + 1) % columns === 0) y += tall[row] + line + gap;
+  }
+  const blob = await new Promise(r => c.toBlob(r, "image/jpeg", .95));
+  if (!blob) throw new Error("Die Collage ist zu groß.");
+  download(blob, "collage_" + timestamp() + ".jpg");
+  info(`Die Collage liegt im Ordner „Downloads“ (${c.width} × ${c.height}, ${fileSize(blob.size)}).`);
+}
+$("captionFill").onclick = async () => {
+  const all = await Promise.all(chosen().map(async file => {
+    let x;
+    try { x = settingsOf(await storedGraph(file)); } catch { /* made by another program */ }
+    return x ? [shownModel(x.model), x.loras.map(l => `${shownName(l.name)} ${l.strength}`).join(", ") || "ohne LoRA", `${x.sample.steps} Schritte`, `CFG ${x.sample.cfg}`, x.sample.sampler_name, x.sample.scheduler, `Seed ${x.sample.seed}`] : [];
+  }));
+  const different = [...Array(7).keys()].filter(i => new Set(all.map(x => x[i])).size > 1);
+  if (different.length) $("captions").value = all.map(x => different.map(i => x[i]).filter(Boolean).join(", ")).join("\n");
+  else toolInfo("In den Dateien steht nichts, worin sich die Bilder unterscheiden.");
+};
+
+// The text other programs store: "parameters" in a PNG, the user comment of the EXIF data in a JPG or WebP. "" if there is none
+async function storedText(file) {
+  const bytes = new Uint8Array(await file.arrayBuffer()), view = new DataView(bytes.buffer), latin = new TextDecoder("latin1");
+  try {
+    if (view.getUint32(0) === 0x89504e47) {
+      for (let at = 8; at + 8 <= bytes.length; at += view.getUint32(at) + 12) {
+        const type = latin.decode(bytes.subarray(at + 4, at + 8)), body = bytes.subarray(at + 8, at + 8 + view.getUint32(at));
+        if (!["tEXt", "iTXt"].includes(type) || latin.decode(body.subarray(0, 11)) !== "parameters\0") continue;
+        if (type === "tEXt") return latin.decode(body.subarray(11)).trim();
+        // Two bytes about compression, then the language and a translated name, each ending with a zero
+        return body[11] ? "" : new TextDecoder().decode(body.subarray(body.indexOf(0, body.indexOf(0, 13) + 1) + 1)).trim();
+      }
+      return "";
+    }
+    const head = /(?:Exif\0\0|EXIF[^]{4})(II\*\0|MM\0\*)/.exec(latin.decode(bytes));
+    if (!head) return "";
+    const base = head.index + head[0].length - 4, little = head[1][0] === "I", word = at => view.getUint16(base + at, little), long = at => view.getUint32(base + at, little);
+    const entry = (list, tag) => { for (let at = list + 2, end = at + word(list) * 12; at < end; at += 12) if (word(at) === tag) return at; };
+    const details = entry(long(4), 0x8769), comment = details && entry(long(details + 8), 0x9286);
+    if (!comment) return "";
+    const at = base + long(comment + 8), body = bytes.subarray(at + 8, at + long(comment + 4));
+    return new TextDecoder(latin.decode(bytes.subarray(at, at + 7)) !== "UNICODE" ? "utf-8" : body[0] ? "utf-16le" : "utf-16be").decode(body).replace(/\0+$/, "").trim();
+  } catch { return ""; } // damaged
+}
+let useFound;
+async function readPrompt([file], info) {
+  const g = await storedGraph(file);
+  let rows, x;
+  try { x = settingsOf(g); rows = facts(g, x); } catch { x = null; } // built differently than ours
+  if (x) useFound = () => reuse(x);
+  else {
+    const text = await storedText(file) || Object.values(g ?? {}).map(node => node?.inputs?.text).filter(text => typeof text === "string" && text.trim()).join("\n\n");
+    if (!text) return info(g && rows ? rows[0][1] : "In dieser Datei steht kein Prompt. Viele Webseiten und Messenger entfernen ihn beim Hochladen.");
+    rows = [["Text in der Datei", text]];
+    useFound = async () => {
+      $("scene").value = text;
+      await importPrompt();
+    };
+  }
+  $("toolFacts").replaceChildren(...factList(rows));
+  $("toolFound").hidden = false;
+  info(chosen().length > 1 ? `Gelesen wurde nur das erste Bild, „${file.name}“.` : "");
+}
+$("toolUse").onclick = async () => {
+  await useFound();
+  jumpTo("scene");
+};
+async function openInTools(names) {
+  const data = new DataTransfer();
+  for (const [file] of await Promise.all(names.map(fileList))) data.items.add(file);
+  $("toolFiles").files = data.files;
+  $("toolFiles").onchange();
+  jumpTo("toolsTitle");
+}
+$("toolsSelected").onclick = async () => {
+  try {
+    await openInTools(tickOrder);
+    $("unselect").click();
+  } catch {
+    $("deleteInfo").textContent = "Die Bilder konnten nicht geladen werden. Läuft das Programm noch?";
+    $("deleteInfo").hidden = false;
   }
 };
+$("toTools").onclick = async () => {
+  if (!await handOver("toolFiles")) return;
+  $("toolFiles").onchange();
+  jumpTo("toolsTitle");
+};
+showTool(Object.hasOwn(TOOLS, localStorage.tool ?? "") ? localStorage.tool : "big");
+showCrop();
+addEventListener("pageshow", showToolFiles); // the browser may have restored the field
 
 // A photo and a style are enough. Decided at the click (also for the Enter key), as the browser checks the fields before "submit"
 $("go").onclick = $("tryout").onclick = () => { $("scene").required = !($("photo").files.length && $("style").value && !secondFile()); };
@@ -5202,7 +5496,7 @@ async function discard(button, link, status) {
   status.textContent = done ? "Das Bild liegt im Papierkorb. Zurückholen kannst du es unter „Meine Bilder“." : "Der Papierkorb konnte nicht gespeichert werden. Läuft das Programm noch?";
   return done;
 }
-$("bigDiscard").onclick = async () => { if (await discard($("bigDiscard"), $("bigLink"), $("bigStatus"))) $("bigLink").hidden = true; };
+$("bigDiscard").onclick = async () => { if (await discard($("bigDiscard"), $("bigLink"), $("toolInfo"))) $("bigLink").hidden = true; };
 $("discard").onclick = async () => {
   const button = [...$("variants").children].find(x => x.ariaPressed === "true");
   if (!await discard($("discard"), $("link"), $("status"))) return;

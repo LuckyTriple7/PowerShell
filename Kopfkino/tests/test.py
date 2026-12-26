@@ -10,9 +10,13 @@ import tempfile
 import time
 import traceback
 import zipfile
+import zlib
+from io import BytesIO
 from multiprocessing import Pool
 from pathlib import Path
 from urllib.parse import unquote
+
+from PIL import Image
 
 from nachbau import ANIMA, APP, CHROMA, CODE, FLUX, KLEIN, KREA, POSE_LORA, QWEN, REBUILT, SDXL, ZIMAGE, file, kopfkino, png
 
@@ -1421,59 +1425,213 @@ def test_bereich():
 
 def test_groesser():
     with kopfkino() as k:
-        assert k.page.is_hidden("#bigPhoto") and k.page.is_hidden("#convertFiles"), "folded at first"
+        assert k.page.is_hidden("#toolFiles"), "folded at first"
         k.page.keyboard.press("Alt+Digit5")
-        k.page.wait_for_selector("#bigPhoto", state="visible")
+        k.page.wait_for_selector("#toolFiles", state="visible")
         assert k.page.evaluate("document.activeElement.parentElement.id") == "toolsFold"
         for way, factor, kind in [("fast", "2", "ImageScaleBy"), ("fast", "4", "ImageUpscaleWithModel"), ("good", "2", "SeedVR2Conditioning")]:
             before = len(k.jobs)
-            k.page.set_input_files("#bigPhoto", file("foto.png", png()))
+            k.page.set_input_files("#toolFiles", file("foto.png", png()))
             k.page.select_option("#way", way)
             k.page.select_option("#factor", factor)
-            k.page.click("#bigGo")
-            k.wait_text("#bigStatus", "Fertig")
+            k.page.click("#toolGo")
+            k.wait_text("#toolInfo", "Fertig")
             assert len(k.jobs) == before + 1 and kind in kinds(k.jobs[-1]), kinds(k.jobs[-1])
-        assert k.page.is_visible("#bigShown")
-        k.page.click('.picked button[data-field="bigPhoto"]')
-        assert k.page.is_hidden("#bigShown") and k.page.evaluate("document.querySelector('#bigPhoto').files.length") == 0
+        assert "werkzeug.png" in k.uploads and "eingabe.png" not in k.uploads, "an order of the form may still need its own file"
+        k.page.click("#toolShown button")
+        assert not k.page.locator("#toolShown img").count() and k.page.evaluate("document.querySelector('#toolFiles').files.length") == 0
         assert k.page.is_visible("#bigResult") and k.value("#way") == "good", "the result and the choices stay"
         k.create("Ein Baum")
         k.gallery(list(k.pictures)[-1])
         k.page.click("#enlarge button >> nth=0")
-        k.page.wait_for_selector("#bigShown", state="visible")
-        k.wait_text("#bigStatus", "Fertig")
+        k.page.wait_for_selector("#toolShown img")
+        k.wait_text("#toolInfo", "Fertig")
+        before = len(k.jobs)
+        k.page.set_input_files("#toolFiles", [file("a.png", png()), file("gross.png", png(2400, 2000)), file("c.png", png())])
+        k.page.click("#toolGo")
+        k.wait_text("#toolInfo", "2 Bilder liegen in „Meine Bilder“")
+        assert "„gross.png“: Das Bild ist mit 2400" in k.text("#toolInfo") and len(k.jobs) == before + 2 and k.page.is_hidden("#bigLink")
+        k.running = True
+        k.page.click("#toolGo")
+        k.page.wait_for_function(f"document.querySelector('#toolInfo').textContent.startsWith('1 von')")
+        while len(k.jobs) < before + 3:
+            k.page.wait_for_timeout(20)
+        k.page.click("#toolCancel")
+        k.wait_text("#toolInfo", "Abgebrochen")
+        assert len(k.jobs) == before + 3 and k.page.is_hidden("#toolCancel"), "the others are not started"
+        k.running = False
         k.clear()
-        assert k.page.is_hidden("#bigShown")
+        assert not k.page.locator("#toolShown img").count()
 
 
 def test_umwandeln():
     with kopfkino() as k:
         k.page.click("#jump [data-to=toolsTitle]")
-        k.page.set_input_files("#convertFiles", file("a.png", png(graph={"geheim": {}})))
+        k.page.click("#toolChoice [data-tool=convert]")
+        k.page.set_input_files("#toolFiles", file("a.png", png(graph={"geheim": {}})))
         assert k.value("#convertTo") == "image/jpeg"
         assert k.page.evaluate("[...document.querySelector('#convertTo').options].map(o => o.disabled)") == [False, False, True]
         with k.page.expect_download() as got:
-            k.page.click("#convertGo")
+            k.page.click("#toolGo")
         data = Path(got.value.path()).read_bytes()
         assert got.value.suggested_filename == "a.jpg" and data[:2] == b"\xff\xd8" and b"geheim" not in data
         k.page.select_option("#convertTo", "image/webp")
         with k.page.expect_download() as got:
-            k.page.click("#convertGo")
+            k.page.click("#toolGo")
         data = Path(got.value.path()).read_bytes()
         assert got.value.suggested_filename == "a.webp" and data[:4] == b"RIFF" and data[8:12] == b"WEBP" and b"geheim" not in data
 
         def files():
-            return k.page.evaluate("[...document.querySelector('#convertFiles').files].map(x => x.name)")
-        k.page.set_input_files("#convertFiles", [file(x, png()) for x in ("a.png", "b.png", "c.png")])
-        assert k.page.locator("#convertShown img").count() == 3
-        k.page.click("#convertShown button[title='b.png entfernen']")
-        assert files() == ["a.png", "c.png"] and k.page.locator("#convertShown img").count() == 2
-        k.page.click("#convertShown button >> nth=0")
-        k.page.click("#convertShown button >> nth=0")
+            return k.page.evaluate("[...document.querySelector('#toolFiles').files].map(x => x.name)")
+        k.page.set_input_files("#toolFiles", [file(x, png()) for x in ("a.png", "b.png", "c.png")])
+        assert k.page.locator("#toolShown img").count() == 3
+        k.page.click("#toolShown button[title='b.png entfernen']")
+        assert files() == ["a.png", "c.png"] and k.page.locator("#toolShown img").count() == 2
+        k.page.click("#toolShown button >> nth=0")
+        k.page.click("#toolShown button >> nth=0")
         assert files() == [] and k.page.evaluate("[...document.querySelector('#convertTo').options].some(o => o.disabled)") is False
-        k.page.set_input_files("#convertFiles", file("a.png", png()))
+        k.page.set_input_files("#toolFiles", file("a.png", png()))
         k.clear()
-        assert not k.page.locator("#convertShown img").count()
+        assert not k.page.locator("#toolShown img").count()
+
+
+def saved(k):
+    """What a click on the button of the tool gives as a download: name and picture."""
+    with k.page.expect_download() as got:
+        k.page.click("#toolGo")
+    k.wait_text("#toolInfo", "„Downloads“ (")
+    return got.value.suggested_filename, Image.open(got.value.path())
+
+
+def drag(k, *spots):
+    box = k.page.locator("#cropBox").bounding_box()
+    places = [(box["x"] + x * box["width"], box["y"] + y * box["height"]) for x, y in spots]
+    k.page.mouse.move(*places[0])
+    k.page.mouse.down()
+    k.page.mouse.move(*places[1], steps=3)
+    k.page.mouse.up()
+
+
+def test_zuschneiden():
+    with kopfkino() as k:
+        k.page.click("#jump [data-to=toolsTitle]")
+        k.page.click("#toolChoice [data-tool=crop]")
+        assert k.page.is_hidden("#cropBox") and k.page.is_hidden("#factor")
+        k.page.set_input_files("#toolFiles", file("a.png", png(400, 200, spot=(300, 0, 100, 200))))  # white on the right
+        k.wait_text("#cropInfo", "400 × 200")
+        assert k.page.is_hidden("#cropFrame") and k.page.is_hidden("#cropZoom")
+        k.page.select_option("#cropShape", "1:1")
+        k.page.select_option("#cropTo", "image/png")
+        name, picture = saved(k)
+        assert name == "a_ausschnitt.png" and picture.size == (200, 200) and picture.convert("L").getextrema() == (0, 0), "the middle"
+        drag(k, (.5, .5), (.99, .5))
+        picture = saved(k)[1].convert("L")
+        assert picture.size == (200, 200) and picture.getpixel((50, 100)) == 0 and picture.getpixel((150, 100)) == 255, "stops at the border"
+        k.page.focus("#cropFrame")
+        for _ in range(25):
+            k.page.keyboard.press("ArrowLeft")
+        assert saved(k)[1].convert("L").getextrema() == (0, 0)
+        k.page.fill("#cropZoom", "50")
+        assert saved(k)[1].size == (100, 100)
+        k.page.select_option("#cropShape", "free")
+        drag(k, (.75, .5), (1, 1))
+        picture = saved(k)[1].convert("L")
+        assert abs(picture.width - 100) < 3 and abs(picture.height - 100) < 3 and picture.getpixel((50, 50)) == 255, picture.size
+        k.page.select_option("#cropShape", "")
+        k.page.select_option("#cropLong", "640")
+        k.page.select_option("#cropTo", "image/jpeg")
+        assert saved(k)[1].size == (400, 200), "never larger"
+        k.page.set_input_files("#toolFiles", file("b.png", png(1280, 960)))
+        name, picture = saved(k)
+        assert name == "b_klein.jpg" and picture.size == (640, 480) and picture.format == "JPEG"
+        k.page.select_option("#cropShape", "9:16")
+        k.page.click("#toolChoice [data-tool=big]")
+        k.page.click("#toolGo")
+        k.wait_text("#toolInfo", "Fertig")
+        assert struct.unpack(">II", k.uploads["werkzeug.png"][16:24]) == (1280, 960), "the frame belongs to its own tool"
+
+
+def test_hintergrund():
+    with kopfkino() as k:
+        k.page.click("#jump [data-to=toolsTitle]")
+        k.page.click("#toolChoice [data-tool=clear]")
+        k.page.set_input_files("#toolFiles", file("foto.jpg", png()))
+        assert saved(k)[0] == "foto_frei.png"
+        g = k.jobs[-1]
+        assert g["outside"]["inputs"]["mask"] == ["mask", 0] and g["whole"]["class_type"] == "JoinImageWithAlpha" and g["save"]["class_type"] == "PreviewImage"
+        k.open()
+        assert k.page.get_attribute("#toolChoice [data-tool=clear]", "aria-pressed") == "true", "the tool is remembered"
+    with kopfkino(missing={"birefnet.safetensors"}) as k:
+        k.page.evaluate("document.querySelector('#toolsFold').open = true")
+        k.page.wait_for_selector("#toolChoice [data-tool=clear]", state="hidden")
+
+
+def test_collage():
+    with kopfkino() as k:
+        for sampler in ("euler", "dpmpp_2m"):
+            k.page.evaluate("document.querySelector('#exact').open = true")
+            k.page.select_option("#sampler", sampler)
+            k.page.fill("#seed", "5")
+            k.create("Ein Baum")
+        k.gallery()
+        for box in k.page.query_selector_all("#thumbs input[type=checkbox]"):
+            box.check()
+        k.page.click("#toolsSelected")
+        k.page.wait_for_function("document.querySelectorAll('#toolShown img').length === 2")
+        assert k.page.is_hidden("#selection")
+        k.page.click("#toolChoice [data-tool=collage]")
+        k.page.click("#captionFill")
+        k.page.wait_for_function("document.querySelector('#captions').value")
+        assert sorted(k.value("#captions").split("\n")) == ["dpmpp_2m", "euler"], k.value("#captions")
+        name, picture = saved(k)
+        assert name.startswith("collage_") and picture.format == "JPEG" and picture.width > 2 * 1000 and picture.height > 1024
+        rest = k.value("#captions").split("\n")[1]
+        k.page.click("#toolShown button >> nth=0")
+        assert k.value("#captions") == rest, "the captions stay with their pictures"
+        k.page.set_input_files("#toolFiles", [file("a.png", png(100, 100)), file("b.png", png(100, 200)), file("c.png", png(50, 50))])
+        assert k.value("#captions") == ""
+        assert saved(k)[1].size == (2 * 100 + 3 * 3, 200 + 100 + 3 * 3)
+        k.page.click("#captionFill")
+        k.wait_text("#toolInfo", "nichts, worin")
+
+
+def test_auslesen():
+    words = "Ein Bär im Schnee\nNegative prompt: Text\nSteps: 9, Sampler: DPM++ 2M, Seed: 77, Size: 512x768"
+
+    def jpg(code, tiff=None):
+        exif, out = Image.Exif(), BytesIO()
+        exif.get_ifd(0x8769)[0x9286] = code
+        Image.new("RGB", (8, 8)).save(out, tiff or "JPEG", exif=exif)
+        return out.getvalue()
+
+    def written(kind, data):
+        whole = png()
+        return whole[:33] + struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data)) + whole[33:]
+    with kopfkino() as k:
+        k.page.click("#jump [data-to=toolsTitle]")
+        k.page.click("#toolChoice [data-tool=read]")
+
+        def read(content):
+            k.page.set_input_files("#toolFiles", file("bild.png", content))
+            k.page.click("#toolGo")
+            k.page.wait_for_function("!document.querySelector('#toolGo').disabled")
+            return k.text("#toolFacts") if k.page.is_visible("#toolFound") else k.text("#toolInfo")
+        for content in (jpg(b"UNICODE\0" + words.encode("utf-16be")), jpg(b"UNICODE\0" + words.encode("utf-16le")), jpg(b"ASCII\0\0\0" + words.encode()), jpg(b"UNICODE\0" + words.encode("utf-16be"), "WEBP"),
+                        written(b"tEXt", b"parameters\0" + words.encode("latin1")), written(b"iTXt", b"parameters\0\0\0de\0Werte\0" + words.encode())):
+            assert words in read(content), read(content)
+        k.page.click("#toolUse")
+        k.page.wait_for_function("document.querySelector('#seed').value === '77'")
+        assert k.value("#scene") == "Ein Bär im Schnee" and k.value("#steps") == "9" and k.value("#sampler") == "dpmpp_2m"
+        k.create("Ein Baum")
+        own = k.jobs[-1]
+        k.page.fill("#scene", "")
+        assert "Ein Baum" in read(png(graph=own))
+        k.page.click("#toolUse")
+        k.page.wait_for_function("document.querySelector('#scene').value === 'Ein Baum'")
+        foreign = {"1": {"class_type": "CLIPTextEncode", "inputs": {"text": "a red fox"}}, "2": {"class_type": "SamplerCustomAdvanced", "inputs": {}}}
+        assert "a red fox" in read(png(graph=foreign))
+        assert "a red fox" in read(png(graph={**foreign, "3": {"class_type": "KSampler", "inputs": {"positive": 5}}})), "a graph this page does not understand"
+        assert "kein Prompt" in read(png()) and "kein Prompt" in read(jpg(b"")) and "kein Prompt" in read(b"\xff\xd8Exif\0\0II*\0\xff\xff\xff\xff")
 
 
 def test_fehler():
@@ -1508,7 +1666,7 @@ def test_fehlende_modelle():
         assert k.page.is_visible("#poseBox") and k.page.is_visible("#way")
     with kopfkino(missing={POSE_LORA, "seedvr2_ema_vae_fp16.safetensors", "birefnet.safetensors", KREA}) as k:
         k.page.evaluate("document.querySelector('#toolsFold').open = true")
-        assert k.page.is_hidden("#poseBox") and k.page.is_hidden("#way") and k.page.is_visible("#bigPhoto")
+        assert k.page.is_hidden("#poseBox") and k.page.is_hidden("#way") and k.page.is_visible("#toolFiles")
         assert KREA not in k.page.locator("#model option").evaluate_all("x => x.map(o => o.value)")
         k.create("Ein Baum")
         k.gallery(next(iter(k.pictures)))

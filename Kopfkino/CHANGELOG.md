@@ -2,6 +2,18 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.10.0.0] - 2026-12-26
+Kopfkino danach einmal schließen und neu starten.
+
+### Tools
+- Neu: **Zuschneiden, verkleinern**, zum Beispiel quadratisch, 9:16 oder mit frei gezogenem Rahmen.
+- Neu: **Hintergrund entfernen** für beliebige Bilder, als PNG mit durchsichtigem Hintergrund.
+- Neu: **Collage** aus mehreren Bildern, auf Wunsch mit Beschriftung.
+- Neu: **Prompt auslesen** aus einer Bilddatei und ins Formular übernehmen, auch aus ComfyUI, Automatic1111 und Civitai.
+- Neu: **Größer machen** nimmt mehrere Bilder auf einmal.
+- Neu: Der Knopf **Tools** in **Meine Bilder** öffnet ein Bild oder mehrere angehakte in den Werkzeugen.
+- Behoben: Wurde ein Bild vergrößert, während ein Auftrag mit einer Vorlage und mehreren Bildern lief, konnte der Auftrag das falsche Bild als Vorlage nehmen.
+
 ## [0.9.33.0] - 2026-12-26
 ### Tools
 - Neu: Bilder lassen sich auch in **WebP** umwandeln.
