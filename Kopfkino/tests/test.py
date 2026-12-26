@@ -745,18 +745,23 @@ def test_trainingsbilder():
         assert page.is_visible("#series"), "without a build"
         page.select_option("#body", label="Sportlich")
         assert page.is_hidden("#figure")
-        page.select_option("#outfit", "both")
+        assert page.is_disabled("#around") and k.text("#setsInfo") == "Zusammen: 24 Bilder"
+        page.uncheck("#daily")
+        assert "mindestens eine" in k.text("#setsInfo")
         page.click("#seriesGo")
-        assert page.is_visible("#series"), "swimwear without man or woman"
+        assert page.is_visible("#series"), "nothing chosen"
+        page.check("#daily")
+        page.check("#underwear")
+        page.click("#seriesGo")
+        assert page.is_visible("#series"), "underwear without man or woman"
         page.select_option("#figure", "woman")
         page.check("#angles")
         page.click("#seriesGo")
         k.wait_text("#notes", "Alles ist eingetragen")
         assert k.value("#like") == "strong" and "athletic" in k.value("#scene") and "original outfit" not in k.value("#scenes") and "athletic" not in k.value("#scenes")
-        assert "an adult woman" in k.value("#scene") and k.value("#scenes").count("one-piece swimsuit") == 8 and "bare " not in k.value("#scenes") and k.value("#scenes").count("\n") == 27
-        assert k.value("#scenes").count("from slightly above") == k.value("#scenes").count("from slightly below") == 2 and k.text("#go") == "28 Bilder erstellen"
-        page.evaluate("document.querySelector('#angles').checked = false")
-        page.evaluate("() => { document.querySelector('#outfit').value = 'dressed'; document.querySelector('#outfit').onchange(); }")
+        assert "an adult woman" in k.value("#scene") and k.value("#scenes").count("bra and matching briefs") == 8 and "no shirt" not in k.value("#scenes") and "[" not in k.value("#scenes") and k.value("#scenes").count("\n") == 35
+        assert k.value("#scenes").count("from slightly above") == k.value("#scenes").count("from slightly below") == 2 and k.text("#go") == "36 Bilder erstellen"
+        page.evaluate("() => { document.querySelector('#angles').checked = document.querySelector('#underwear').checked = false; }")
         k.clear()
         page.select_option("#model", SDXL)
         k.found = png(1080, 1920, spot=(340, 190, 200, 260))
@@ -821,17 +826,26 @@ def test_ganzer_koerper():
         assert page.is_visible("#picker") and page.is_hidden("#bodyShown")
         page.click(f"#pickerList [aria-label='{whole}']")
         page.wait_for_selector("#bodyShown", state="visible")
-        assert page.is_disabled("#body") and k.value("#body") == "same"
+        assert page.is_disabled("#body") and page.is_hidden("#body") and k.value("#body") == "same" and page.is_enabled("#around")
+        page.check("#around")
         page.click("#bodyClear")
+        assert page.is_disabled("#around") and not page.is_checked("#around")
         assert page.is_hidden("#bodyShown") and page.is_enabled("#body") and k.value("#body") == ""
         page.click("#bodyPick")
         page.click(f"#pickerList [aria-label='{whole}']")
         page.wait_for_selector("#bodyShown", state="visible")
+        page.uncheck("#daily")
+        page.check("#around")
+        page.select_option("#figure", "man")
+        assert k.text("#setsInfo") == "Zusammen: 12 Bilder"
         page.click("#seriesGo")
         k.wait_text("#notes", "der Körper vom zweiten")
         k.wait_text("#secondInfo", "derselben Figur")
         assert page.evaluate("['photo', 'second'].map(x => document.getElementById(x).files[0].name)") == [face, whole]
-        page.fill("#scenes", k.value("#scenes").split("\n")[0])
+        lines = k.value("#scenes").split("\n")
+        assert len(set(lines)) == 12 and sum("full body" in x for x in lines) == 7 and sum("head outside" in x for x in lines) == 3 and sum("only the legs" in x for x in lines) == 2
+        assert sum("boxer briefs" in x for x in lines) == 8 and "bra " not in k.value("#scenes") and "[" not in k.value("#scenes") and "adult man" in k.value("#scene")
+        page.fill("#scenes", lines[0])
         for model in (KREA, FLUX, KLEIN, QWEN):
             page.select_option("#model", model)
             g, = k.create()
@@ -840,6 +854,7 @@ def test_ganzer_koerper():
         # The next figure starts without the old body
         k.gallery(face)
         page.click("#toSeries")
+        page.wait_for_selector("#series[open]")  # the text below is still the old one until then
         k.wait_text("#seriesInfo", "groß genug")
         assert page.is_hidden("#bodyShown") and page.is_enabled("#body") and k.value("#body") == ""
 

@@ -2,6 +2,12 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.9.24.0] - 2026-12-26
+### Trainingsbilder
+- Welche Bilder entstehen, wird jetzt angekreuzt: **Alltag**, **Unterwäsche**, **Körper rundherum** und **Kamera oben und unten**. Darunter stehen die Anzahl und die ungefähre Dauer.
+- Neu: **Körper rundherum** mit 12 Bildern, 7 von der ganzen Figur aus allen Richtungen und 5 Nahaufnahmen von Brust und Bauch, Oberkörper, Rücken und Beinen.
+- Schlichte Unterwäsche ersetzt die Badekleidung. Die 8 Bilder kommen jetzt dazu, statt einen Teil der 24 zu ersetzen.
+
 ## [0.9.23.0] - 2026-12-26
 ### Meine Bilder
 - Neu: Zu jedem PNG-Bild lässt sich ein eigener **Kommentar** eintragen. Er wird im Bild selbst gespeichert, und die Suche findet ihn. Dafür muss Kopfkino nach dem Update einmal neu gestartet werden.

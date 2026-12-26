@@ -1,6 +1,6 @@
 # Kopfkino
 
-Aktuelle Version: **0.9.23.0**. Änderungen stehen in [`CHANGELOG.md`](CHANGELOG.md).
+Aktuelle Version: **0.9.24.0**. Änderungen stehen in [`CHANGELOG.md`](CHANGELOG.md).
 
 Bilder mit KI auf dem eigenen Windows-Rechner erstellen, ohne Konto und ohne Cloud. Kopfkino ist eine einfache deutsche Oberfläche für [ComfyUI](https://github.com/Comfy-Org/ComfyUI). Der Installer richtet alles ein: ComfyUI, die Bildmodelle, die Seite und ein Desktop-Symbol.
 
@@ -153,7 +153,13 @@ Mit einer LoRA erscheint eine erfundene Figur in jedem neuen Bild wieder gleich.
 
 1. In **Meine Bilder** das Bild öffnen und auf **Trainingsbilder für LoRA machen** klicken. Kopfkino prüft, wie groß das Gesicht ist.
 2. Ist es klein, etwa bei einer ganzen Figur: **Zuerst ein Porträt machen** wählen und die 4 Varianten erstellen. Das beste Porträt in **Meine Bilder** öffnen und dort wieder auf **Trainingsbilder für LoRA machen** klicken. So werden Augen und Gesicht scharf, und die Haltung wechselt von Bild zu Bild.
-3. Gibt es von der Figur auch ein Bild, auf dem der ganze Körper zu sehen ist, dieses unter **Bild mit dem ganzen Körper** auswählen. Das Gesicht kommt dann vom Porträt und der Körper von diesem Bild. Auch dieses Bild muss in Kopfkino aus Text entstanden sein. Ohne ein solches Bild den **Körperbau** aus der Liste wählen. Dann die **Kleidung** wählen. Was auf keinem Bild zu sehen ist, lernt die LoRA nicht, deshalb gibt es für erwachsene Figuren auch 8 Bilder in Badekleidung: Badeshorts für Männer, Badeanzug für Frauen. Auf Wunsch kommen 4 Bilder dazu, auf denen die Kamera leicht von oben oder unten schaut. Dann auf **Trainingsbilder eintragen** klicken. Kopfkino trägt 24 verschiedene Szenen ein: Gesicht, Oberkörper und ganze Figur, mit wechselnder Kleidung und Umgebung. Zeilen lassen sich ändern. Danach auf **24 Bilder erstellen** klicken.
+3. Gibt es von der Figur auch ein Bild, auf dem der ganze Körper zu sehen ist, dieses unter **Bild mit dem ganzen Körper** auswählen. Das Gesicht kommt dann vom Porträt und der Körper von diesem Bild. Auch dieses Bild muss in Kopfkino aus Text entstanden sein. Ohne ein solches Bild den **Körperbau** aus der Liste wählen. Dann ankreuzen, welche Bilder entstehen sollen. Was auf keinem Bild zu sehen ist, lernt die LoRA nicht:
+   - **Alltag** (24): Gesicht, Oberkörper und ganze Figur mit wechselnder Kleidung und Umgebung
+   - **Unterwäsche** (8): schlicht und einfarbig, nur für erwachsene Figuren
+   - **Körper rundherum** (12): die ganze Figur von allen Seiten, dazu Brust, Bauch, Rücken und Beine von nahem. Geht nur mit einem Bild vom ganzen Körper.
+   - **Kamera oben und unten** (4): leicht von oben und leicht von unten
+
+   Dann auf **Trainingsbilder eintragen** klicken. Zeilen lassen sich danach noch ändern. Zum Schluss auf **24 Bilder erstellen** klicken, die Zahl richtet sich nach der Auswahl.
 4. Ist ein Bild misslungen, es unten anklicken und **Durch neues ersetzen** wählen. Das alte kommt in den Papierkorb von **Meine Bilder** und lässt sich dort zurückholen. Dann unter den Bildern auf **Prüfen und als Trainingsbilder speichern** klicken. Mit ✕ alle Bilder weglassen, auf denen die Figur anders aussieht, oder sie dort durch neue ersetzen. Das geht auch Tage später: In **Meine Bilder** beim Filter **Trainingsbilder** den Lauf auswählen und auf **Diesen Trainingslauf laden** klicken. Dann ist oben alles wieder wie direkt nach dem Erstellen: Vorlage, Szenen, Modell und alle Bilder. 15 gute sind besser als 24 gemischte. Wer mehr Auswahl will, stellt vor dem Erstellen 2 Varianten ein und behält von jeder Szene die bessere.
 5. Name und Rufname eintragen, zum Beispiel „kinolook7 man“, und speichern. Der Ordner und die ZIP-Datei liegen unter `Training` im Bilderordner.
 6. Die ZIP-Datei bei einem Trainingsdienst hochladen, zum Beispiel beim [Krea 2 Trainer von fal.ai](https://fal.ai/models/fal-ai/krea-2-trainer) (kostenpflichtig, Anmeldung nötig). Er liest Bilder und Beschreibungen direkt aus der ZIP-Datei. Die Voreinstellung von 100 Schritten ist für eine Figur wohl zu wenig, 1000 sind ein brauchbarer Anfang. **Die Bilder verlassen dabei den eigenen Rechner.**
