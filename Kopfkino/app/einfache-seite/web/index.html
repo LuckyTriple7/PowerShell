@@ -766,7 +766,7 @@ dialog::backdrop { background: #0009; }
 </dialog>
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
-  <p>Kopfkino <span id="version">0.9.22.0</span><span id="comfyVersion"></span></p>
+  <p>Kopfkino <span id="version">0.9.22.1</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -3400,7 +3400,6 @@ async function inventedPicture(name, depth = 0) {
 // Copies for training a LoRA, under the same rule as changing a part
 const trainStore = loraStore("training-pictures.json"); // name: { text, out }, only what was changed by hand
 let trainQueue = Promise.resolve();
-const trainSources = {}; // the originals of older runs, as named by hand
 function keepTrain(name, change) {
   trainQueue = trainQueue.then(() => trainStore.change(all => { all[name] = { ...all[name], ...change }; }))
     .catch(() => { $("trainInfo").textContent = "Die Änderung konnte nicht gespeichert werden. Läuft das Programm noch?"; });
@@ -3434,6 +3433,8 @@ async function loadRun(names) {
   if (!rows.length) return "Das geht nur mit Bildern, die hier ganz aus Text entstanden sind.";
   const { g, title } = rows[0], x = settingsOf(g), scene = x.prompt.replace(title, () => "{Szene}"), files = {};
   if ($("scene").value.trim() && $("scene").value !== scene && !confirm("Dein Text, deine Szenen und die Merkmale im Formular werden ersetzt. Weiter?")) return "";
+  await trainQueue;
+  await trainStore.load().catch(() => {}); // then it asks
   // One picture that names the original speaks for the whole run
   for (const key of ["photo", "photo2"]) if (g[key]) {
     files[key] = await sourceFile(g, key, rows.map(y => y.g[key]?._meta).find(meta => meta?.source));
@@ -3457,36 +3458,46 @@ async function loadRun(names) {
   if (working) return "Warte bitte, bis der laufende Auftrag fertig ist."; // started meanwhile
   $("variants").replaceChildren();
   hold(true);
-  for (const { name, g, title } of rows) await addResult({ url: pictureUrl(name), seed: settingsOf(g).sample.seed, note: title, english: "", replaces: true, again: canRemake(g) && (async button => {
-    try {
-      const found = await sourceFiles(g);
-      if (found) enqueue(remakeOrder({ g, name, text: title, files: found, after: button }));
-    } catch { $("status").textContent = "Die Vorlage konnte nicht geladen werden. Läuft das Programm noch?"; }
-  }) });
+  for (const { name, g, title } of rows) await addResult({ url: pictureUrl(name), seed: settingsOf(g).sample.seed, note: title, english: "", replaces: true, again: canRemake(g) && (button => enqueue(remakeOrder({ g, name, text: title, files: { ...files }, after: button }))) });
   runLoaded = true;
   $("variants").hidden = $("trainMade").hidden = false;
   $("variants").firstElementChild.click();
   $("status").textContent = "";
+  const other = Object.assign(document.createElement("button"), { type: "button", textContent: "Andere Vorlage wählen", async onclick() {
+    const file = await askOriginal(g, "photo").catch(() => null), format = $("format").value;
+    if (!file) return;
+    files.photo = file;
+    const data = new DataTransfer();
+    data.items.add(file);
+    $("photo").files = data.files;
+    await $("photo").onchange();
+    $("format").value = format; // a new photo resets it
+    other.previousSibling.textContent = `Die Vorlage ist „${file.name}“, du siehst sie oben. `;
+  } });
   showNotes(`Trainingslauf mit ${plural(rows.length, "Bild", "Bildern")} geladen.`, "Klick unten das Bild an, das dir nicht gefällt, und dann auf „Durch neues ersetzen“. Du kannst gleich mehrere nacheinander anklicken.",
-    "Passt alles, klick auf „Prüfen und als Trainingsbilder speichern“.");
+    "Passt alles, klick auf „Prüfen und als Trainingsbilder speichern“.", ...files.photo ? [[`Die Vorlage ist „${files.photo.name}“, du siehst sie oben. `, other]] : []);
   $("view").scrollIntoView({ behavior: "smooth", block: "start" });
   return "";
 }
-// The original as a file: the picture names it, older ones do not, so it is asked for once
+// The original as a file: one named by hand counts first, then the one the picture names. Older pictures name none, so it is asked for once
 async function sourceFile(g, key, { source, crop } = g[key]._meta ?? {}) {
-  const known = key + runOf(g);
-  if (source && await inventedPicture(source).catch(() => false)) {
-    const [file] = await fileList(source);
-    if (crop) crops.set(file, crop);
-    return trainSources[known] = file;
+  const chosen = trainStore.all[await sourceKey(g, key)]?.source;
+  for (const name of [chosen, source]) if (name && await inventedPicture(name).catch(() => false)) {
+    const [file] = await fileList(name);
+    if (crop && name === source) crops.set(file, crop);
+    return file;
   }
-  if (!trainSources[known]) {
-    if (!$("gallery").open) await Promise.allSettled([folders.load(), trash.load()]).then(readFolders);
-    const name = await askPicture(key === "photo" ? "Aus welchem Bild sind die Trainingsbilder entstanden?" : "Welches war das zweite Bild, das mit dem ganzen Körper?", await listPictures());
-    if (!name) return null;
-    [trainSources[known]] = await fileList(name);
-  }
-  return trainSources[known];
+  return askOriginal(g, key);
+}
+// As a checksum, because the run of older pictures is told by their prompt, which must not lie around readable
+const sourceKey = async (g, key) => "lauf:" + [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(key + runOf(g))))].map(x => x.toString(16).padStart(2, "0")).join("");
+async function askOriginal(g, key) {
+  if (!$("gallery").open) await Promise.allSettled([folders.load(), trash.load()]).then(readFolders);
+  const name = await askPicture(key === "photo" ? "Aus welchem Bild sind die Trainingsbilder entstanden?" : "Welches war das zweite Bild, das mit dem ganzen Körper?", await listPictures());
+  if (!name) return null;
+  const [file] = await fileList(name);
+  keepTrain(await sourceKey(g, key), { source: name });
+  return file;
 }
 async function sourceFiles(g) {
   const files = {};

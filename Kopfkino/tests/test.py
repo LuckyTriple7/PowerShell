@@ -879,6 +879,24 @@ def test_trainingslauf():
         assert page.evaluate(strip) == old and page.is_visible("#trainMade") and page.is_visible("#result")
         assert k.value("#scene") == base and k.value("#scenes") == "in a park\nin a cafe\non a street" and k.value("#model") == FLUX and k.value("#format") == "1:1"
         assert page.evaluate("document.querySelector('#photo').files[0].name") == face and k.text("#go") == "3 Bilder erstellen"
+        # Once is enough, also after a reload; the text of the run is not kept readable
+        k.wait_text("#notes", face)
+        page.wait_for_timeout(200)
+        assert "same person" not in json.dumps(k.stored["/userdata/training-pictures.json"])
+        k.open()
+        page.evaluate(faster)
+        k.gallery()
+        page.wait_for_function("document.querySelector('#byRun').options.length === 4")
+        page.select_option("#byRun", index=3)
+        page.click("#runOpen")
+        k.wait_text("#notes", "3 Bildern geladen")
+        page.click("#notes button")
+        page.click(f"#pickerList [aria-label='{old[0]}']")
+        k.wait_text("#notes", old[0])
+        assert page.evaluate("document.querySelector('#photo').files[0].name") == old[0] and k.value("#format") == "1:1"
+        page.click("#notes button")
+        page.click(f"#pickerList [aria-label='{face}']")
+        k.wait_text("#notes", face)
 
         # Two bad ones in a row; the picture being looked at stays
         before = len(k.jobs)

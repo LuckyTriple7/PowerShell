@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.9.22.1] - 2026-12-26
+### Trainingsbilder
+- Bei älteren Läufen fragt Kopfkino nur noch ein einziges Mal nach der Vorlage und merkt sie sich dann. Mit **Andere Vorlage wählen** lässt sie sich ändern.
+
 ## [0.9.22.0] - 2026-12-26
 ### Trainingsbilder
 - Neu: **Diesen Trainingslauf laden** bringt einen ganzen Lauf auf die Hauptseite zurück, mit Vorlage, Szenen, Modell und allen Bildern.
