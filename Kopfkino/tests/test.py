@@ -147,6 +147,8 @@ def test_zwei_figuren():
         page.select_option("#figureTag", "Figur")
         k.wait_text("#figureTagInfo", "Gespeichert")
         assert offered() == ["", "zweite.safetensors"]
+        assert "FIGUR" in page.inner_text("#figureTag") and page.evaluate("[...document.querySelectorAll('.lora .tags span, #tagFilter button')].map(x => x.innerText).filter(x => x !== x.toUpperCase())") == []
+        assert page.evaluate("[...document.querySelectorAll('.lora .tags span')].map(x => x.innerText)") == ["MALEREI", "FIGUR"]
         k.open()
         assert offered() == ["", "zweite.safetensors"], "kept"
         k.stored["/userdata/lora-tags.json"] = {"stil.safetensors": ["Malerei"]}

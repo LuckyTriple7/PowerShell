@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.9.12.1] - 2026-12-26
+### Tags
+- Tags von LoRAs und Modellen stehen jetzt immer in Großbuchstaben, egal wie sie eingegeben wurden.
+
 ## [0.9.12.0] - 2026-12-26
 ### Zufällig abwechseln
 - Neu: **Wildcard-Datei laden**. Wortlisten von Civitai und eigene Listen (`.txt` oder `.zip`) lassen sich laden, auswählen und einfügen. Sie bleiben gespeichert.

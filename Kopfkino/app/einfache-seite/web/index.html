@@ -148,6 +148,8 @@ form:has(#secondBox[hidden], #second:disabled) .picked:has(> #secondShown) { dis
 .lora.filtered:not(:has(:checked)) { display: none; }
 .tags { grid-column: 1; display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin-left: 28px; font-size: 12px; line-height: 16px; color: var(--second); }
 .tags span { padding: 2px 8px; background: var(--raised); border-radius: 4px; overflow-wrap: anywhere; }
+.tags span, #tagFilter button, #modelFilter button, #tagChoices button, #tagNew { text-transform: uppercase; } /* only shown so, stored as typed */
+#tagNew::placeholder { text-transform: none; }
 .tags a { padding: 4px; line-height: 0; color: var(--second); }
 /* Beside the label, so the field below keeps the full width; as high as a plain label */
 #modelHead { display: flex; gap: 4px; align-items: center; height: 20px; margin: 20px 0 8px; }
@@ -697,7 +699,7 @@ dialog::backdrop { background: #0009; }
 </dialog>
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
-  <p>Kopfkino <span id="version">0.9.12.0</span><span id="comfyVersion"></span></p>
+  <p>Kopfkino <span id="version">0.9.12.1</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -847,7 +849,7 @@ $("settingsOpen").onclick = $("keyHintOpen").onclick = async () => {
   hideCode();
   for (const id of ["iniInfo", "figureTagInfo", "vaultInfo", "passwordInfo"]) $(id).textContent = "";
   $("recoverCode").value = $("oldPassword").value = $("newPassword").value = "";
-  $("figureTag").replaceChildren(new Option("Alle LoRAs", ""), ...allTags().map(tag => new Option(`Nur mit dem Tag „${tag}“`, tag)));
+  $("figureTag").replaceChildren(new Option("Alle LoRAs", ""), ...allTags().map(tag => new Option(`Nur mit dem Tag „${tag.toUpperCase()}“`, tag)));
   $("figureTag").value = figureTag();
   $("settings").showModal();
   $("settings").focus();
