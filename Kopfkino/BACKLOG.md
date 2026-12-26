@@ -25,15 +25,6 @@ Ideen für Kopfkino, die noch nicht umgesetzt sind.
 - [ ] `app/einfache-seite/web/index.html`: alle Aufrufe wie `/queue`, `/prompt`, `/userdata/…` und `/einfache-seite/…` auf `/api/…` umstellen.
 - [ ] Prüfen, dass das auch mit ComfyUI 0.49.0 geht.
 
-## LoRA-Dateien von fal.ai passend machen
-
-**Stand 26.12.2026:** Der Krea 2 Trainer von fal.ai schreibt `base_model.model.` vor die Namen der Teile in der `.safetensors`-Datei. ComfyUI erwartet `diffusion_model.`. Die LoRA lässt sich auswählen, wirkt aber nicht, und im Textfenster steht „lora key not loaded“. Mit umbenannten Teilen funktioniert sie, von Hand geprüft.
-
-**Zu tun:**
-- [ ] Solche Dateien im Ordner `loras` erkennen und bei der LoRA darauf hinweisen.
-- [ ] Knopf, der eine passende Kopie macht: nur die Namen im Kopf der Datei ändern, die Daten bleiben gleich. Das Original und vorhandene Dateien nie überschreiben.
-- [ ] README: den Schritt nach dem Training ergänzen.
-
 ## Kurze Videos aus Bildern (Wan 2.2 5B)
 
 **Stand 26.12.2026:** ComfyUI kann Wan 2.2 von Haus aus. Aus einem Bild und einem Text entsteht ein kurzes Video. Geplant ist die kleine Version Wan 2.2 5B (Text und Bild zu Video, 720p, 24 Bilder pro Sekunde, etwa 5 Sekunden). Die Modelldatei hat rund 10 GB (fp16), dazu kommen Textmodell und VAE. Laut ComfyUI-Anleitung passt sie mit Auslagern auf 8 GB Grafikspeicher. Die große Version 14B besteht aus zwei Dateien mit je 14,3 GB (FP8) und kommt nur infrage, wenn die Qualität von 5B nicht reicht.

@@ -6,6 +6,7 @@ import re
 import struct
 import subprocess
 import sys
+import tempfile
 import time
 import traceback
 import zipfile
@@ -869,6 +870,11 @@ def test_nochmal():
         page.fill("#scenes", "\n".join(f"scene {i}" for i in range(10)))
         page.evaluate("() => { const wait = setTimeout; window.setTimeout = (f, ms, ...x) => wait(f, Math.min(ms, 20), ...x); }")
         made = k.create("A person", jobs=10)
+        # When all pictures will be done: nothing before the first one, which counts less as soon as there are others
+        end = lambda minutes, count, now: page.evaluate("([times, count, now]) => { const day = +new Date(2026, 0, 1, 12); return orderEnd(times.map(x => day + x * 60000), count, day + now * 60000); }", [minutes, count, now])
+        for minutes, count, now, said in [([0], 48, 5, "das dauert ein paar Minuten"), ([0, 5], 3, 5, "alle fertig in etwa 10 min, gegen 12:15 Uhr"), ([0, 5, 6, 7], 48, 7.5, "alle fertig in etwa 45 min, gegen 12:52 Uhr"),
+                                         ([0, 1, 3], 63, 3, "alle fertig in etwa 2 Std. 2 min, gegen 14:05 Uhr"), ([0, 1, 2], 4, 9, "alle fertig in etwa 1 min, gegen 12:10 Uhr"), ([0, 1, 2], 3, 9, "alle fertig in etwa 1 min, gegen 12:09 Uhr")]:
+            assert end(minutes, count, now) == said, (minutes, count, now, end(minutes, count, now))
         # The arrow keys go through the strip, but not while typing or with Alt, which is the browser's way back
         shown = lambda: page.evaluate("[...document.querySelectorAll('#variants button')].findIndex(x => x.ariaPressed === 'true')")
         page.click("#variants button >> nth=1")
@@ -1358,6 +1364,37 @@ def test_dateien():
     for tags, word in [('{"1_x": {" haru7 ": 1}}', "haru7"), ('{"x": {"rot": 3, "blau": 2}}', ""), ('{"x": {"": 1}}', ""), ("kaputt", ""), ("[]", ""), ('{"x": 1}', "")]:
         assert trigger({"__metadata__": {"ss_tag_frequency": tags}}) == word, tags
     assert trigger({}) == ""
+
+    # A LoRA from fal.ai: other names, the same data, and nothing is overwritten
+    from convert import Problem, convert, lora_folder
+
+    def lora(*names, cut=0):
+        head = json.dumps({"__metadata__": {"steps": "1000"}, **{x: {"dtype": "U8", "shape": [4], "data_offsets": [i * 4, i * 4 + 4]} for i, x in enumerate(names)}}).encode()
+        return (struct.pack("<Q", len(head)) + head + bytes(range(len(names) * 4)))[:-cut or None]
+    with tempfile.TemporaryDirectory() as folder:
+        source, target = Path(folder, "fal.safetensors"), Path(folder, "neu.safetensors")
+        good = ["base_model.model.blocks.0.attn.wk.lora_A.weight", "base_model.model.txtmlp.1.lora_B.weight"]
+        source.write_bytes(lora(*good))
+        convert(source, target)
+        made = target.read_bytes()
+        size = struct.unpack("<Q", made[:8])[0]
+        head = json.loads(made[8:8 + size])
+        assert size % 8 == 0 and made[8 + size:] == bytes(range(8)) and head.pop("__metadata__") == {"steps": "1000"}
+        assert [(x, y["data_offsets"]) for x, y in head.items()] == [("diffusion_model.blocks.0.attn.wk.lora_A.weight", [0, 4]), ("diffusion_model.txtmlp.1.lora_B.weight", [4, 8])]
+        for content, said in [(lora(*good), "gibt es"), (made, "passt schon"), (lora(*good, cut=1), "unvollständig"), (b"{}", "keine lesbare"), (lora("base_model.model.double_blocks.0.x.lora_A.weight"), "keine Krea-2-LoRA")]:
+            source.write_bytes(content)
+            if said != "gibt es":
+                target = Path(folder, "zwei.safetensors")
+            try:
+                convert(source, target)
+            except Problem as e:
+                assert said in str(e), (said, e)
+            else:
+                assert False, said
+        assert sorted(x.name for x in Path(folder).iterdir()) == ["fal.safetensors", "neu.safetensors"] and Path(folder, "neu.safetensors").read_bytes() == made
+        assert lora_folder(Path(folder)) == Path(folder, "ComfyUI/models/loras")
+        Path(folder, "kopfkino.ini").write_text("; Modelle=X:\\alt\nModelle = D:\\Größe 1\nBranch=dev\n", encoding="utf-8-sig")
+        assert lora_folder(Path(folder)) == Path("D:/Größe 1/loras")
 
     def read(name):
         return (ROOT / name).read_text(encoding="utf-8-sig")

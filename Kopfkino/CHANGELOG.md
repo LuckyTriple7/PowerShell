@@ -2,6 +2,14 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.9.27.0] - 2026-12-26
+### Ergebnis
+- Neu: Bei mehreren Bildern steht ab dem zweiten, wann ungefähr alle fertig sind. Gerechnet wird mit den Zeiten des laufenden Auftrags. Die bisherige Dauer steht jetzt in Minuten und Sekunden.
+
+### LoRA-Training
+- Neu: **LoRA umwandeln.cmd** im Installationsordner macht eine Krea-2-LoRA von fal.ai für Kopfkino passend. Datei daraufziehen, Namen eingeben, fertig.
+- Neu in der Anleitung: das Training bei fal.ai Schritt für Schritt.
+
 ## [0.9.26.0] - 2026-12-26
 ### Großansicht
 - Neu: Die Pfeiltasten **←** und **→** wechseln auch in der Großansicht das Bild, im Ergebnis, in **Meine Bilder** und beim Prüfen der Trainingsbilder. Ist ein Bild in Originalgröße breiter als das Fenster, verschieben sie es stattdessen.

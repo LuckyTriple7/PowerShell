@@ -1,6 +1,6 @@
 # Kopfkino
 
-Aktuelle Version: **0.9.26.0**. Änderungen stehen in [`CHANGELOG.md`](CHANGELOG.md).
+Aktuelle Version: **0.9.27.0**. Änderungen stehen in [`CHANGELOG.md`](CHANGELOG.md).
 
 Bilder mit KI auf dem eigenen Windows-Rechner erstellen, ohne Konto und ohne Cloud. Kopfkino ist eine einfache deutsche Oberfläche für [ComfyUI](https://github.com/Comfy-Org/ComfyUI). Der Installer richtet alles ein: ComfyUI, die Bildmodelle, die Seite und ein Desktop-Symbol.
 
@@ -162,8 +162,30 @@ Mit einer LoRA erscheint eine erfundene Figur in jedem neuen Bild wieder gleich.
    Dann auf **Trainingsbilder eintragen** klicken. Zeilen lassen sich danach noch ändern. Zum Schluss auf **24 Bilder erstellen** klicken, die Zahl richtet sich nach der Auswahl.
 4. Ist ein Bild misslungen, es unten anklicken und **Durch neues ersetzen** wählen. Das alte kommt in den Papierkorb von **Meine Bilder** und lässt sich dort zurückholen. Dann unter den Bildern auf **Prüfen und als Trainingsbilder speichern** klicken. Mit ✕ alle Bilder weglassen, auf denen die Figur anders aussieht, oder sie dort durch neue ersetzen. Das geht auch Tage später: In **Meine Bilder** beim Filter **Trainingsbilder** den Lauf auswählen und auf **Diesen Trainingslauf laden** klicken. Dann ist oben alles wieder wie direkt nach dem Erstellen: Vorlage, Szenen, Modell und alle Bilder. 15 gute sind besser als 24 gemischte. Wer mehr Auswahl will, stellt vor dem Erstellen 2 Varianten ein und behält von jeder Szene die bessere.
 5. Name und Rufname eintragen, zum Beispiel „kinolook7 man“, und speichern. Der Ordner und die ZIP-Datei liegen unter `Training` im Bilderordner.
-6. Die ZIP-Datei bei einem Trainingsdienst hochladen, zum Beispiel beim [Krea 2 Trainer von fal.ai](https://fal.ai/models/fal-ai/krea-2-trainer) (kostenpflichtig, Anmeldung nötig). Er liest Bilder und Beschreibungen direkt aus der ZIP-Datei. Die Voreinstellung von 100 Schritten ist für eine Figur wohl zu wenig, 1000 sind ein brauchbarer Anfang. **Die Bilder verlassen dabei den eigenen Rechner.**
-7. Die fertige `.safetensors`-Datei in den Ordner `loras` legen, **Zurücksetzen** anklicken und beim Stift neben der LoRA einen kurzen Namen und den Rufnamen aus dem Training eintragen. Im Prompt genügt dann der Name.
+6. Die ZIP-Datei bei einem Trainingsdienst trainieren lassen, zum Beispiel bei [fal.ai](#lora-bei-falai-trainieren-krea-2). **Die Bilder verlassen dabei den eigenen Rechner.**
+
+### LoRA bei fal.ai trainieren (Krea 2)
+
+Kostenpflichtig: 1000 Schritte kosten etwa 3 $ (Stand Dezember 2026). Die LoRA funktioniert danach mit Krea 2, nicht mit anderen Modellen.
+
+1. Den [Krea 2 Trainer von fal.ai](https://fal.ai/models/fal-ai/krea-2-trainer) öffnen, anmelden und Guthaben aufladen.
+2. Die Felder ausfüllen. Einige stehen eventuell unter **Additional Settings**:
+
+   | Feld | Eintragen |
+   |---|---|
+   | Images Data URL | die ZIP-Datei aus dem Ordner `Training` im Bilderordner hochladen |
+   | Trigger Phrase | derselbe Rufname wie beim Speichern der Trainingsbilder, zum Beispiel `kinolook7 man` |
+   | Auto Captioning | **Off**, die Beschreibungen sind schon in der ZIP-Datei |
+   | Steps | **1000**, die voreingestellten 100 sind für eine Figur wohl zu wenig |
+   | Learning Rate | so lassen |
+   | Resolution | **1024**, für ein feineres Gesicht |
+
+3. Das Training starten und warten, bis **Completed** erscheint. Dann auf **Show files** klicken und die Datei mit der Endung `.safetensors` herunterladen. Die `.json` wird nicht gebraucht.
+4. **Umwandeln:** Im Installationsordner von Kopfkino die heruntergeladene Datei auf **LoRA umwandeln.cmd** ziehen und einen Namen eingeben. Die passende Kopie landet gleich im Ordner `loras`, das Original bleibt unverändert. Ohne diesen Schritt steht die LoRA zwar in der Liste, wirkt aber nicht, weil fal.ai die Teile in der Datei anders benennt als ComfyUI.
+5. In Kopfkino auf **Zurücksetzen** klicken. Beim Stift neben der LoRA einen kurzen Namen und den Rufnamen aus dem Training eintragen. Im Prompt genügt dann der Name.
+6. Zum Ausprobieren **Krea 2** wählen, die LoRA mit Stärke 1 ankreuzen und ohne Vorlage ein Bild erstellen.
+
+LoRAs von anderen Diensten gehören ohne Umwandeln in den Ordner `loras`. Meldet das Textfenster „lora key not loaded“, passt die Datei nicht zum Modell.
 
 ### Bilder verschlüsseln (optional)
 

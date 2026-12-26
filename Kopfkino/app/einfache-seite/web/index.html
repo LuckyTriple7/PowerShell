@@ -783,7 +783,7 @@ dialog::backdrop { background: #0009; }
 </dialog>
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
-  <p>Kopfkino <span id="version">0.9.26.0</span><span id="comfyVersion"></span></p>
+  <p>Kopfkino <span id="version">0.9.27.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -1456,7 +1456,7 @@ function showProgress(job) {
   if (p.value > p.first.value) {
     const each = (p.at - p.first.at) / 1000 / (p.value - p.first.value), left = Math.round(each * (p.max - p.value) - (Date.now() - p.at) / 1000);
     parts.push(`${each.toLocaleString("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} s pro Schritt`);
-    if (left > 0) parts.push(`noch etwa ${left < 60 ? "" : Math.floor(left / 60) + " min "}${left % 60} s`);
+    if (left > 0) parts.push(`noch etwa ${minSec(left)}`);
   }
   $("detail").textContent = parts.join(" · ");
 }
@@ -3205,6 +3205,7 @@ $("send").onclick = () => sendPictures([pictures[current]]);
 // Links over the own SkySend server from kopfkino.ini; without one the buttons stay hidden
 let shareServer = "", shared = [], uploading = null;
 api("/einfache-seite/share").then(x => { shareServer = x.server; $("share").hidden = $("shareSelected").hidden = !shareServer; }).catch(() => {});
+const minSec = s => `${s < 60 ? "" : Math.floor(s / 60) + " min "}${s % 60} s`;
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 const duration = s => s % 86400 === 0 ? plural(s / 86400, "Tag", "Tage") : s % 3600 === 0 ? plural(s / 3600, "Stunde", "Stunden") : plural(Math.round(s / 60), "Minute", "Minuten");
 const newPassword = () => [...crypto.getRandomValues(new Uint8Array(16))].map((x, i) => (i && i % 4 === 0 ? "-" : "") + "abcdefghijkmnpqrstuvwxyz23456789"[x & 31]).join("");
@@ -4646,10 +4647,18 @@ async function work() {
   notify(problems.length ? "Es gab ein Problem. Schau bitte in Kopfkino nach." : made ? `${made > 1 ? `${made} Bilder sind` : "Das Bild ist"} fertig.` : "");
 }
 
+// Measured in this very order; times holds its start and the end of each picture. The first one also loads the model, so it only counts as long as it is alone
+function orderEnd(times, count, now) {
+  const done = times.length - 1;
+  if (done < 1) return "das dauert ein paar Minuten";
+  const each = done > 1 ? (times[done] - times[1]) / (done - 1) : times[1] - times[0];
+  const left = Math.max(each * (count - done - 1), times[done] + each * (count - done) - now), minutes = Math.max(1, Math.round(left / 60000));
+  return `alle fertig in etwa ${minutes < 60 ? "" : Math.floor(minutes / 60) + " Std. "}${minutes % 60} min, gegen ${new Date(now + left).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" })} Uhr`;
+}
 async function makePictures({ label, count, german, picture, reseed, after, replaces, old }) {
   const start = Date.now(), texts = german?.filter(Boolean).length ?? 0;
-  let done = 0, translated = 0, job = {}, english = null, error = null;
-  const tick = () => { $("status").textContent = `${translated < texts ? `Text ${translated + 1} von ${texts} wird übersetzt, danach entsteht das Bild` : job.step ? job.step : `${count > 1 ? `Bild ${done + 1} von ${count}` : "Bild"} wird erstellt, das dauert ein paar Minuten`} … ${Math.round((Date.now() - start) / 1000)} s`; showProgress(job); };
+  let done = 0, translated = 0, job = {}, english = null, error = null, times = [];
+  const tick = () => { $("status").textContent = `${translated < texts ? `Text ${translated + 1} von ${texts} wird übersetzt, danach entsteht das Bild` : job.step ? job.step : `${count > 1 ? `Bild ${done + 1} von ${count}` : "Bild"} wird erstellt${count > 1 && $("stop").disabled ? "" : `, ${orderEnd(times, count, Date.now())}`}`} … ${minSec(Math.round((Date.now() - start) / 1000))}`; showProgress(job); };
   $("variants").hidden = $("variants").children.length + count < 2;
   $("stop").hidden = count === 1 || !!german;
   $("running").hidden = $("cancel").disabled = $("stop").disabled = false;
@@ -4677,6 +4686,7 @@ async function makePictures({ label, count, german, picture, reseed, after, repl
       $("stop").hidden = count === 1;
       tick();
     }
+    times = [Date.now()];
     while (done < count && !$("stop").disabled) {
       job = {};
       hold(replaces && picked); // each new picture is shown while it is made
@@ -4685,6 +4695,7 @@ async function makePictures({ label, count, german, picture, reseed, after, repl
       await addResult({ ...made, replaces, again: reseed && (button => enqueue({ label: made.note || label, count: 1, reseed, more: true, replaces, old: replaces && nameOf(button), after: button,
         picture: (_, job, __, seed = String(Math.floor(Math.random() * 2 ** 48))) => picture(at, job, english, seed) })) }, after);
       if (old) await trashPictures([old], true);
+      times.push(Date.now());
       // Not while the next order is being typed
       if (++done === 1 && !old && !document.activeElement.matches("input, textarea, select")) $("view").scrollIntoView({ behavior: "smooth", block: "nearest" });
     }
