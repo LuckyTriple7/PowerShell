@@ -2,6 +2,12 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.15.1.0] - 2026-12-27
+### Bilder erstellen
+- Neu: In **Charakter erschaffen** lässt sich das Modell direkt auswählen.
+- Neu: Die Auswahl der Merkmale lässt sich unter einem Namen speichern und wieder laden.
+- Neu: Kleidung **Unterwäsche**, schlicht wie im Katalog, um den Körperbau zu sehen.
+
 ## [0.15.0.2] - 2026-12-27
 ### Bilder erstellen
 - Geändert: Beim Bart in **Charakter erschaffen** heißt „Glatt rasiert“ jetzt „Kein Bart“.

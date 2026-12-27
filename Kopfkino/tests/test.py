@@ -1922,6 +1922,7 @@ def test_baukasten():
             for name, value in values.items():
                 page.select_option("#maker-" + name, value)
         page.click("#makerOpen")
+        page.wait_for_selector("#maker[open]")
         assert "bleibt dabei aus" in k.text("#makerInfo") and k.text("#makerGo") == "6 Charaktere erstellen"
         # Everything by chance: complete sentences, nothing that does not go together
         for x in drawn():
@@ -1965,18 +1966,50 @@ def test_baukasten():
         # The choice is still there after a reload, the text can be taken over
         k.open()
         page.click("#makerOpen")
+        page.wait_for_selector("#maker[open]")
         assert (k.value("#maker-cut"), k.value("#maker-age"), k.value("#makerCount")) == ("Bob", "33", "3")
         page.fill("#makerCount", "10")
         page.click("#makerGo")
         page.wait_for_function("!working && document.querySelectorAll('#variants button').length === 10")
         assert page.is_hidden("#trainMade"), "ten different persons are no training"
         page.click("#makerOpen")
+        page.wait_for_selector("#maker[open]")
         text = k.text("#makerText")
         page.click("#makerUse")
         assert k.value("#scene") == text and k.value("#format") == "2:3" and page.is_hidden("#maker")
         page.click("#makerOpen")
+        page.wait_for_selector("#maker[open]")
         page.click("#makerReset")
         assert k.value("#maker-cut") == "" and k.value("#maker-shot") == "Porträt" and not page.is_checked("#makerMarks input >> nth=4")
+        # Plain underwear, for whom it fits, and never by chance
+        pick(dress="")
+        assert not any("briefs" in x["text"] or "no shirt" in x["text"] for x in drawn())
+        pick(dress="Unterwäsche")
+        assert k.value("#maker-shot") == "Ganze Figur"
+        for x in drawn(100):
+            assert ("bra and matching briefs" in x["text"]) == ("Frau" in x["note"]) != ("boxer briefs" in x["text"]) and "both bare feet" in x["text"] and "shoes" not in x["text"], x["text"]
+        # Saved with a name, together with the model
+        pick(sex="Mann", beard="Kein Bart")
+        page.fill("#makerExtra", "eine Kette")
+        page.fill("#makerCount", "4")
+        page.select_option("#makerModel", REBUILT)
+        assert k.value("#model") == REBUILT
+        page.evaluate("prompt = () => ' Held  1 '")
+        page.click("#makerSave")
+        k.wait_text("#makerInfo", "gespeichert")
+        kept = k.stored["/userdata/characters.json"]["Held 1"]
+        assert (kept["model"], kept["beard"], kept["dress"], kept["extra"], kept["count"]) == (REBUILT, "Kein Bart", "Unterwäsche", "eine Kette", "4")
+        page.click("#makerReset")
+        page.select_option("#makerModel", KREA)
+        k.open()
+        page.click("#makerOpen")
+        page.wait_for_selector("#maker[open]")
+        page.select_option("#makerSaved", "Held 1")
+        assert (k.value("#maker-sex"), k.value("#maker-beard"), k.value("#maker-dress"), k.value("#makerExtra"), k.value("#makerCount"), k.value("#model")) == ("Mann", "Kein Bart", "Unterwäsche", "eine Kette", "4", REBUILT)
+        assert "boxer briefs" in k.text("#makerText") and "4 Charaktere" in k.text("#makerGo")
+        page.click("#makerDelete")
+        k.wait_text("#makerInfo", "Gelöscht")
+        assert k.stored["/userdata/characters.json"] == {} and k.value("#maker-sex") == "Mann"
 
 
 def test_auslesen():

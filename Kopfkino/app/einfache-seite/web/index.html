@@ -356,6 +356,11 @@ section:first-child > .sceneHead { margin-top: 0; }
 #maker { width: min(1080px, 96vw); max-width: none; height: 92vh; }
 #maker[open], #makerForm { display: flex; flex-direction: column; }
 #makerForm { flex: 1; min-height: 0; }
+#makerTop { display: flex; flex-wrap: wrap; gap: 0 16px; }
+#makerTop > div { flex: 1 1 320px; min-width: 0; }
+#makerTop label { margin: 12px 0 4px; }
+#makerKept { display: flex; gap: 8px; }
+#makerKept select { flex: 1; min-width: 0; }
 #makerFields { flex: 1; min-height: 120px; padding: 4px; overflow-y: auto; }
 #makerFields legend { font-weight: 600; }
 .makerGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(154px, 1fr)); gap: 0 16px; }
@@ -934,6 +939,10 @@ section:first-child > .sceneHead { margin-top: 0; }
 </dialog>
 <dialog id="maker" aria-labelledby="makerTitle">
   <h2 id="makerTitle">Charakter erschaffen</h2>
+  <div id="makerTop">
+    <div><label for="makerSaved">Gespeicherte Auswahl</label><div id="makerKept"><select id="makerSaved" autocomplete="off"></select><button type="button" id="makerSave" title="Merkt sich alle Merkmale, das Modell und die Läufe unter einem Namen">Speichern</button><button type="button" id="makerDelete" hidden>Löschen</button></div></div>
+    <div><label for="makerModel">Modell</label><select id="makerModel" autocomplete="off"></select></div>
+  </div>
   <form id="makerForm">
     <div id="makerFields">
       <fieldset>
@@ -978,7 +987,7 @@ section:first-child > .sceneHead { margin-top: 0; }
 </dialog>
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
-  <p>Kopfkino <span id="version">0.15.0.2</span><span id="comfyVersion"></span></p>
+  <p>Kopfkino <span id="version">0.15.1.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -3351,7 +3360,9 @@ const MAKER = {
     shot: ["Ausschnitt", [["Porträt", "Head-and-shoulders photo", "1:1"], ["Oberkörper", "Upper body photo from the hips up", "3:4"], ["Ganze Figur", "Full body photo from head to feet", "2:3"]], "Porträt"],
     look: ["Ausdruck", [["Leichtes Lächeln", "a slight closed-mouth smile"], ["Neutral", "a calm neutral expression"], ["Lachend", "a warm open laugh"], ["Ernst", "a serious focused expression"], ["Selbstbewusst", "a confident expression and a slightly raised chin"]], "Leichtes Lächeln"],
     // What is worn above; below the hips it is only needed for the whole figure
-    dress: ["Kleidung", [["Weißes T-Shirt, Jeans", "a plain white cotton T-shirt", "blue jeans and white sneakers"], ["Graues T-Shirt, Jeans", "a plain gray cotton T-shirt", "blue jeans and white sneakers"], ["Schwarzes T-Shirt, Jeans", "a plain black cotton T-shirt", "dark blue jeans and black sneakers"], ["Enge Sportkleidung, zeigt den Körperbau", "a fitted gray athletic T-shirt", "fitted black running shorts and gray running shoes"], ["Hemd, dunkle Hose", "a light blue cotton shirt with the top button open", "dark gray trousers and brown leather shoes"], ["Rollkragenpullover, dunkle Hose", "a dark green fine-knit turtleneck sweater", "black trousers and black leather boots"], ["Blazer, dunkle Hose", "a charcoal gray wool blazer over a white T-shirt", "charcoal gray trousers and black leather shoes"]], "Weißes T-Shirt, Jeans"],
+    dress: ["Kleidung", [["Weißes T-Shirt, Jeans", "a plain white cotton T-shirt", "blue jeans and white sneakers"], ["Graues T-Shirt, Jeans", "a plain gray cotton T-shirt", "blue jeans and white sneakers"], ["Schwarzes T-Shirt, Jeans", "a plain black cotton T-shirt", "dark blue jeans and black sneakers"], ["Enge Sportkleidung, zeigt den Körperbau", "a fitted gray athletic T-shirt", "fitted black running shorts and gray running shoes"], ["Hemd, dunkle Hose", "a light blue cotton shirt with the top button open", "dark gray trousers and brown leather shoes"], ["Rollkragenpullover, dunkle Hose", "a dark green fine-knit turtleneck sweater", "black trousers and black leather boots"], ["Blazer, dunkle Hose", "a charcoal gray wool blazer over a white T-shirt", "charcoal gray trousers and black leather shoes"],
+      // Plain like in a clothing catalog, to see the build; [above, whole figure]
+      ["Unterwäsche", "", "rare", { man: ["no shirt", "only plain gray cotton boxer briefs, bare-chested and barefoot,"], woman: ["a plain gray cotton bra", "only a plain gray cotton bra and matching briefs, barefoot,"] }]], "Weißes T-Shirt, Jeans"],
     ground: ["Hintergrund", [["Hellgrau", "light gray"], ["Weiß", "white"], ["Beige", "warm beige"], ["Dunkelgrau", "dark gray"]], "Hellgrau"],
   },
 };
@@ -3391,8 +3402,8 @@ function drawPeople(count) {
     const text = [`${shot[1]} of ${/^(8|18)/.test(age) ? "an" : "a"} ${age}-year-old ${who} with ${skin[1]}, ${face[1]}, ${nose[1]}, ${mouth[1]} and ${chin[1]}.`,
       `${he} has ${and([cut[1].replace("{hair}", `${curl[1]} ${hair[1]} hair`).replace("{color}", hair[1]), lids[1].replace("{color}", eyes[1]), brows[1], ...beard ? [beard[1]] : []])}.`,
       `${he} has ${shot[0] === "Porträt" ? build[3] : build[1]}${whole ? ` and is ${height[1]}` : ""}.`, details.length && `Clearly visible: ${and(details)}.`, "{extra}",
-      `${he} wears ${dress[1]}${whole ? `, ${dress[2]}` : ""} and ${pose}, with ${look[1]}, alone in front of a seamless ${ground[1]} studio backdrop.`,
-      `${camera}.`, "Soft daylight from a large window on the left, gentle shadows on the right, natural skin texture with visible pores."].filter(Boolean).join(" ");
+      `${he} wears ${dress[3]?.[sex][whole ? 1 : 0] ?? dress[1] + (whole ? `, ${dress[2]}` : "")} and ${pose}, with ${look[1]}, alone in front of a seamless ${ground[1]} studio backdrop.`,
+      `${dress[3] ? camera.replace("both shoes", "both bare feet") : camera}.`, "Soft daylight from a large window on the left, gentle shadows on the right, natural skin texture with visible pores."].filter(Boolean).join(" ");
     const hairNote = cut[0] === "Glatze" ? "Glatze" : `Haare ${hair[0].toLowerCase()}, ${cut[0]}`;
     return { text, note: [sexName, `${age} Jahre`, land, hairNote, `Augen ${eyes[0].toLowerCase()}`, beard && beard[0], build[0], ...marks.map(x => x[0])].filter(Boolean).join(" · ") };
   });
@@ -3429,6 +3440,8 @@ function setMaker(values = {}) {
     if (makerField(id).selectedIndex < 0) makerField(id).value = first;
   }
   $("makerMarks").querySelectorAll("input").forEach((x, i) => { x.checked = !!values.marks?.includes(MARKS[i][0]); });
+  $("makerExtra").value = values.extra ?? "";
+  $("makerCount").value = values.count ?? 6;
 }
 $("makerFields").prepend(...Object.entries(MAKER).map(([title, fields]) => {
   const box = document.createElement("fieldset"), grid = Object.assign(document.createElement("div"), { className: "makerGrid" });
@@ -3453,31 +3466,88 @@ $("makerMarks").append(...MARKS.map(([name]) => {
 }));
 // The person of a LoRA would give its face to everyone
 const isFigure = name => !!loraWords.all[name] || tagsOf(name).some(tag => /^character$/i.test(tag));
-$("makerOpen").onclick = () => {
-  let saved = {};
-  try { saved = JSON.parse(localStorage.maker ?? "{}") ?? {}; } catch { /* then it starts empty */ }
-  setMaker(saved);
-  if (saved.count) $("makerCount").value = saved.count;
+const characters = loraStore("characters.json"); // chosen features by name
+const makerChoice = () => ({ ...Object.fromEntries(Object.keys(MAKER_FIELDS).map(id => [id, makerField(id).value])), marks: MARKS.map(x => x[0]).filter((_, i) => $("makerMarks").querySelectorAll("input")[i].checked), extra: $("makerExtra").value, count: $("makerCount").value });
+const rememberMaker = () => { localStorage.maker = JSON.stringify(makerChoice()); };
+function showCharacters(name = "") {
+  $("makerSaved").replaceChildren(new Option("Keine", ""), ...Object.keys(characters.all).sort((a, b) => a.localeCompare(b, "de", { numeric: true })).map(x => new Option(x, x)));
+  $("makerSaved").value = Object.hasOwn(characters.all, name) ? name : "";
+  $("makerDelete").hidden = !$("makerSaved").value;
+}
+async function changeCharacters(edit, name, done) {
+  try {
+    await characters.change(edit);
+    showCharacters(name);
+    $("makerInfo").textContent = done;
+  } catch { $("makerInfo").textContent = "Die Auswahl konnte nicht gespeichert werden. Läuft das Programm noch?"; }
+}
+$("makerSaved").onchange = () => {
+  const x = characters.all[$("makerSaved").value], known = [...$("makerModel").options].find(o => o.value === x?.model);
+  $("makerDelete").hidden = !x;
+  if (!x) return;
+  setMaker(x);
+  if (known && !known.disabled) { $("makerModel").value = x.model; $("makerModel").onchange(); }
+  else $("makerInfo").textContent = "Das gespeicherte Modell geht gerade nicht, es bleibt beim eingestellten.";
+  rememberMaker();
+  drawAgain();
+};
+$("makerSave").onclick = async () => {
+  if (!$("makerForm").reportValidity()) return;
+  let name = prompt("Name für diese Auswahl:", $("makerSaved").value)?.trim().replace(/\s+/g, " ");
+  if (!name) return;
+  const x = { ...makerChoice(), model: $("model").value };
+  await characters.load().catch(() => {}); // changeCharacters reports it
+  name = Object.keys(characters.all).find(y => y.toLowerCase() === name.toLowerCase()) ?? name;
+  if (Object.hasOwn(characters.all, name) && !confirm(`„${name}“ gibt es schon. Überschreiben?`)) return;
+  await changeCharacters(all => { all[name] = x; }, name, `„${name}“ ist gespeichert.`);
+};
+$("makerDelete").onclick = async () => {
+  const name = $("makerSaved").value;
+  if (confirm(`„${name}“ löschen? Die Felder bleiben, wie sie sind.`)) await changeCharacters(all => { delete all[name]; }, "", "Gelöscht.");
+};
+// The same choice as in the form
+$("makerModel").onchange = () => {
+  $("model").value = $("makerModel").value;
+  $("model").onchange();
+  showMakerInfo();
+};
+function showMakerInfo() {
   const left = chosenLoras().filter(x => isFigure(x.name)).map(x => `„${shownName(x.name)}“`);
   $("makerInfo").textContent = [left.length && `${left.join(" und ")} bleibt dabei aus, sonst hätten alle dasselbe Gesicht.`, familyOf($("model").value) !== "krea2" && `Die Texte sind für Krea 2 geschrieben, eingestellt ist „${shownModel($("model").value)}“.`].filter(Boolean).join(" ");
-  $("maker").showModal();
+}
+$("makerOpen").onclick = async () => {
+  await Promise.all([lorasReady, characters.load().catch(() => {})]); // saving reports it
+  let last = {};
+  try { last = JSON.parse(localStorage.maker ?? "{}") ?? {}; } catch { /* then it starts empty */ }
+  setMaker(last);
+  showCharacters($("makerSaved").value);
+  $("makerModel").replaceChildren(...[...$("model").options].map(o => Object.assign(new Option(o.text, o.value), { disabled: o.disabled })));
+  $("makerModel").value = $("model").value;
+  showMakerInfo();
+  if (!$("maker").open) $("maker").showModal();
   drawAgain();
 };
 $("makerForm").oninput = e => {
-  if (e.target === $("makerExtra")) return showPerson();
+  if (e.target === $("makerExtra")) {
+    rememberMaker();
+    return showPerson();
+  }
   const height = makerField("height").value, shot = makerField("shot");
   if (e.target === makerField("height") && height && shot.value !== "Ganze Figur") {
     shot.value = "Ganze Figur";
     $("makerInfo").textContent = "Der Ausschnitt steht jetzt auf „Ganze Figur“, sonst sieht man die Größe nicht.";
+  } else if (e.target === makerField("dress") && e.target.value === "Unterwäsche" && shot.value === "Porträt") {
+    shot.value = "Ganze Figur";
+    $("makerInfo").textContent = "Der Ausschnitt steht jetzt auf „Ganze Figur“, damit man den Körperbau sieht.";
   } else if (e.target === shot) $("makerInfo").textContent = height && !["", "Ganze Figur"].includes(shot.value) ? "Die Größe zählt nur bei „Ganze Figur“." : "";
   if (!$("makerForm").checkValidity()) return;
-  localStorage.maker = JSON.stringify({ ...Object.fromEntries(Object.keys(MAKER_FIELDS).map(id => [id, makerField(id).value])), marks: MARKS.map(x => x[0]).filter((_, i) => $("makerMarks").querySelectorAll("input")[i].checked), count: $("makerCount").value });
+  rememberMaker();
   e.target === $("makerCount") ? showPerson() : drawAgain();
 };
 $("makerRoll").onclick = drawAgain;
 $("makerReset").onclick = () => {
   setMaker();
-  $("makerExtra").value = "";
+  showCharacters();
   delete localStorage.maker;
   drawAgain();
 };
