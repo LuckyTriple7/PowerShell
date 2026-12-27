@@ -2041,9 +2041,18 @@ def test_herkunft():
         assert "Finnish" in k.text("#makerText") and "golden blond" in k.text("#makerText")
         pick("origin", "Asiatisch")
         assert now(*look) == ["", "Schwarz", "Glatt", "Dunkelbraun", "Mandelförmig"]
-        # Chosen by hand it stays, until it is given free again
+        # Chosen by hand it stays, until it is given free again; what was filled in looks different, also after opening it again
+        def filled():
+            return page.eval_on_selector_all("#maker .filled", "all => all.map(x => x.id.slice(6))")
+        assert filled() == ["hair", "curl", "eyes", "lids"]
         pick("hair", "Rosa")
+        assert filled() == ["curl", "eyes", "lids"]
+        k.open()
+        page.click("#makerOpen")
+        page.wait_for_selector("#maker[open]")
+        assert filled() == ["curl", "eyes", "lids"] and now("hair") == ["Rosa"]
         pick("origin", "Italien")
+        assert filled() == ["skin", "curl", "eyes"]
         assert now("hair", "eyes", "lids") == ["Rosa", "Braun", ""] and "eigene Wahl bleibt: Haarfarbe rosa" in k.text("#makerInfo")
         pick("hair", "")
         pick("origin", "Japan")

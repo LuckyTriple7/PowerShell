@@ -2,6 +2,11 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.15.4.0] - 2026-12-27
+### Bilder erstellen
+- Neu: Von selbst ausgefüllte Felder in **Charakter erschaffen** stehen in blauer Schrift da.
+- Behoben: Nach dem Schließen und Öffnen wusste der Baukasten nicht mehr, was selbst gewählt war, und eine andere Herkunft überschrieb es.
+
 ## [0.15.3.0] - 2026-12-27
 ### Bilder erstellen
 - Neu: In **Charakter erschaffen** trägt die Herkunft typische Merkmale ein, zum Beispiel Finnland blonde Haare und blaue Augen. Auch Alter, Frisur und Gesichtsform passen andere Felder an. Selbst Ausgewähltes bleibt stehen.

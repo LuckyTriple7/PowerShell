@@ -365,6 +365,8 @@ section:first-child > .sceneHead { margin-top: 0; }
 #makerFields legend { font-weight: 600; }
 .makerGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(154px, 1fr)); gap: 0 16px; }
 .makerGrid label { margin: 12px 0 4px; font-size: 13px; font-weight: 400; }
+.makerGrid .filled { color: light-dark(#1d5fc4, #8ab8ff); font-weight: 600; }
+.makerGrid .filled option, .makerGrid .filled optgroup { color: var(--text); font-weight: 400; }
 #makerMarks { display: flex; flex-wrap: wrap; gap: 0 20px; margin-top: 8px; }
 #makerMarks label { margin: 8px 0; }
 #makerShown { padding-top: 4px; border-top: 1px solid var(--hair); }
@@ -988,7 +990,7 @@ section:first-child > .sceneHead { margin-top: 0; }
 </dialog>
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
-  <p>Kopfkino <span id="version">0.15.3.0</span><span id="comfyVersion"></span></p>
+  <p>Kopfkino <span id="version">0.15.4.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -3468,14 +3470,14 @@ function drawAgain() {
 const touched = new Set(); // fields chosen by hand since the window was filled
 // One choice brings others that go with it; what was chosen by hand stays
 function fillFitting(id) {
-  const value = x => makerField(x).value, set = (x, to) => { if (!touched.has(x)) makerField(x).value = to; }, origin = value("origin"), age = Number(value("age"));
+  const value = x => makerField(x).value, set = (x, to) => { if (touched.has(x)) return; makerField(x).value = to; makerField(x).classList.toggle("filled", !!to); }, origin = value("origin"), age = Number(value("age"));
   const typical = Object.fromEntries(TYPICAL_FIELDS.map((x, i) => [x, TYPICAL[origin]?.[i] ?? ""])), marks = MAKER_FIELDS.cut[1].find(x => x[0] === value("cut"))?.[2] ?? "";
   const gray = age >= 75 ? "Weiß" : age >= 60 ? "Grau" : "", info = $("makerInfo");
   if (id === "origin") {
     typical.hair = gray || typical.hair;
     TYPICAL_FIELDS.forEach(x => set(x, typical[x]));
     const list = all => all.map(x => `${MAKER_FIELDS[x][0]} ${value(x).toLowerCase()}`).join(", "), filled = TYPICAL_FIELDS.filter(x => !touched.has(x) && value(x)), kept = TYPICAL_FIELDS.filter(x => touched.has(x));
-    info.textContent = [filled.length && `Passend eingetragen: ${list(filled)}. Du kannst alles ändern. Mit „Zufällig“ wechselt es bei jedem Lauf.`, kept.length && `Deine eigene Wahl bleibt: ${list(kept)}.`].filter(Boolean).join(" ");
+    info.textContent = [filled.length && `Passend eingetragen, in Blau: ${list(filled)}. Du kannst alles ändern. Mit „Zufällig“ wechselt es bei jedem Lauf.`, kept.length && `Deine eigene Wahl bleibt: ${list(kept)}.`].filter(Boolean).join(" ");
   }
   if (id === "age" && age >= 18 && (gray ? !GRAYS.includes(value("hair")) : age < 45 && GRAYS.includes(value("hair")))) set("hair", gray || typical.hair);
   if (id === "cut" && marks.includes("coily")) set("curl", "Kraus");
@@ -3483,14 +3485,19 @@ function fillFitting(id) {
   // A haircut that does not go with the new hair, or a chin with the new face, is drawn anew
   if (["origin", "curl"].includes(id) && value("curl") && marks.includes(value("curl") === "Kraus" ? "loose" : "coily")) set("cut", "");
   if (id === "face" && CHINS[value("face")] && !CHINS[value("face")].includes(value("chin"))) set("chin", "");
-  if (id === "sex" && value("sex") === "Frau") makerField("beard").value = "";
+  if (id === "sex" && value("sex") === "Frau") {
+    makerField("beard").value = "";
+    touched.delete("beard");
+  }
 }
 function setMaker(values = {}) {
   touched.clear();
+  values.own?.forEach(id => touched.add(id));
   for (const [id, [, , first = ""]] of Object.entries(MAKER_FIELDS)) {
     if (id === "cut" || id === "build" || id === "brows") showFitting(); // the lists depend on the sex
     makerField(id).value = values[id] ?? first;
     if (makerField(id).selectedIndex < 0) makerField(id).value = first;
+    makerField(id).classList.toggle("filled", !!values.filled?.includes(id));
   }
   $("makerMarks").querySelectorAll("input").forEach((x, i) => { x.checked = !!values.marks?.includes(MARKS[i][0]); });
   $("makerExtra").value = values.extra ?? "";
@@ -3520,7 +3527,8 @@ $("makerMarks").append(...MARKS.map(([name]) => {
 // The person of a LoRA would give its face to everyone
 const isFigure = name => !!loraWords.all[name] || tagsOf(name).some(tag => /^character$/i.test(tag));
 const characters = loraStore("characters.json"); // chosen features by name
-const makerChoice = () => ({ ...Object.fromEntries(Object.keys(MAKER_FIELDS).map(id => [id, makerField(id).value])), marks: MARKS.map(x => x[0]).filter((_, i) => $("makerMarks").querySelectorAll("input")[i].checked), extra: $("makerExtra").value, count: $("makerCount").value });
+const makerChoice = () => ({ ...Object.fromEntries(Object.keys(MAKER_FIELDS).map(id => [id, makerField(id).value])), marks: MARKS.map(x => x[0]).filter((_, i) => $("makerMarks").querySelectorAll("input")[i].checked), extra: $("makerExtra").value, count: $("makerCount").value,
+  own: [...touched], filled: Object.keys(MAKER_FIELDS).filter(id => makerField(id).classList.contains("filled")) });
 const rememberMaker = () => { localStorage.maker = JSON.stringify(makerChoice()); };
 function showCharacters(name = "") {
   $("makerSaved").replaceChildren(new Option("Keine", ""), ...Object.keys(characters.all).sort((a, b) => a.localeCompare(b, "de", { numeric: true })).map(x => new Option(x, x)));
@@ -3610,6 +3618,7 @@ $("makerForm").oninput = e => {
   const height = makerField("height").value, shot = makerField("shot"), id = e.target.id.replace("maker-", "");
   if (Object.hasOwn(MAKER_FIELDS, id)) {
     e.target.value ? touched.add(id) : touched.delete(id);
+    e.target.classList.remove("filled");
     fillFitting(id);
   }
   if (e.target === makerField("height") && height && shot.value !== "Ganze Figur") {
