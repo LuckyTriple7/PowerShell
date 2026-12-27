@@ -531,6 +531,7 @@ input:not([hidden]) + .pickTags { margin-top: 12px; }
   <button type="button" data-to="loraFold" title="Alt+4">LoRAs</button>
   <button type="button" data-to="toolsTitle" title="Alt+5">Tools</button>
   <button type="button" data-to="galleryTitle" title="Alt+6">Meine Bilder</button>
+  <button type="button" id="explorerOpen" title="Eigene Bilder und Ordner in zwei Spalten mit der Maus sortieren (Alt+9)">Explorer</button>
   <span></span>
   <button type="button" id="catalogOpen" title="Szenenkatalog: fertige Szenen ankreuzen, jede mit passendem Bildformat (Alt+7)">Szenen</button>
   <button type="button" id="makerOpen" title="Charakter erschaffen: neue Figuren aus Merkmalen wie Alter, Herkunft und Frisur (Alt+8)">Charaktere</button>
@@ -790,7 +791,7 @@ input:not([hidden]) + .pickTags { margin-top: 12px; }
   <summary>Bilder anzeigen</summary>
   <div id="folderBox">
     <div id="folders" class="choices" role="group" aria-label="Ordner"></div>
-    <div id="folderTools" class="choices"><button type="button" id="importGo" title="Bilder von der Festplatte in „Meine Bilder“ kopieren">Bilder hinzufügen</button><input type="file" id="importFiles" accept=".png,.jpg,.jpeg,.webp" multiple hidden><button type="button" id="explorerOpen" title="Bilder und Ordner in zwei Spalten mit der Maus sortieren">Explorer</button><button type="button" id="folderNew">Neuer Ordner</button><button type="button" id="folderSub" hidden>Neuer Unterordner</button><button type="button" id="folderRename" hidden>Umbenennen</button><select id="folderInto" aria-label="Diesen Ordner verschieben" autocomplete="off" hidden></select><button type="button" id="folderDelete" hidden>Ordner löschen</button><button type="button" id="trashEmpty" hidden>Papierkorb leeren</button></div>
+    <div id="folderTools" class="choices"><button type="button" id="importGo" title="Bilder von der Festplatte in „Meine Bilder“ kopieren">Bilder hinzufügen</button><input type="file" id="importFiles" accept=".png,.jpg,.jpeg,.webp" multiple hidden><button type="button" id="folderNew">Neuer Ordner</button><button type="button" id="folderSub" hidden>Neuer Unterordner</button><button type="button" id="folderRename" hidden>Umbenennen</button><select id="folderInto" aria-label="Diesen Ordner verschieben" autocomplete="off" hidden></select><button type="button" id="folderDelete" hidden>Ordner löschen</button><button type="button" id="trashEmpty" hidden>Papierkorb leeren</button></div>
   </div>
   <div id="pictureFilter" role="group" aria-label="Bilder filtern" hidden>
     <div><label for="byModel">Modell</label><select id="byModel" autocomplete="off"><option value="">Alle</option></select></div>
@@ -1108,7 +1109,7 @@ input:not([hidden]) + .pickTags { margin-top: 12px; }
 </section></template>
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
-  <p>Kopfkino <span id="version">0.25.0.0</span><span id="comfyVersion"></span></p>
+  <p>Kopfkino <span id="version">0.25.1.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -1121,6 +1122,7 @@ input:not([hidden]) + .pickTags { margin-top: 12px; }
     <dt>Alt+6</dt><dd>Meine Bilder</dd>
     <dt>Alt+7</dt><dd>Szenenkatalog</dd>
     <dt>Alt+8</dt><dd>Charakter erschaffen</dd>
+    <dt>Alt+9</dt><dd>Explorer für „Meine Bilder“</dd>
     <dt>Alt+R</dt><dd>Zurücksetzen, leert das ganze Formular</dd>
     <dt>Strg+Enter</dt><dd>Bild erstellen, wenn der Cursor im Formular steht</dd>
     <dt>← und →</dt><dd>Zwischen den gerade erstellten Bildern wechseln, wenn der Cursor in keinem Feld steht. Im geöffneten Bild: neueres und älteres. Geht auch in der Großansicht</dd>
@@ -5668,7 +5670,7 @@ function jumpTo(to) {
 for (const button of $("jump").querySelectorAll("[data-to]")) button.onclick = () => jumpTo(button.dataset.to);
 document.addEventListener("keydown", e => {
   if (document.querySelector("dialog[open]") || e.repeat) return;
-  const button = e.altKey && !e.ctrlKey && !e.shiftKey && $("jump").querySelectorAll("button")[/^Digit([1-8])$/.exec(e.code)?.[1] - 1]; // Ctrl+Alt is AltGr
+  const button = e.altKey && !e.ctrlKey && !e.shiftKey && [...$("jump").querySelectorAll("button:not(#explorerOpen)"), $("explorerOpen")][/^Digit([1-9])$/.exec(e.code)?.[1] - 1]; // Ctrl+Alt is AltGr
   if (button) { e.preventDefault(); button.click(); }
   if (e.code === "KeyR" && e.altKey && !e.ctrlKey && !e.shiftKey) { e.preventDefault(); $("clear").click(); }
   if (e.key === "Enter" && e.ctrlKey && !e.altKey && $("form").contains(e.target)) { e.preventDefault(); $("go").click(); }
@@ -6064,12 +6066,14 @@ async function addNewPictures() {
 setInterval(() => addNewPictures().catch(() => {}), 3000); // while the program is stopped it simply tries again
 
 // Reads the folder each time it is opened, so new pictures appear
-$("gallery").ontoggle = async () => {
+let galleryLoaded; // tells whether the pictures could be read
+$("gallery").ontoggle = () => { galleryLoaded = loadGallery(); };
+async function loadGallery() {
   localStorage.galleryOpen = $("gallery").open ? "1" : "";
   $("thumbs").replaceChildren();
   $("deleteInfo").hidden = true;
   showSelection();
-  if (!$("gallery").open) return;
+  if (!$("gallery").open) return false;
   $("galleryInfo").textContent = "Wird geladen …";
   try {
     await Promise.allSettled([favourites.load(), folders.load(), trash.load(), pageSettings.load()]); // saving reports it
@@ -6078,9 +6082,13 @@ $("gallery").ontoggle = async () => {
     pictures = await listPictures();
     countPictures();
     $("thumbs").replaceChildren(...pictures.map(pictureBox));
-    await readDetails();
-  } catch (err) { $("galleryInfo").textContent = err.message; }
-};
+    readDetails(); // takes long, nobody waits for it
+    return true;
+  } catch (err) {
+    $("galleryInfo").textContent = err.message;
+    return false;
+  }
+}
 // Still open after a reload, which also reads the folder again
 $("gallery").open = !!localStorage.galleryOpen;
 
@@ -6341,7 +6349,19 @@ $("explorer").onkeydown = e => {
   }
   e.preventDefault();
 };
-$("explorerOpen").onclick = () => {
+// Works on what "Meine Bilder" has loaded, so that is opened for as long as the explorer needs it
+let closeGallery = false;
+$("explorerOpen").onclick = async () => {
+  const opened = !$("gallery").open;
+  $("explorerOpen").disabled = true;
+  if (opened) await new Promise(done => {
+    $("gallery").addEventListener("toggle", done, { once: true });
+    $("gallery").open = true;
+  });
+  const loaded = await galleryLoaded;
+  $("explorerOpen").disabled = false;
+  if (!loaded) return jumpTo("galleryTitle"); // the reason is there
+  closeGallery = opened;
   const left = folder.replace(/^n:/, "f:"), first = folderNames().map(x => "f:" + x).find(x => x !== left);
   undoSteps.length = 0; // meanwhile things may have been moved elsewhere
   panes[0].key = left;
@@ -6353,6 +6373,7 @@ $("explorerOpen").onclick = () => {
   panes[0].rows.get(left).focus();
 };
 $("explorerClose").onclick = () => $("explorer").close();
+$("explorer").onclose = () => { if (closeGallery) $("gallery").open = false; };
 
 let tool = "", fromGallery = false; // fromGallery: the chosen pictures are from "Meine Bilder", so the results go there too
 const chosen = () => [...$("toolFiles").files], toolInfo = text => { $("toolInfo").textContent = text; };

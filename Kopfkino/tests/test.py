@@ -911,6 +911,22 @@ def test_explorer():
         assert names(right) == [one]
         press("Escape")
         page.wait_for_selector("#explorer", state="hidden")
+        assert page.evaluate("document.querySelector('#gallery').open")
+        # Also while "Meine Bilder" is closed, which it is again afterwards; it starts with the chosen folder
+        page.evaluate("document.querySelector('#gallery').open = false")
+        page.reload()
+        k.ready()
+        k.stored["/userdata/page-settings.json"] = {"startFolder": "f:Wald"}
+        page.click("#explorerOpen")
+        page.wait_for_selector("#explorer[open]")
+        assert left.locator("h3").inner_text() == "Wald 1 Bild" and names(left) == [one]
+        page.click("#explorerClose")
+        page.wait_for_function("!document.querySelector('#gallery').open && !document.querySelector('#thumbs').children.length")
+        # Without the program the reason is shown instead of an empty window
+        page.route("**/internal/files/output*", lambda route: route.abort())
+        page.click("#explorerOpen")
+        page.wait_for_function("document.activeElement.parentElement.id === 'gallery'")
+        assert page.is_hidden("#explorer") and page.is_enabled("#explorerOpen") and "geladen" not in k.text("#galleryInfo")
 
 
 def test_startordner():
@@ -2652,8 +2668,8 @@ def test_baukasten():
 def test_kopfleiste():
     with kopfkino() as k:
         page = k.page
-        assert page.eval_on_selector_all("#jump button", "all => all.map(x => x.textContent)")[-3:] == ["Meine Bilder", "Szenen", "Charaktere"]
-        for number, window in ((7, "catalog"), (8, "maker")):
+        assert page.eval_on_selector_all("#jump button", "all => all.map(x => x.textContent)")[-4:] == ["Meine Bilder", "Explorer", "Szenen", "Charaktere"]
+        for number, window in ((7, "catalog"), (8, "maker"), (9, "explorer")):
             page.keyboard.press(f"Alt+Digit{number}")
             page.wait_for_selector(f"#{window}[open]")
             page.click(f"#{window}Close")

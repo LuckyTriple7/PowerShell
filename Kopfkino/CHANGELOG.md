@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.25.1.0] - 2026-12-27
+### Meine Bilder
+- Geändert: **Explorer** steht jetzt oben in der Leiste neben **Meine Bilder** und geht auch, wenn **Meine Bilder** zugeklappt ist. Taste **Alt+9**.
+
 ## [0.25.0.0] - 2026-12-27
 ### Meine Bilder
 - Neu: **Explorer** mit zwei Spalten, jede mit Ordnerbaum und Bildern. Bilder und ganze Ordner lassen sich mit der Maus verschieben, Ordner anlegen, umbenennen und löschen. **Rückgängig** nimmt Verschieben und Umbenennen zurück.
