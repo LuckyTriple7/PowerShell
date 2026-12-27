@@ -60,6 +60,13 @@ def test_bild():
         assert g["prompt"]["inputs"]["text"] == "Ein Baum" and g["unet"]["inputs"]["unet_name"] == KREA
         assert g["latent"]["inputs"] == {"width": 1024, "height": 1024, "batch_size": 1}
         assert g["lora0"]["inputs"]["strength_model"] == .7 and model_chain(g) == ["stil.safetensors"]
+        # While something is loaded, its name is shown
+        said = k.page.evaluate("graph => ['unet', 'clip', 'lora0', 'prompt', 'sample', 'decode'].map(node => phaseOf(node, graph))", g)
+        name = k.page.evaluate("document.querySelector('#model').selectedOptions[0].text")
+        assert said == [f"Modell wird geladen: {name}", f"Modell wird geladen: {g['clip']['inputs']['clip_name'][:-12]}", "LoRA wird geladen: stil", "Prompt wird ausgewertet",
+                        f"Modell wird auf die Grafikkarte geladen: {name}", "Bild wird fertiggestellt"], said
+        k.page.evaluate("graph => { progress.x = { node: 'sample', at: Date.now() }; showProgress({ id: 'x', graph }); }", g)
+        assert k.text("#detail").endswith(name)
         assert k.page.is_visible("#result")
         k.page.click("#exact > summary")
         k.page.fill("#seed", "18446744073709551615")  # more than a JS number holds
@@ -179,17 +186,20 @@ def test_uebersicht():
         tree, house = k.pictures
 
         def card(name, inside=""):
-            return page.locator(f'#browserList .card[data-name="{name}"] {inside}')
+            return page.locator(f'#browser .card[data-name="{name}"] {inside}')
         page.click("#browserOpen")
         assert card("stil.safetensors", ".cover").get_attribute("aria-pressed") == "true"
-        assert card(REBUILT).count() and not card("alt.safetensors").count(), "opens with the group of the chosen model"
+        assert card(REBUILT).count() and not card("alt.safetensors").count(), "the LoRAs of the chosen model, and all models"
         card("stil.safetensors", "img").wait_for()
         assert house in unquote(card("stil.safetensors", "img").get_attribute("src")) and "Noch kein Bild" in card("zweite.safetensors").text_content()
         # An old picture that names a LoRA of another model is no example for it
-        page.evaluate("house => { details.get(house).loras.push('alt.safetensors'); browserGroup = ''; showBrowser(); }", house)
+        page.evaluate("house => { details.get(house).loras.push('alt.safetensors'); }", house)
+        page.fill("#browserLoraText", "t")
+        assert "Bei anderen Modellen gefunden (1)" in k.text("#browserLoras")
         assert not card("alt.safetensors", "img").count() and card("stil.safetensors", "img").count()
         page.evaluate("house => { details.get(house).model = 'sd_xl_base_1.0.safetensors'; showBrowser(); }", house)
         assert card("alt.safetensors", "img").count() and not card("stil.safetensors", "img").count()
+        page.fill("#browserLoraText", "")
         # A model that is not the chosen one
         card(REBUILT, ".edit").click()
         assert page.input_value("#nameNew") == "" and "umbau_krea" in k.text("#tagLora")
@@ -198,18 +208,29 @@ def test_uebersicht():
         page.click("#tagForm button")
         page.wait_for_selector("#tagChoices [aria-pressed=true]")
         page.click("#tagClose")
-        page.wait_for_function("document.querySelector('#browserList').textContent.includes('Mein Umbau')")
+        page.wait_for_function("document.querySelector('#browserModels').textContent.includes('Mein Umbau')")
         assert k.value("#model") == KREA and k.stored["/userdata/model-names.json"] == {REBUILT: "Mein Umbau"}
         assert page.evaluate("document.activeElement.closest('.card').dataset.name") == REBUILT, "the focus returns to the card"
         card(REBUILT, ".cover").click()
         assert k.value("#model") == REBUILT and "Mein Umbau" in k.text("#browserInfo")
         # The LoRA of another model brings its model along
-        page.click("#browserGroups button:has-text('Alle')")
-        page.fill("#browserText", "alt")
-        assert page.locator("#browserList .card").count() == 1
+        assert not card("alt.safetensors").count()
+        page.fill("#browserLoraText", "alt")
+        assert page.locator("#browserLoras .card").count() == 1
         card("alt.safetensors", ".cover").click()
         assert k.value("#model") == SDXL and page.is_checked('.lora[data-name="alt.safetensors"] [type=checkbox]')
         assert not page.is_checked('.lora[data-name="stil.safetensors"] [type=checkbox]')
+        assert k.text("#browserPlace").startswith("LoRAs für SDXL") and "Bei anderen" not in k.text("#browserLoras")
+        # The left one searches models only, also by what they are made for
+        page.fill("#browserModelText", "krea")
+        assert page.locator("#browserModels .card").count() == 2 and page.locator("#browserLoras .card").count() == 1
+        page.locator("#browserModels .card .name").last.click()
+        assert k.value("#model") == REBUILT, "the whole line, not only the picture"
+        assert not page.locator("#browserLoras .card").count() or "Bei anderen Modellen" in k.text("#browserLoras")
+        page.fill("#browserLoraText", "")
+        assert page.eval_on_selector_all("#browserLoras .card", "all => all.map(x => x.dataset.name)")[0] == "stil.safetensors", "the ticked one first"
+        page.fill("#browserModelText", "")
+        card(SDXL, ".cover").click()
         # Only Civitai knows what an SDXL file is made for
         page.click("#findBases")
         k.wait_text("#browserInfo", "Civitai kennt 0 von 1")
@@ -222,7 +243,7 @@ def test_uebersicht():
         k.source["alt.safetensors"] = ({**found, "base": "Illustrious"}, 200)
         page.click("#findBases")
         k.wait_text("#browserInfo", "Civitai kennt 1 von 1")
-        assert "Illustrious" in page.text_content("#browserList h3") and not page.locator("#findBases").count()
+        assert "Für Illustrious gemacht" in page.text_content("#browserLoras h4") and not page.locator("#findBases").count()
         page.click("#browserClose")
         assert not page.is_visible("#browser") and page.evaluate("document.activeElement.id") == "scene"
         # A real photo locks LoRAs and rebuilt models here too
@@ -237,11 +258,11 @@ def test_datei_loeschen():
         page = k.page
 
         def bin_of(name):
-            return page.locator(f'#browserList .card[data-name="{name}"] .bin')
+            return page.locator(f'#browser .card[data-name="{name}"] .bin')
         page.evaluate("document.querySelector('.lora[data-name=\"zweite.safetensors\"]').dataset.family = 'FLUX 1'")
         page.click("#browserOpen")
-        page.click("#browserGroups button:has-text('Modell fehlt (1)')")
-        card = page.locator("#browserList .card")
+        page.click("#browserPlaces button:has-text('Modell fehlt (1)')")
+        card = page.locator("#browserLoras .card")
         assert card.count() == 1 and "FLUX 1" in card.text_content() and card.locator(".cover").is_disabled()
         k.file_status = 500
         bin_of("zweite.safetensors").click()
@@ -251,17 +272,16 @@ def test_datei_loeschen():
         bin_of("zweite.safetensors").click()
         k.wait_text("#browserInfo", "liegt jetzt im Papierkorb")
         assert k.posts[-1] == ("delete-file", {"name": "zweite.safetensors", "model": False})
-        assert not page.locator(".lora[data-name='zweite.safetensors']").count() and "Modell fehlt" not in k.text("#browserGroups")
+        assert not page.locator(".lora[data-name='zweite.safetensors']").count() and page.is_hidden("#browserMore") and k.text("#browserPlace").startswith("LoRAs für")
         # The chosen model: the page goes on with another one
-        page.click(f'#browserList .card[data-name="{KREA}"] .bin')
+        page.click(f'#browserModels .card[data-name="{KREA}"] .bin')
         k.wait_text("#browserInfo", "liegt jetzt im Papierkorb")
         assert k.posts[-1] == ("delete-file", {"name": KREA, "model": True})
         chosen = k.value("#model")
         assert chosen and chosen != KREA and not page.locator(f'#model option[value="{KREA}"]').count()
         # With a single model left there is nothing to delete
         page.evaluate("[...document.querySelector('#model').options].slice(1).forEach(o => o.remove()); showBrowser()")
-        page.click("#browserGroups button:has-text('Alle')")
-        assert page.locator("#browserList .card[data-model='1'] .bin").is_disabled()
+        assert page.locator("#browserModels .card .bin").is_disabled()
 
 
 def test_zwei_figuren():
@@ -2826,6 +2846,14 @@ def test_tag_filter():
             page.uncheck(f"#{window} .pickRow[data-name='stil.safetensors'] [type=checkbox]")
             page.click(f"#{window}Close")
             assert len(loras()) == 2, "the form is not filtered"
+        # And in the overview
+        page.click("#browserOpen")
+        page.click("#browserTags [data-tag=Figur]")
+        assert page.eval_on_selector_all("#browserLoras .card", "all => all.map(x => x.dataset.name)") == ["zweite.safetensors"]
+        page.click(f"#browserModels .card[data-name='{SDXL}'] .cover")
+        assert page.is_hidden("#browserTags") and page.locator("#browserLoras .card").count() == 1, "no tag left to filter by"
+        page.click(f"#browserModels .card[data-name='{KREA}'] .cover")
+        page.click("#browserClose")
         page.click("#modelFilter [data-tag=Klein]")
         assert models() == {ZIMAGE}
         page.click("#modelFilter [data-tag=Schnell]")

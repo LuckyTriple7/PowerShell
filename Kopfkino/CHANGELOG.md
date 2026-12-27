@@ -2,6 +2,14 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.26.0.0] - 2026-12-27
+### Modelle
+- Geändert: **Modelle und LoRAs** ist neu aufgeteilt. Links stehen die Modelle als Liste, rechts die LoRAs, die zum gewählten Modell passen. Beide Seiten haben ein eigenes Suchfeld und scrollen für sich, die LoRAs lassen sich dort auch nach Tags filtern. Angekreuzte stehen beim Öffnen vorn.
+- Geändert: LoRAs ohne passendes Modell oder mit unbekannter Basis stehen getrennt unter **Weitere LoRAs**.
+### Bilder erstellen
+- Neu: Beim Laden steht dabei, welches Modell oder welche LoRA gerade geladen wird.
+- Geändert: Der Knopf **Weiter zum Prompt** in **Modelle und LoRAs** heißt jetzt **Schließen**, wie in den anderen Fenstern.
+
 ## [0.25.2.0] - 2026-12-27
 ### Bilder erstellen
 - Neu: Bildgröße **Klein (0,5 Megapixel)**. Voreingestellt bleibt **Normal**.

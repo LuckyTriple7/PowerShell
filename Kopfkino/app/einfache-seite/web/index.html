@@ -293,17 +293,32 @@ dialog::backdrop { background: #0009; }
 .paneList.target { background: var(--raised); }
 #dragLabel { position: fixed; top: -100px; left: 0; padding: 8px 12px; font-weight: 600; background: var(--accent); color: var(--on); border-radius: 8px; }
 #tagEditor { width: min(480px, 96vw); }
-#browser { width: min(1400px, 96vw); max-width: none; height: 92vh; }
-#browser[open] { display: flex; flex-direction: column; }
-#browserHead { display: flex; gap: 16px; align-items: center; justify-content: space-between; }
-#browserText { flex: none; margin-top: 16px; }
-#browserGroups { flex: none; }
-#browserInfo { margin: 0 0 8px; font-size: 13px; color: var(--second); overflow-wrap: anywhere; }
-#browserList { flex: 1; min-height: 0; margin: 0 -12px; padding: 0 12px 12px; overflow-y: auto; border-top: 1px solid var(--hair); }
-#browserList h3 { margin: 24px 0 0; font-size: 16px; line-height: 24px; font-weight: 600; }
-#browserList h4 { margin: 16px 0 8px; font-weight: 500; }
-#browserList p { margin: 4px 0; font-size: 13px; color: var(--second); }
-#browserList p + .cards { margin-top: 12px; }
+#browser { width: min(1700px, 96vw); max-width: none; height: 92vh; }
+#browser[open] { display: flex; flex-direction: column; gap: 16px; }
+#browserHead { display: flex; gap: 8px 24px; align-items: center; }
+#browserHead h2, #browserHead button { flex: none; }
+#browserInfo { flex: 1; min-width: 0; margin: 0; font-size: 13px; color: var(--second); overflow-wrap: anywhere; }
+#browserPanes { display: grid; flex: 1; grid-template-columns: minmax(280px, 380px) minmax(0, 1fr); min-height: 0; }
+#browserPanes > section { display: flex; flex-direction: column; gap: 12px; min-height: 0; }
+#browserPanes > section > * { flex: none; }
+#browserPanes > section:first-child { padding-right: 20px; border-right: 1px solid var(--hair); }
+#browserPanes > section:last-child { padding-left: 20px; }
+#browserPanes h3 { margin: 0; overflow-wrap: anywhere; }
+#browserPanes h4 { margin: 16px 0 8px; font-weight: 600; }
+#browserPanes h4:first-child { margin-top: 0; }
+#browserPanes p { margin: 4px 0; font-size: 13px; color: var(--second); }
+#browserPanes .choices { margin: 0; }
+#browserPanes #browserModels, #browserPanes #browserLoras { flex: 1; min-height: 0; padding: 4px; overflow-y: auto; }
+#browserLoras p + .cards { margin-top: 12px; }
+#browserMore { padding-top: 12px; border-top: 1px solid var(--hair); }
+#browserMore h4 { margin: 0 0 8px; }
+/* A model is one line of a list: small picture, name and note beside it */
+#browserModels .card { display: grid; grid-template-columns: 48px minmax(0, 1fr); gap: 0 12px; padding: 6px; border-radius: 8px; cursor: pointer; }
+#browserModels .card:hover { background: var(--raised); }
+#browserModels .card:has(.cover[aria-pressed=true]) { background: color-mix(in srgb, var(--accent) 16%, var(--page)); }
+#browserModels .card:has(.cover:disabled) { cursor: default; opacity: .6; }
+#browserModels .cover { grid-row: 1 / span 3; align-self: start; }
+#browserModels .card > :not(.cover) { grid-column: 2; margin-top: 0; }
 .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 20px 16px; }
 .cover { display: grid; place-items: center; width: 100%; aspect-ratio: 4 / 5; padding: 0; overflow: hidden; font-size: 13px; font-weight: 400; color: var(--second); background: var(--stage); }
 .cover img { width: 100%; height: 100%; object-fit: cover; border-radius: 8px; }
@@ -508,6 +523,7 @@ input:not([hidden]) + .pickTags { margin-top: 12px; }
 
 @media (max-width: 1000px) {
   .paneBody { grid-template: minmax(80px, 1fr) 2fr / minmax(0, 1fr); }
+  #browserPanes { grid-template-columns: minmax(220px, 1fr) minmax(0, 2fr); }
   body { padding: 4px 16px 48px; }
   header { gap: 12px; }
   #bench, #viewer[open] { grid-template-columns: minmax(0, 1fr); }
@@ -517,6 +533,12 @@ input:not([hidden]) + .pickTags { margin-top: 12px; }
   #divider { display: none; }
   .tool > div { flex: 1 1 240px; }
   #toolGo { width: 100%; }
+}
+@media (max-width: 640px) {
+  #browserHead { flex-wrap: wrap; }
+  #browserInfo { flex-basis: 100%; order: 1; }
+  #browserPanes { grid-template: minmax(0, 2fr) minmax(0, 3fr) / minmax(0, 1fr); gap: 16px; }
+  #browserPanes > section:nth-child(n) { padding: 0; border: 0; }
 }
 @media (prefers-reduced-motion: reduce) { button { transition: none; } }
 /* Must win over every display rule above */
@@ -811,11 +833,21 @@ input:not([hidden]) + .pickTags { margin-top: 12px; }
 </details>
 </section>
 <dialog id="browser" aria-labelledby="browserTitle">
-  <div id="browserHead"><h2 id="browserTitle">Modelle und LoRAs</h2><button type="button" id="browserClose">Weiter zum Prompt</button></div>
-  <input type="search" id="browserText" autocomplete="off" aria-label="Modelle und LoRAs suchen" placeholder="Suchen (Name oder Tag)">
-  <div id="browserGroups" class="choices" role="group" aria-label="Nach Basis filtern"></div>
-  <p id="browserInfo" role="status"></p>
-  <div id="browserList"></div>
+  <div id="browserHead"><h2 id="browserTitle">Modelle und LoRAs</h2><p id="browserInfo" role="status"></p><button type="button" id="browserClose">Schließen</button></div>
+  <div id="browserPanes">
+    <section aria-label="Modelle">
+      <h3>Modelle</h3>
+      <input type="search" id="browserModelText" autocomplete="off" aria-label="Modelle suchen" placeholder="Modell suchen (Name oder Tag)">
+      <div id="browserModels"></div>
+      <div id="browserMore" hidden><h4>Weitere LoRAs</h4><div id="browserPlaces" class="choices" role="group" aria-label="LoRAs ohne passendes Modell"></div></div>
+    </section>
+    <section aria-label="LoRAs">
+      <h3 id="browserPlace"></h3>
+      <input type="search" id="browserLoraText" autocomplete="off" aria-label="LoRAs suchen" placeholder="LoRA suchen (Name oder Tag)">
+      <div id="browserTags" class="choices pickTags" role="group" aria-label="LoRAs nach Tags filtern"></div>
+      <div id="browserLoras"></div>
+    </section>
+  </div>
 </dialog>
 <dialog id="tagEditor" aria-labelledby="tagLora">
   <h2 id="tagLora"></h2>
@@ -1109,7 +1141,7 @@ input:not([hidden]) + .pickTags { margin-top: 12px; }
 </section></template>
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
-  <p>Kopfkino <span id="version">0.25.2.0</span><span id="comfyVersion"></span></p>
+  <p>Kopfkino <span id="version">0.26.0.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -1779,6 +1811,13 @@ setInterval(connect, 5000);
 
 const PHASES = { checkpoint: "Modell wird geladen", unet: "Modell wird geladen", clip: "Modell wird geladen", vae: "Modell wird geladen", prompt: "Prompt wird ausgewertet",
   poseModel: "Haltung wird gelesen", people: "Haltung wird gelesen", found: "Haltung wird gelesen", joints: "Haltung wird gelesen", finder: "Modell wird geladen", mask: "Person wird gesucht", write: "Text wird geschrieben", negative: "Prompt wird ausgewertet", sample: "Modell wird auf die Grafikkarte geladen", decode: "Bild wird fertiggestellt", whole: "Bild wird fertiggestellt", save: "Bild wird gespeichert" };
+// What is being done, and with which file if one is being loaded; before its first step the sampler brings the model to the graphics card
+function phaseOf(node, graph) {
+  const at = node === "sample" ? graph?.unet ?? graph?.checkpoint : graph?.[node], { lora_name: lora, ...inputs } = at?.inputs ?? {};
+  if (lora) return `LoRA wird geladen: ${shownName(lora)}`;
+  const phase = PHASES[node] ?? "Wird vorbereitet", file = phase.includes("geladen") && Object.entries(inputs).find(([key]) => key.endsWith("_name"))?.[1];
+  return file ? `${phase}: ${modelOption(file)?.text ?? plainName(file)}` : phase;
+}
 function showProgress(job) {
   $("progress").hidden = !job.id || socket?.readyState !== WebSocket.OPEN;
   const p = progress[job.id], bar = $("bar"), silent = Math.floor((Date.now() - p?.at) / 60000);
@@ -1791,7 +1830,7 @@ function showProgress(job) {
   if (p?.node !== "sample" || !p.value) {
     if (p?.node === "decode" || p?.node === "save") bar.value = 1;
     else bar.removeAttribute("value"); // moves without a known end
-    $("detail").textContent = p?.node ? PHASES[p.node] ?? "Wird vorbereitet" : job.adopted ? "Läuft seit vor dem Neuladen" : "Wartet auf den Start";
+    $("detail").textContent = p?.node ? phaseOf(p.node, job.graph) : job.adopted ? "Läuft seit vor dem Neuladen" : "Wartet auf den Start";
     return;
   }
   bar.value = p.value / p.max;
@@ -1827,7 +1866,7 @@ async function run(prompt, job = {}) {
   const earlier = job.step ? "" : await known(job.earlier), prompt_id = earlier || (await api("/api/prompt", { method: "POST", headers: { "Content-Type": "application/json" },
     // Seeds go up to 2^64, more than a JS number holds, so the digits are unquoted after serializing
     body: JSON.stringify({ prompt, client_id: clientId, extra_data: { preview_method: "taesd" } }).replace(/"seed":"(\d+)"/, '"seed":$1') })).prompt_id;
-  Object.assign(job, { id: prompt_id, adopted: !!earlier });
+  Object.assign(job, { id: prompt_id, adopted: !!earlier, graph: prompt });
   if (!job.step) job.report?.(prompt_id); // not for the single pictures of two figures
   if (job.cancelled) await cancel(job); // clicked while the job was being sent
   for (let missing = false;;) {
@@ -2433,7 +2472,7 @@ const loraRows = () => [...document.querySelectorAll(".lora")];
 const fits = row => ["unbekannt", familyOf($("model").value)].includes(row.dataset.family);
 const readable = family => ({ krea2: "Krea 2", flux3: "FLUX 3", flux2klein: "FLUX.2 Klein 4B", zimage: "Z-Image", chroma: "Chroma", anima: "Anima", qwen21: "Qwen Image 2.1" })[family] ?? family;
 
-// Overview of all models and LoRAs, grouped by what they are made for. The file itself does not tell
+// Overview: the models on the left, on the right the LoRAs of the chosen one. The file itself does not tell
 // SDXL and what others built on it apart, so there Civitai's answer counts, else the file name
 const BUILT_ON_SDXL = { Illustrious: /illustrious/i, Pony: /pony/i, NoobAI: /noob/i };
 const UNKNOWN_BASE = "Basis unbekannt", WRONG_FOLDER = "Falscher Ordner", NO_MODEL = "Modell fehlt";
@@ -2459,53 +2498,68 @@ function modelFor(row) {
   const able = [...$("model").options].map(o => o.disabled ? "" : o.value).filter(x => x && familyOf(x) === row.dataset.family), group = groupOf(row.dataset.name, row.dataset.family);
   return able.find(x => groupOf(x, familyOf(x)) === group) ?? able[0];
 }
-let browserGroup = "", coverPictures = [];
+let browserPlace = "", coverPictures = []; // browserPlace: LoRAs that belong to no model here, "" for those of the chosen model
+const browserTags = new Set();
+const PLACE_HINTS = {
+  [UNKNOWN_BASE]: "Kopfkino erkennt nicht, zu welchem Modell diese LoRAs gehören. Sie lassen sich bei jedem auswählen.",
+  [NO_MODEL]: "Für diese LoRAs ist kein Modell installiert, deshalb lassen sie sich nicht auswählen. Unter dem Namen steht, wofür sie gemacht sind.",
+};
 function showBrowser() {
-  const files = browserFiles(), groups = new Map(), list = $("browserList"), top = list.scrollTop, at = document.activeElement, card = at?.closest(".card");
-  for (const x of files) groups.set(x.group, [...groups.get(x.group) ?? [], x]);
-  if (!groups.has(browserGroup)) browserGroup = "";
-  // What can be used stands first
-  const names = [...groups.keys()].sort((a, b) => groups.get(b).some(x => x.isModel) - groups.get(a).some(x => x.isModel) || a.localeCompare(b, "de"));
-  tagButtons($("browserGroups"), ["", ...names], x => x === browserGroup, x => { browserGroup = x; showBrowser(); list.scrollTop = 0; }, x => x ? `${x} (${groups.get(x).length})` : `Alle (${files.length})`);
-  const words = $("browserText").value.toLowerCase().split(/\s+/).filter(Boolean);
-  const matches = x => words.every(word => [x.file, x.label, ...x.tags].join("\n").toLowerCase().includes(word));
+  const files = browserFiles(), models = files.filter(x => x.isModel), loras = files.filter(x => !x.isModel), model = models.find(x => x.file === $("model").value);
+  const lists = [$("browserModels"), $("browserLoras")], tops = lists.map(x => x.scrollTop), at = document.activeElement, card = at?.closest(".card");
   const element = (type, textContent) => Object.assign(document.createElement(type), { textContent });
-  list.replaceChildren(...names.filter(x => !browserGroup || x === browserGroup).flatMap(name => {
-    const all = groups.get(name), found = all.filter(matches), models = found.filter(x => x.isModel), loras = found.filter(x => !x.isModel);
-    if (!found.length) return [];
-    const section = document.createElement("section"), hasModel = all.some(x => x.isModel);
-    const hint = name === UNKNOWN_BASE ? "Kopfkino erkennt nicht, zu welchem Modell diese LoRAs gehören. Sie lassen sich bei jedem auswählen."
-      : name in BUILT_ON_SDXL ? (hasModel ? "Baut auf SDXL auf. LoRAs für SDXL laufen hier auch, wirken aber oft schwächer." : "Dafür ist kein eigenes Modell installiert. Diese LoRAs laufen auch mit SDXL, wirken dort aber oft schwächer.")
-      : name === NO_MODEL && "Für diese LoRAs ist kein Modell installiert, deshalb lassen sie sich nicht auswählen. Unter dem Namen steht, wofür sie gemacht sind.";
-    section.append(element("h3", name));
-    if (hint) section.append(element("p", hint));
-    for (const [title, part] of [["Modelle", models], ["Passende LoRAs", loras]]) if (part.length) {
-      const grid = Object.assign(document.createElement("div"), { className: "cards" });
-      grid.append(...part.map(fileCard));
-      if (![UNKNOWN_BASE, WRONG_FOLDER, NO_MODEL].includes(name)) section.append(element("h4", `${title} (${part.length})`));
-      section.append(grid);
-    }
-    return section;
-  }));
-  if (!list.children.length) list.append(element("p", "Nichts gefunden."));
-  if ("SDXL" === browserGroup || browserGroup in BUILT_ON_SDXL || !browserGroup) list.append(...baseSearch(element));
+  const search = id => {
+    const words = $(id).value.toLowerCase().split(/\s+/).filter(Boolean);
+    return x => words.every(word => [x.file, x.label, x.isModel ? x.group : "", ...x.tags].join("\n").toLowerCase().includes(word));
+  };
+  const groupsOf = (list, first) => [...new Set(list.map(x => x.group))].sort((a, b) => (b === first) - (a === first) || a.localeCompare(b, "de"));
+  const found = models.filter(search("browserModelText"));
+  $("browserModels").replaceChildren(...groupsOf(found).flatMap(name => [element("h4", name), ...found.filter(x => x.group === name).map(fileCard)]));
+  if (!found.length) $("browserModels").append(element("p", "Nichts gefunden."));
+
+  const places = [UNKNOWN_BASE, NO_MODEL, WRONG_FOLDER].filter(name => loras.some(x => x.group === name));
+  if (!places.includes(browserPlace)) browserPlace = "";
+  $("browserMore").hidden = !places.length;
+  tagButtons($("browserPlaces"), places, x => x === browserPlace, x => { browserPlace = x === browserPlace ? "" : x; showBrowser(); $("browserLoras").scrollTop = 0; }, x => `${x} (${loras.filter(y => y.group === x).length})`);
+
+  const here = loras.filter(x => browserPlace ? x.group === browserPlace : x.family === model?.family), tags = [...new Set(here.flatMap(x => x.tags))].sort((a, b) => a.localeCompare(b, "de"));
+  for (const tag of browserTags) if (!tags.includes(tag)) browserTags.delete(tag);
+  $("browserPlace").textContent = `${browserPlace || `LoRAs für ${model?.label ?? "dieses Modell"}`} (${here.length})`;
+  $("browserTags").hidden = !tags.length;
+  tagButtons($("browserTags"), tags, tag => browserTags.has(tag), tag => { if (!browserTags.delete(tag)) browserTags.add(tag); showBrowser(); });
+  const matches = search("browserLoraText"), chosen = new Set(chosenLoras().map(x => x.name)), wanted = x => matches(x) && (!browserTags.size || x.tags.some(tag => browserTags.has(tag)));
+  const cards = list => {
+    const grid = Object.assign(document.createElement("div"), { className: "cards" });
+    grid.append(...[...list].sort((a, b) => chosen.has(b.file) - chosen.has(a.file)).map(fileCard));
+    return grid;
+  };
+  const shown = here.filter(wanted), elsewhere = $("browserLoraText").value.trim() ? loras.filter(x => !here.includes(x) && wanted(x)) : [];
+  $("browserLoras").replaceChildren(...browserPlace && PLACE_HINTS[browserPlace] ? [element("p", PLACE_HINTS[browserPlace])] : [], ...groupsOf(shown, model?.group).flatMap(name => [
+    // Only SDXL and what is built on it come as several groups for one model
+    ...browserPlace || name === model?.group ? [] : [element("h4", `Für ${name} gemacht`), element("p", "Laufen auch mit diesem Modell, wirken aber oft schwächer.")],
+    cards(shown.filter(x => x.group === name))]));
+  if (!shown.length) $("browserLoras").append(element("p", here.length ? "Nichts gefunden." : "Für dieses Modell ist keine LoRA im Ordner."));
+  if (elsewhere.length) $("browserLoras").append(element("h4", `Bei anderen Modellen gefunden (${elsewhere.length})`), element("p", "Ein Klick wählt das passende Modell gleich mit aus."), cards(elsewhere.map(x => ({ ...x, note: x.note || x.group }))));
+  if (asking || !browserPlace && model?.family === "SDXL") $("browserLoras").append(...baseSearch(element));
   showChosen();
   showCovers();
-  list.scrollTop = top;
-  if (card) [...list.querySelectorAll(".card")].find(x => x.dataset.name === card.dataset.name && x.dataset.model === card.dataset.model)?.querySelector("." + (at.className || "edit"))?.focus({ preventScroll: true });
+  lists.forEach((x, i) => { x.scrollTop = tops[i]; });
+  if (card) [...browserCards()].find(x => x.dataset.name === card.dataset.name && x.dataset.model === card.dataset.model)?.querySelector("." + (at.className || "edit"))?.focus({ preventScroll: true });
 }
+const browserCards = () => $("browserPanes").querySelectorAll(".card");
 function fileCard({ file, isModel, label, tags, note }) {
   const card = document.createElement("div"), cover = document.createElement("button"), line = document.createElement("div"), signs = document.createElement("div");
   card.className = "card";
   card.dataset.name = file;
   card.dataset.model = isModel ? "1" : "";
-  Object.assign(cover, { type: "button", className: "cover", ariaLabel: label + " verwenden", textContent: "Noch kein Bild", onclick: () => useFile(file, isModel) });
+  Object.assign(cover, { type: "button", className: "cover", ariaLabel: label + " verwenden", textContent: isModel ? "" : "Noch kein Bild", onclick: () => useFile(file, isModel) });
   line.append(Object.assign(document.createElement("span"), { className: "name", textContent: label, title: file }), editButton(file, isModel, label), binButton(file, isModel, label), sourceLink((isModel ? modelLinks : loraLinks).all[file], label));
   signs.className = "tags";
   signs.append(...tagSigns(tags));
   card.append(cover, line);
   if (note) card.append(Object.assign(document.createElement("p"), { textContent: note }));
   if (tags.length) card.append(signs);
+  if (isModel) card.onclick = e => { if (!e.target.closest("button, a")) cover.click(); }; // the picture is small there
   return card;
 }
 function binButton(file, isModel, label) {
@@ -2542,8 +2596,8 @@ async function removeFile(file, isModel, label) {
   info.textContent = status === 410 ? `„${label}“ war schon nicht mehr im Ordner.` : `„${label}“ liegt jetzt im Papierkorb von Windows.`;
 }
 function useFile(file, isModel) {
-  const row = isModel ? null : loraRow(file), model = isModel ? file : modelFor(row);
-  if ($("model").value !== model) {
+  const row = isModel ? null : loraRow(file), model = isModel ? file : modelFor(row), changed = $("model").value !== model;
+  if (changed) {
     $("model").value = model;
     $("model").onchange();
   }
@@ -2552,22 +2606,25 @@ function useFile(file, isModel) {
     box.checked = !box.checked;
     box.onchange();
   }
-  showChosen();
+  if (!isModel && !changed) return showChosen(); // the ticked ones move to the top only next time, not under the mouse
+  if (isModel) browserPlace = "";
+  showBrowser();
+  if (isModel) $("browserLoras").scrollTop = 0;
 }
 function showChosen() {
-  for (const card of $("browserList").querySelectorAll(".card")) {
+  for (const card of browserCards()) {
     const file = card.dataset.name, cover = card.querySelector(".cover"), row = card.dataset.model ? null : loraRow(file);
     cover.ariaPressed = String(row ? row.querySelector("[type=checkbox]").checked : $("model").value === file);
     cover.disabled = row ? $("loras").disabled || !modelFor(row) : modelOption(file).disabled;
   }
   const loras = chosenLoras().map(x => shownName(x.name));
-  $("browserInfo").textContent = `Ausgewählt: ${[$("model").selectedOptions[0].text, ...loras].join(" + ")}.` + (locked ? " Bei deinem Foto sind LoRAs und umgebaute Modelle gesperrt." : " Ein Klick auf ein Bild wählt aus.");
+  $("browserInfo").textContent = `Ausgewählt: ${[$("model").selectedOptions[0].text, ...loras].join(" + ")}.` + (locked ? " Bei deinem Foto sind LoRAs und umgebaute Modelle gesperrt." : "");
 }
 // The newest favourite made with it, else the newest picture; for a LoRA rather one that shows it alone
 function showCovers() {
   if (!$("browser").open) return;
   const known = coverPictures.filter(name => details.has(name) && !isTrashed(name));
-  for (const card of $("browserList").querySelectorAll(".card")) {
+  for (const card of browserCards()) {
     const file = card.dataset.name, made = known.filter(name => card.dataset.model ? details.get(name).model === file : details.get(name).loras.includes(file) && worked(file, details.get(name).model));
     const name = made.find(isStar) ?? (!card.dataset.model && made.find(x => details.get(x).loras.length === 1) || made[0]);
     if (!name || card.dataset.cover === name) continue;
@@ -2600,11 +2657,12 @@ function baseSearch(element) {
   return [go, info];
 }
 $("browserOpen").onclick = async () => {
-  $("browserText").value = "";
-  browserGroup = groupOf($("model").value, familyOf($("model").value));
+  $("browserModelText").value = $("browserLoraText").value = browserPlace = "";
+  browserTags.clear();
   $("browser").showModal();
   showBrowser();
-  $("browserList").scrollTop = 0;
+  $("browserLoras").scrollTop = 0;
+  $("browserModels").querySelector(".card:has([aria-pressed=true])")?.scrollIntoView({ block: "center" });
   try {
     await Promise.allSettled([favourites.load(), trash.load()]);
     coverPictures = await listPictures();
@@ -2612,7 +2670,7 @@ $("browserOpen").onclick = async () => {
     await readDetails(coverPictures);
   } catch { /* the overview also works without pictures */ }
 };
-$("browserText").oninput = showBrowser;
+$("browserModelText").oninput = $("browserLoraText").oninput = showBrowser;
 $("browserClose").onclick = () => { $("browser").close(); jumpTo("scene"); };
 $("tagEditor").onclose = () => { if ($("browser").open) showBrowser(); };
 
