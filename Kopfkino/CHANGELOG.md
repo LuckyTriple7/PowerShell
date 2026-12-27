@@ -2,6 +2,11 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.21.1.0] - 2026-12-27
+### Bilder erstellen
+- Geändert: In **Charaktere** lassen sich auch LoRAs von Personen ankreuzen und mitspeichern. Kopfkino weist darauf hin, dass dann alle Läufe ein ähnliches Gesicht haben.
+- Behoben: Steht im Formular ein Foto, das LoRAs sperrt, benutzt **Charaktere** eine dort noch angekreuzte LoRA nicht mehr unbemerkt mit.
+
 ## [0.21.0.0] - 2026-12-27
 ### Bilder erstellen
 - Neu: In **Szenen** lässt sich unter **Bild der Figur** direkt ein Bild aus **Meine Bilder** wählen. Die Figur daraus kommt dann in alle angekreuzten Szenen.

@@ -1050,7 +1050,7 @@ input:not([hidden]) + .pickTags { margin-top: 12px; }
 </dialog>
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
-  <p>Kopfkino <span id="version">0.21.0.0</span><span id="comfyVersion"></span></p>
+  <p>Kopfkino <span id="version">0.21.1.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -3319,7 +3319,7 @@ function showMarks() {
 // Model and LoRAs in the windows. The form keeps them, so they are the same everywhere
 function showPicks(dialog) {
   const model = dialog.querySelector("#makerModel, #catalogModel"), box = dialog.querySelector(".pick"), [search, tagBox, list] = box.lastElementChild.children, rows = locked ? [] : loraRows().filter(fits);
-  const off = row => dialog === $("maker") && isFigure(row.dataset.name), ticked = row => !off(row) && row.querySelector("[type=checkbox]").checked;
+  const ticked = row => row.querySelector("[type=checkbox]").checked;
   const sum = () => { box.firstElementChild.textContent = rows.filter(ticked).map(row => `${shownName(row.dataset.name)} (${row.querySelector("[type=number]").value.replace(".", ",")})`).join(", ") || "Keine ausgewählt"; };
   model.replaceChildren(...[...$("model").options].map(o => Object.assign(new Option(o.text, o.value), { disabled: o.disabled })));
   model.value = $("model").value;
@@ -3327,15 +3327,15 @@ function showPicks(dialog) {
   search.value = "";
   list.replaceChildren(...rows.sort((a, b) => ticked(b) - ticked(a)).map(row => {
     const name = row.dataset.name, line = document.createElement("div"), label = document.createElement("label"), words = document.createElement("span"), kept = row.querySelector("[type=number]");
-    const tick = Object.assign(document.createElement("input"), { type: "checkbox", autocomplete: "off", checked: ticked(row), disabled: off(row) });
+    const tick = Object.assign(document.createElement("input"), { type: "checkbox", autocomplete: "off", checked: ticked(row) });
     const strength = Object.assign(document.createElement("input"), { type: "number", min: -5, max: 5, step: "any", required: true, autocomplete: "off", value: kept.value, disabled: !tick.checked, ariaLabel: "Stärke von " + shownName(name) });
-    const info = off(row) ? "Person, bleibt hier aus" : wordsOf(name).length ? "Trigger Words: " + wordsOf(name).join(", ") : "";
+    const info = wordsOf(name).length ? "Trigger Words: " + wordsOf(name).join(", ") : "";
     tick.onchange = strength.onchange = () => {
       if (!strength.checkValidity()) strength.value = kept.value;
       strength.disabled = !tick.checked;
       setLora(row, tick.checked, strength.value);
       sum();
-      if (dialog === $("catalog")) fillWho();
+      dialog === $("catalog") ? fillWho() : showMakerInfo();
     };
     line.className = "pickRow";
     line.dataset.name = name;
@@ -3688,7 +3688,7 @@ $("makerMarks").append(...MARKS.map(([name]) => {
   label.append(Object.assign(document.createElement("input"), { type: "checkbox", autocomplete: "off" }), " " + name);
   return label;
 }));
-// The person of a LoRA would give its face to everyone
+// Whether a LoRA is a person, who gives the face to everyone
 const isFigure = name => !!loraWords.all[name] || tagsOf(name).some(tag => /^character$/i.test(tag));
 const characters = loraStore("characters.json"); // chosen features by name
 const makerChoice = () => ({ ...Object.fromEntries(Object.keys(MAKER_FIELDS).map(id => [id, makerField(id).value])), marks: MARKS.map(x => x[0]).filter((_, i) => $("makerMarks").querySelectorAll("input")[i].checked), extra: $("makerExtra").value, count: $("makerCount").value,
@@ -3707,22 +3707,23 @@ async function changeCharacters(edit, name, done) {
   } catch { $("makerInfo").textContent = "Die Auswahl konnte nicht gespeichert werden. Läuft das Programm noch?"; }
 }
 $("makerSaved").onchange = () => {
-  const x = characters.all[$("makerSaved").value], known = [...$("makerModel").options].find(o => o.value === x?.model);
+  const x = characters.all[$("makerSaved").value], notes = [], known = [...$("makerModel").options].find(o => o.value === x?.model);
   $("makerDelete").hidden = !x;
   if (!x) return;
   setMaker(x);
   keepSeed("");
   if (known && !known.disabled) { $("makerModel").value = x.model; $("makerModel").onchange(); }
-  else $("makerInfo").textContent = "Das gespeicherte Modell geht gerade nicht, es bleibt beim eingestellten.";
+  else notes.push("Das gespeicherte Modell geht gerade nicht, es bleibt beim eingestellten.");
   if (x.loras && !locked) { // older ones have none and change nothing
-    const rows = loraRows().filter(row => fits(row) && !isFigure(row.dataset.name)), left = x.loras.filter(l => !rows.some(row => row.dataset.name === l.name)).map(l => `„${shownName(l.name)}“`);
+    const rows = loraRows().filter(fits), left = x.loras.filter(l => !rows.some(row => row.dataset.name === l.name)).map(l => `„${shownName(l.name)}“`);
     for (const row of rows) {
       const kept = x.loras.find(l => l.name === row.dataset.name);
       setLora(row, !!kept, kept?.strength);
     }
     showPicks($("maker"));
-    if (left.length) $("makerInfo").textContent += ` Nicht mehr verfügbar oder nicht passend: ${left.join(", ")}.`;
+    if (left.length) notes.push(`Nicht mehr verfügbar oder nicht passend: ${left.join(", ")}.`);
   }
+  showMakerInfo(notes);
   rememberMaker();
   drawAgain();
 };
@@ -3730,7 +3731,7 @@ $("makerSave").onclick = async () => {
   if (!$("makerForm").reportValidity()) return;
   let name = prompt("Name für diese Auswahl:", $("makerSaved").value)?.trim().replace(/\s+/g, " ");
   if (!name) return;
-  const x = { ...makerChoice(), model: $("model").value, loras: chosenLoras().filter(l => !isFigure(l.name)) };
+  const x = { ...makerChoice(), model: $("model").value, loras: chosenLoras() };
   await characters.load().catch(() => {}); // changeCharacters reports it
   name = Object.keys(characters.all).find(y => y.toLowerCase() === name.toLowerCase()) ?? name;
   if (Object.hasOwn(characters.all, name) && !confirm(`„${name}“ gibt es schon. Überschreiben?`)) return;
@@ -3747,9 +3748,9 @@ $("makerModel").onchange = () => {
   showPicks($("maker"));
   showMakerInfo();
 };
-function showMakerInfo() {
-  const left = chosenLoras().filter(x => isFigure(x.name)).map(x => `„${shownName(x.name)}“`);
-  $("makerInfo").textContent = [left.length && `${left.join(" und ")} bleibt dabei aus, sonst hätten alle dasselbe Gesicht.`, familyOf($("model").value) !== "krea2" && `Die Texte sind für Krea 2 geschrieben, eingestellt ist „${shownModel($("model").value)}“.`].filter(Boolean).join(" ");
+function showMakerInfo(notes = []) {
+  const figures = (locked ? [] : chosenLoras()).filter(x => isFigure(x.name)).map(x => `„${shownName(x.name)}“`);
+  $("makerInfo").textContent = [figures.length && `Das Gesicht kommt von ${figures.join(" und ")}, alle Charaktere sehen sich also ähnlich.`, familyOf($("model").value) !== "krea2" && `Die Texte sind für Krea 2 geschrieben, eingestellt ist „${shownModel($("model").value)}“.`, ...notes].filter(Boolean).join(" ");
 }
 function keepSeed(seed) {
   makerSeed = seed;
@@ -3839,7 +3840,7 @@ $("makerForm").onsubmit = e => {
   if (["steps", "cfg"].some(id => !$(id).checkValidity())) return void ($("makerInfo").textContent = "Im Formular stimmt etwas bei „Genaue Werte“ nicht. Prüfe Schritte und CFG.");
   const chosen = people.slice(0, Number($("makerCount").value)), settings = readSettings(), extra = makerExtra();
   settings[0] = false; // no picture to be like
-  settings[4] = settings[4].filter(x => !isFigure(x.name));
+  if (locked) settings[4] = []; // as the window says
   enqueue(newOrder("maker", { label: `Neue Charaktere: ${chosen[0].note}${chosen.length > 1 ? " …" : ""}`, picks: chosen.map(x => x.text), notes: chosen.map(x => x.note), persons: chosen.map(x => ({ ...x.chosen, extra })), extra, english: $("english").checked, first: makerSeed && $("makerSame").checked ? makerSeed : String(Math.floor(Math.random() * 2 ** 48)), settings, exact: readValues(),
     sizes: chosen.map(x => fit(...makerShape(x).split(":").map(Number), settings[2])) }));
   $("maker").close();

@@ -2285,7 +2285,7 @@ def test_baukasten():
                 page.select_option("#maker-" + name, value)
         page.click("#makerOpen")
         page.wait_for_selector("#maker[open]")
-        assert "bleibt dabei aus" in k.text("#makerInfo") and k.text("#makerGo") == "6 Charaktere erstellen"
+        assert "Das Gesicht kommt von „stil“" in k.text("#makerInfo") and k.text("#makerGo") == "6 Charaktere erstellen"
         # Everything by chance: complete sentences, nothing that does not go together
         for x in drawn():
             text, note = x["text"], x["note"]
@@ -2319,7 +2319,7 @@ def test_baukasten():
         page.wait_for_function("!working && document.querySelector('#status').textContent.startsWith('Fertig')")
         assert len(k.jobs) == 3 and k.jobs[0]["prompt"]["inputs"]["text"] == first
         assert len({g["prompt"]["inputs"]["text"] for g in k.jobs}) == 3 == len({g["sample"]["inputs"]["seed"] for g in k.jobs})
-        assert not any("stil.safetensors" in model_chain(g) for g in k.jobs), "nobody gets the face of the LoRA"
+        assert all("stil.safetensors" in model_chain(g) for g in k.jobs), "the ticked person counts"
         size = k.jobs[0]["latent"]["inputs"]
         assert size["width"] < 0.72 * size["height"] and "Frau · 33 Jahre" in k.text("#caption") and k.value("#scene") == ""
         page.click("#again")
@@ -2552,7 +2552,21 @@ def test_loras_im_fenster():
         page.wait_for_selector("#maker[open]")
         assert summary("maker") == "Keine ausgewählt"
         page.click("#maker .pick summary")
-        assert pick("maker", "zweite").locator("[type=checkbox]").is_disabled() and "bleibt hier aus" in pick("maker", "zweite").text_content(), "the person of a LoRA"
+        # The person of a LoRA can be ticked too, is kept with the character and comes back
+        pick("maker", "zweite").locator("[type=checkbox]").check()
+        assert summary("maker") == "zweite (1)" and "Das Gesicht kommt von „zweite“" in k.text("#makerInfo")
+        page.evaluate("prompt = () => 'Mit Person'")
+        page.click("#makerSave")
+        k.wait_text("#makerInfo", "gespeichert")
+        assert k.stored["/userdata/characters.json"]["Mit Person"]["loras"] == [{"name": "zweite.safetensors", "strength": 1}]
+        page.click("#maker .pick summary")
+        pick("maker", "zweite").locator("[type=checkbox]").uncheck()
+        assert summary("maker") == "Keine ausgewählt" and k.text("#makerInfo") == ""
+        page.select_option("#makerSaved", "")
+        page.select_option("#makerSaved", "Mit Person")
+        assert summary("maker") == "zweite (1)" and "Das Gesicht kommt von „zweite“" in k.text("#makerInfo")
+        assert page.is_visible("#maker .pickRow")
+        pick("maker", "zweite").locator("[type=checkbox]").uncheck()
         assert pick("maker", "alt").count() == 0, "another model"
         pick("maker", "stil").locator("[type=checkbox]").check()
         pick("maker", "stil").locator("[type=number]").fill("0.7")
@@ -2606,7 +2620,15 @@ def test_loras_im_fenster():
             page.click(f"#{window}Open")
             page.click(f"#{window} .pick summary")
             assert page.locator(f"#{window} .pickRow").count() == 0 and "gesperrt" in k.text(f"#{window} .pickRows")
-            page.click(f"#{window}Close")
+            if window == "catalog":
+                page.click("#catalogClose")
+        # So none is used in secret either, although one is still ticked in the form
+        assert page.evaluate("chosenLoras().length") and not k.text("#makerInfo").startswith("Das Gesicht")
+        jobs = len(k.jobs)
+        page.fill("#makerCount", "1")
+        page.click("#makerGo")
+        page.wait_for_function("!working && document.querySelector('#status').textContent.startsWith('Fertig')")
+        assert len(k.jobs) == jobs + 1 and not {"stil.safetensors", "zweite.safetensors"} & set(model_chain(k.jobs[-1]))
 
 
 def test_charakter_anpassen():
