@@ -1039,7 +1039,7 @@ def test_hinweise():
     """The settings of the model stand together, the LoRAs last. The "i" explains samplers and schedulers for the chosen model."""
     with kopfkino() as k:
         page = k.page
-        order = ["model", "mode", "format", "size", "count", "exact", "keep", "loraFold", "pairFold", "actions"]
+        order = ["model", "exact", "keep", "mode", "format", "size", "count", "loraFold", "pairFold", "actions"]
         assert page.evaluate("ids => [...document.querySelectorAll(ids.map(x => '#' + x).join())].map(x => x.id)", order) == order
         page.keyboard.press("Alt+Digit3")
         assert page.evaluate("document.activeElement.id") == "format"

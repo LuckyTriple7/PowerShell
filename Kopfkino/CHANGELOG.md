@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.17.1.0] - 2026-12-27
+### Bilder erstellen
+- **Genaue Werte** und **Startwert behalten** stehen jetzt direkt unter dem Modell.
+
 ## [0.17.0.1] - 2026-12-27
 ### Modelle
 - Behoben: **Von der Modellseite laden** meldete immer, die Seite sei nicht erreichbar. Nach dem Update muss Kopfkino einmal neu gestartet werden.

@@ -550,32 +550,6 @@ section:first-child > .sceneHead { margin-top: 0; }
   <div id="modelTags" class="tags"></div>
   <p id="modelFilterInfo" role="status" hidden></p>
   <p id="modelInfo" role="status" hidden></p>
-  <div id="negbox" hidden>
-    <label for="negative">Was soll nicht zu sehen sein? (negativer Prompt, optional)</label>
-    <input id="negative" placeholder="unscharf, Text, Wasserzeichen">
-  </div>
-  <div id="modebox">
-    <div id="variant">
-    <label for="mode">Variante</label>
-    <select id="mode"><option value="normal">Standard</option><option value="rebalance">Rebalance (dein Workflow)</option></select>
-    </div>
-    <fieldset id="balance" hidden disabled>
-      <legend>Rebalance-Werte</legend>
-      <label for="preset">Vorgabe laden</label>
-      <select id="preset"><option value="1,1,1,1,1,1,1,1,1,1,32,1,1">Dein Workflow</option><option value="1,1,1,1,1,1,1,2.5,5,1.1,4,1,1">Standard des Entwicklers</option><option value="1,1,1,1,1,1,1,2.5,5,1.1,4,1,2">Rezept: Entwickler-Werte, doppelt stark</option><option value="1,1,1,1,1,1,1,1,1,1,1,1,1">Alles auf 1 (ohne Wirkung)</option></select>
-      <div id="weights"></div>
-      <label for="multiplier">Gesamtregler (multiplier)</label>
-      <input type="number" id="multiplier" value="1" min="0" max="100" step="any" required>
-    </fieldset>
-  </div>
-  <div id="formatbox">
-    <label for="format">Bildformat</label>
-    <select id="format"><option value="">Automatisch: quadratisch</option><option value="1:1">Quadratisch 1:1</option><option value="3:4">Hochformat 3:4</option><option value="2:3">Hochformat 2:3</option><option value="9:16">Hochformat 9:16 (Handy)</option><option value="4:3">Querformat 4:3</option><option value="3:2">Querformat 3:2</option><option value="16:9">Querformat 16:9 (Bildschirm)</option></select>
-  </div>
-  <label for="size">Bildgröße</label>
-  <select id="size"><option value="1">Normal (1 Megapixel)</option><option value="1.5">1,5 Megapixel</option><option value="2">Groß (2 Megapixel)</option><option value="2.5">2,5 Megapixel</option><option value="3">3 Megapixel</option><option value="3.5">3,5 Megapixel</option><option value="4">Sehr groß (4 Megapixel)</option></select>
-  <label for="count">Anzahl Varianten (bei Szenen: je Szene)</label>
-  <select id="count"><option value="1">1 Bild</option><option value="2">2 Varianten</option><option value="3">3 Varianten</option><option value="4">4 Varianten</option><option value="6">6 Varianten</option><option value="8">8 Varianten</option></select>
   <details id="exact">
     <summary>Genaue Werte (Startwert, Schritte, Sampler, Breite und Höhe)</summary>
     <div class="starred"><label for="seed">Startwert (Seed), leer = Zufall</label><button type="button" id="roll" title="Neuen Startwert würfeln" aria-label="Neuen Startwert würfeln"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="4"/><path stroke-width="4" d="M8 8v.01M16 8v.01M8 16v.01M16 16v.01"/></svg></button></div>
@@ -608,6 +582,32 @@ section:first-child > .sceneHead { margin-top: 0; }
     </fieldset>
   </details>
   <label class="check"><input type="checkbox" id="keep"> Startwert behalten (zum Vergleichen von Einstellungen)</label>
+  <div id="negbox" hidden>
+    <label for="negative">Was soll nicht zu sehen sein? (negativer Prompt, optional)</label>
+    <input id="negative" placeholder="unscharf, Text, Wasserzeichen">
+  </div>
+  <div id="modebox">
+    <div id="variant">
+    <label for="mode">Variante</label>
+    <select id="mode"><option value="normal">Standard</option><option value="rebalance">Rebalance (dein Workflow)</option></select>
+    </div>
+    <fieldset id="balance" hidden disabled>
+      <legend>Rebalance-Werte</legend>
+      <label for="preset">Vorgabe laden</label>
+      <select id="preset"><option value="1,1,1,1,1,1,1,1,1,1,32,1,1">Dein Workflow</option><option value="1,1,1,1,1,1,1,2.5,5,1.1,4,1,1">Standard des Entwicklers</option><option value="1,1,1,1,1,1,1,2.5,5,1.1,4,1,2">Rezept: Entwickler-Werte, doppelt stark</option><option value="1,1,1,1,1,1,1,1,1,1,1,1,1">Alles auf 1 (ohne Wirkung)</option></select>
+      <div id="weights"></div>
+      <label for="multiplier">Gesamtregler (multiplier)</label>
+      <input type="number" id="multiplier" value="1" min="0" max="100" step="any" required>
+    </fieldset>
+  </div>
+  <div id="formatbox">
+    <label for="format">Bildformat</label>
+    <select id="format"><option value="">Automatisch: quadratisch</option><option value="1:1">Quadratisch 1:1</option><option value="3:4">Hochformat 3:4</option><option value="2:3">Hochformat 2:3</option><option value="9:16">Hochformat 9:16 (Handy)</option><option value="4:3">Querformat 4:3</option><option value="3:2">Querformat 3:2</option><option value="16:9">Querformat 16:9 (Bildschirm)</option></select>
+  </div>
+  <label for="size">Bildgröße</label>
+  <select id="size"><option value="1">Normal (1 Megapixel)</option><option value="1.5">1,5 Megapixel</option><option value="2">Groß (2 Megapixel)</option><option value="2.5">2,5 Megapixel</option><option value="3">3 Megapixel</option><option value="3.5">3,5 Megapixel</option><option value="4">Sehr groß (4 Megapixel)</option></select>
+  <label for="count">Anzahl Varianten (bei Szenen: je Szene)</label>
+  <select id="count"><option value="1">1 Bild</option><option value="2">2 Varianten</option><option value="3">3 Varianten</option><option value="4">4 Varianten</option><option value="6">6 Varianten</option><option value="8">8 Varianten</option></select>
   <div id="lorabox">
     <details id="loraFold" open>
     <summary>LoRAs (mehrere möglich)<span id="loraCount"></span></summary>
@@ -1011,7 +1011,7 @@ section:first-child > .sceneHead { margin-top: 0; }
 </dialog>
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
-  <p>Kopfkino <span id="version">0.17.0.1</span><span id="comfyVersion"></span></p>
+  <p>Kopfkino <span id="version">0.17.1.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
