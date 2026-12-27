@@ -988,7 +988,7 @@ section:first-child > .sceneHead { margin-top: 0; }
 </dialog>
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
-  <p>Kopfkino <span id="version">0.15.2.0</span><span id="comfyVersion"></span></p>
+  <p>Kopfkino <span id="version">0.15.2.1</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -2786,19 +2786,20 @@ async function readWildcards(file) {
   return [tidy(file.name) || "Liste", lists];
 }
 function showWildcards(chosen = $("wildList").value) {
-  $("wildList").replaceChildren(...Object.keys(wildcards.all).sort((a, b) => a.localeCompare(b, "de", { numeric: true })).map(file => {
+  $("wildList").replaceChildren(new Option("Wildcard-Liste wählen", ""), ...Object.keys(wildcards.all).sort((a, b) => a.localeCompare(b, "de", { numeric: true })).map(file => {
     const group = Object.assign(document.createElement("optgroup"), { label: file });
     group.append(...wildcardLists().filter(x => x.file === file).map(x => new Option(`${x.list} (${x.lines.length})`, x.full)));
     return group;
   }));
   if ([...$("wildList").options].some(o => o.value === chosen)) $("wildList").value = chosen;
-  $("wildList").hidden = $("wildBox").hidden = $("wildRename").hidden = $("wildDelete").hidden = !$("wildList").options.length;
+  $("wildList").hidden = $("wildList").options.length < 2;
   showWildLines();
 }
 // shortcut: only the first 300 lines of a list can be ticked, add a search when someone needs the others
 const wildMarks = new Set(), WILD_SHOWN = 300, wildLines = () => wildcardLists().find(x => x.full === $("wildList").value)?.lines ?? [];
 let wildShown = "";
 function showWildLines() {
+  $("wildBox").hidden = $("wildRename").hidden = $("wildDelete").hidden = !$("wildList").value;
   const lines = wildLines(), top = $("wildLines").scrollTop, same = wildShown === $("wildList").value;
   if (!same) wildMarks.clear();
   wildShown = $("wildList").value;
@@ -3923,7 +3924,9 @@ $("clear").onclick = () => {
   $("pose").onchange();
   $("second").onchange();
   showTraits();
-  $("exact").open = false;
+  showWildcards(""); // the files stay
+  $("wildInfo").textContent = "";
+  $("exact").open = $("randomFold").open = false;
   $("notes").hidden = true;
   if (!working) {
     $("link").hidden = $("variants").hidden = $("translated").hidden = $("trainMade").hidden = true;

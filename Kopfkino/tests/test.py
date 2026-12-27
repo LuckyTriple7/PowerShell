@@ -332,9 +332,18 @@ def test_wildcards():
         k.wait_text("#wildInfo", "4 Listen geladen")
         assert "kaputt.zip“ lässt sich nicht lesen" in k.text("#wildInfo")
         names = page.evaluate("[...document.querySelector('#wildList').options].map(o => o.value)")
-        assert sorted(names) == ["Hüte alt", "Welt/pack/kreis", "Welt/pack/orte", "Welt/pack/wetter"], names
+        assert sorted(names) == ["", "Hüte alt", "Welt/pack/kreis", "Welt/pack/orte", "Welt/pack/wetter"], names
         k.open()
         page.wait_for_selector("#wildList", state="visible")
+        # A reset closes the list and forgets the ticks, the files stay
+        page.select_option("#wildList", "Hüte alt")
+        page.click("#wildAll")
+        page.click("#clear")
+        assert k.value("#wildList") == "" and not page.evaluate("document.querySelector('#randomFold').open")
+        page.click("#randomFold summary")
+        assert page.is_visible("#wildList") and page.is_hidden("#wildBox") and page.is_hidden("#wildDelete")
+        page.select_option("#wildList", "Hüte alt")
+        assert page.is_visible("#wildBox") and page.is_disabled("#wildUse")
         page.fill("#random", "Hut: __Hüte alt__")
         page.select_option("#wildList", "Welt/pack/orte")
         page.click("#wildAdd")
