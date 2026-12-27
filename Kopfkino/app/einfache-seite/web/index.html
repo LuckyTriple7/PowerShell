@@ -978,7 +978,7 @@ section:first-child > .sceneHead { margin-top: 0; }
 </dialog>
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
-  <p>Kopfkino <span id="version">0.15.0.0</span><span id="comfyVersion"></span></p>
+  <p>Kopfkino <span id="version">0.15.0.1</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -3326,7 +3326,7 @@ const MAKER = {
     skin: ["Hautton", [["Sehr hell", "very fair porcelain skin"], ["Hell", "fair skin"], ["Oliv", "olive skin"], ["Hellbraun", "light brown skin"], ["Braun", "warm brown skin"], ["Dunkelbraun", "deep brown skin"], ["Sehr dunkel", "very dark ebony skin"]]],
     // The last words are for a portrait, where hips and belly would pull the camera back
     build: ["Körperbau", [["Schlank", "a slim build", "", "a slender neck and slim shoulders"], ["Durchschnittlich", "an average build", "", "an average build"], ["Sportlich", "an athletic lean build with toned arms and shoulders", "", "an athletic neck and toned shoulders"], ["Muskulös", "a muscular build with broad shoulders and strong arms", "", "a strong neck and broad muscular shoulders"], ["Kräftig", "a stocky broad build", "", "a thick neck and broad heavy shoulders"], ["Kurvig", "a curvy build with full hips", "woman", "soft rounded shoulders"], ["Mollig", "a chubby soft build with a round belly", "", "a soft full neck and round chubby shoulders"], ["Sehr dünn", "a very thin bony build", "rare", "a thin neck and visible collarbones"], ["Sehr dick", "a very heavy large build", "rare", "a heavy double chin and very wide shoulders"]]],
-    height: ["Größe (ganze Figur)", [["Klein", "short in height"], ["Mittelgroß", "of average height"], ["Groß", "tall with long legs"]]],
+    height: ["Größe", [["Klein", "short in height"], ["Mittelgroß", "of average height"], ["Groß", "tall with long legs"]]],
   },
   "Haare": {
     hair: ["Haarfarbe", [["Hellblond", "light blond"], ["Blond", "golden blond"], ["Dunkelblond", "dark blond"], ["Rot", "natural copper red"], ["Hellbraun", "light brown"], ["Braun", "chestnut brown"], ["Dunkelbraun", "dark brown"], ["Schwarz", "black"], ["Grau meliert", "salt-and-pepper"], ["Grau", "silver gray"], ["Weiß", "white"], ["Platinblond", "bleached platinum blond"], ["Rosa", "pastel pink"], ["Blau", "deep blue"]]],
@@ -3415,7 +3415,6 @@ function showFitting() {
     makerField(id).value = fitting.some(x => x[0] === old) ? old : "";
   }
   makerField("beard").disabled = other === "man";
-  makerField("height").disabled = !["", "Ganze Figur"].includes(makerField("shot").value);
 }
 function drawAgain() {
   if (!$("makerForm").checkValidity()) return; // the button reports it
@@ -3466,6 +3465,11 @@ $("makerOpen").onclick = () => {
 };
 $("makerForm").oninput = e => {
   if (e.target === $("makerExtra")) return showPerson();
+  const height = makerField("height").value, shot = makerField("shot");
+  if (e.target === makerField("height") && height && shot.value !== "Ganze Figur") {
+    shot.value = "Ganze Figur";
+    $("makerInfo").textContent = "Der Ausschnitt steht jetzt auf „Ganze Figur“, sonst sieht man die Größe nicht.";
+  } else if (e.target === shot) $("makerInfo").textContent = height && !["", "Ganze Figur"].includes(shot.value) ? "Die Größe zählt nur bei „Ganze Figur“." : "";
   if (!$("makerForm").checkValidity()) return;
   localStorage.maker = JSON.stringify({ ...Object.fromEntries(Object.keys(MAKER_FIELDS).map(id => [id, makerField(id).value])), marks: MARKS.map(x => x[0]).filter((_, i) => $("makerMarks").querySelectorAll("input")[i].checked), count: $("makerCount").value });
   e.target === $("makerCount") ? showPerson() : drawAgain();

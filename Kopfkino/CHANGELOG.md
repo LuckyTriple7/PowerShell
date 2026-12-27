@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.15.0.1] - 2026-12-27
+### Bilder erstellen
+- Behoben: Bei **Charakter erschaffen** war die Größe beim Porträt gesperrt. Sie lässt sich jetzt immer auswählen und stellt den Ausschnitt auf „Ganze Figur“.
+
 ## [0.15.0.0] - 2026-12-27
 ### Bilder erstellen
 - Neu: **Charakter erschaffen**, ein Baukasten für neue Figuren. Merkmale wie Alter, Herkunft, Frisur und Körperbau auswählen oder würfeln lassen, dazu die Zahl der Läufe. Jeder Lauf ergibt eine andere Person vor neutralem Hintergrund.
