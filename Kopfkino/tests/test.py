@@ -791,6 +791,128 @@ def test_unterordner():
         assert not k.errors, k.errors
 
 
+def test_explorer():
+    """Two panes to sort pictures and folders by dragging or with keys."""
+    with kopfkino() as k:
+        page, press, asked = k.page, k.page.keyboard.press, []
+        page.on("dialog", lambda d: asked.append(d.message))
+        for text in ("Eins", "Zwei", "Drei", "Vier"):
+            k.create(text)
+        one, two, three, four = k.pictures
+        k.stored["/userdata/picture-folders.json"] = {"Mia": [one], "Mia/Strand": [], "Wald": []}
+        k.gallery()
+        page.click("#explorerOpen")
+        left, right = page.locator(".pane").nth(0), page.locator(".pane").nth(1)
+
+        def row(pane, place):
+            return pane.locator(f'[data-place="{place}"]')
+
+        def tile(pane, name):
+            return pane.locator(f'[data-name="{name}"]')
+
+        def names(pane, only=""):
+            return [x.get_attribute("data-name") for x in pane.locator(f".paneList > div{only}").all()]
+
+        def stored(**wanted):
+            wanted = {x.replace("__", "/"): sorted(y) for x, y in wanted.items()}
+            page.wait_for_function("wanted => JSON.stringify(Object.entries(folders.all).map(([x, y]) => [x, [...y].sort()]).sort()) === JSON.stringify(Object.entries(wanted).sort())", arg=wanted)
+            assert {x: sorted(y) for x, y in k.stored["/userdata/picture-folders.json"].items()} == wanted
+
+        def undo():
+            page.click("#explorerUndo")
+            k.wait_text("#explorerInfo", "Rückgängig gemacht")
+        assert names(left) == [four, three, two, one] and names(right) == [one] and right.locator("h3").inner_text() == "Mia 1 Bild"
+        # Marking as in Windows; dragging one of them takes all along, an unmarked one goes alone
+        row(left, "none").click()
+        tile(left, four).click()
+        tile(left, two).click(modifiers=["Shift"])
+        tile(left, three).click(modifiers=["Control"])
+        assert names(left, "[aria-selected=true]") == [four, two]
+        tile(left, four).drag_to(row(left, "f:Mia/Strand"))
+        stored(Mia=[one], Mia__Strand=[four, two], Wald=[])
+        k.wait_text("#explorerInfo", "2 Bilder verschoben: Mia › Strand")
+        assert names(left) == [three]
+        tile(left, three).drag_to(right.locator(".paneList"))
+        stored(Mia=[one, three], Mia__Strand=[four, two], Wald=[])
+        assert names(right) == [three, one], "only what lies directly in it"
+        # Back again, step by step, each to where it was
+        row(left, "all").click()
+        left.locator(".every").click()
+        left.locator(".move").click()
+        stored(Mia=[one, two, three, four], Mia__Strand=[], Wald=[])
+        undo()
+        stored(Mia=[one, three], Mia__Strand=[four, two], Wald=[])
+        undo()
+        undo()
+        stored(Mia=[one], Mia__Strand=[], Wald=[])
+        assert page.is_disabled("#explorerUndo")
+        # Nothing goes to "Alle", no folder into itself
+        tile(right, one).drag_to(row(right, "all"))
+        row(left, "f:Mia").drag_to(row(left, "f:Mia/Strand"))
+        page.wait_for_timeout(100)
+        stored(Mia=[one], Mia__Strand=[], Wald=[])
+        # A folder takes its pictures and subfolders along, and the other pane stays in it
+        row(left, "f:Mia").drag_to(row(left, "f:Wald"))
+        stored(Wald=[], Wald__Mia=[one], Wald__Mia__Strand=[])
+        assert right.locator("h3").inner_text() == "Wald › Mia 1 Bild, 1 markiert" and names(right) == [one]
+        row(right, "f:Wald/Mia").drag_to(row(right, "all"))
+        stored(Wald=[], Mia=[one], Mia__Strand=[])
+        # Folding
+        row(left, "f:Mia").locator(".twist").click()
+        assert row(left, "f:Mia/Strand").count() == 0 and row(right, "f:Mia/Strand").count() == 1
+        row(left, "f:Mia").click()
+        press("ArrowRight")
+        assert row(left, "f:Mia/Strand").count() == 1
+        # New, renamed and deleted with keys; the pictures survive
+        page.evaluate("prompt = () => 'Kim'")
+        press("F2")
+        stored(Wald=[], Kim=[one], Kim__Strand=[])
+        assert left.locator("h3").inner_text() == "Kim 1 Bild" and right.locator("h3").inner_text().startswith("Kim ")
+        page.evaluate("prompt = () => 'Wald'")
+        press("F2")
+        page.wait_for_timeout(100)
+        assert page.evaluate("folderNames()") == ["Kim", "Kim/Strand", "Wald"]
+        k.stored["/userdata/picture-folders.json"]["Wald"] = []
+        page.evaluate("prompt = () => 'Abend'")
+        press("F7")
+        stored(Wald=[], Kim=[one], Kim__Strand=[], Kim__Abend=[])
+        assert left.locator("h3").inner_text() == "Kim › Abend 0 Bilder"
+        row(left, "f:Kim").focus()
+        page.keyboard.press("Enter")
+        press("Delete")
+        stored(Wald=[])
+        assert len(asked) == 1 and "mit allen Unterordnern" in asked[0] and left.locator("h3").inner_text().startswith("Alle")
+        # Pictures with keys, the bin and back
+        tile(left, four).focus()
+        press("Space")
+        press("Shift+ArrowRight")
+        assert names(left, "[aria-selected=true]") == [four, three]
+        press("Enter")
+        page.wait_for_selector("#zoom[open]")
+        press("Escape")
+        page.wait_for_selector("#zoom", state="hidden")
+        assert page.is_visible("#explorer")
+        press("Delete")
+        page.wait_for_function("Object.keys(trash.all).length === 2")
+        assert names(left) == [two, one] and len(asked) == 1 and not k.deleted
+        press("Control+z")
+        page.wait_for_function("Object.keys(trash.all).length === 0")
+        row(right, "f:Wald").click()
+        tile(left, one).drag_to(row(left, "trash"))
+        page.wait_for_function("Object.keys(trash.all).length === 1")
+        row(left, "trash").click()
+        tile(left, one).drag_to(right.locator(".paneList"))
+        stored(Wald=[one])
+        page.wait_for_function("Object.keys(trash.all).length === 0")
+        # A failure is said here, not behind the window
+        page.evaluate("folders.change = () => Promise.reject(), 0")
+        tile(right, one).drag_to(row(right, "none"))
+        k.wait_text("#explorerInfo", "nicht gespeichert")
+        assert names(right) == [one]
+        press("Escape")
+        page.wait_for_selector("#explorer", state="hidden")
+
+
 def test_startordner():
     with kopfkino() as k:
         page, meer = k.page, "#folders button[data-tag='f:Meer']"

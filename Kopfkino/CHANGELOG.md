@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.25.0.0] - 2026-12-27
+### Meine Bilder
+- Neu: **Explorer** mit zwei Spalten, jede mit Ordnerbaum und Bildern. Bilder und ganze Ordner lassen sich mit der Maus verschieben, Ordner anlegen, umbenennen und löschen. **Rückgängig** nimmt Verschieben und Umbenennen zurück.
+
 ## [0.24.0.0] - 2026-12-27
 ### Meine Bilder
 - Neu: Tasten für fast alle Knöpfe, im geöffneten Bild und bei angehakten Bildern. Sie stehen in der Hilfe und im Hinweis am Knopf.

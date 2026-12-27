@@ -1,6 +1,6 @@
 # Kopfkino
 
-Aktuelle Version: **0.24.0.0**. Änderungen stehen in [`CHANGELOG.md`](CHANGELOG.md).
+Aktuelle Version: **0.25.0.0**. Änderungen stehen in [`CHANGELOG.md`](CHANGELOG.md).
 
 Bilder mit KI auf dem eigenen Windows-Rechner erstellen, ohne Konto und ohne Cloud. Kopfkino ist eine einfache deutsche Oberfläche für [ComfyUI](https://github.com/Comfy-Org/ComfyUI). Der Installer richtet alles ein: ComfyUI, die Bildmodelle, die Seite und ein Desktop-Symbol.
 
@@ -139,6 +139,7 @@ Kopfkino öffnet sich in einem eigenen Fenster ohne Adressleiste (Chrome oder Ed
 - **Kommentar:** Im geöffneten Bild lässt sich eine eigene Notiz eintragen. Sie steht in der Bilddatei, bei verschlüsselten Bildern ebenfalls verschlüsselt, und die Suche in **Meine Bilder** findet sie. Das geht nur bei PNG-Bildern. Wer die Originaldatei weitergibt, gibt den Kommentar mit, in JPG-Kopien und Trainingsbildern steht er nicht.
 - **Unpassende LoRA entfernen:** Nennt ein älteres Bild eine LoRA, die für ein anderes Modell gemacht ist, steht im geöffneten Bild „ohne Wirkung“ dabei. Der Knopf darunter nimmt den Eintrag aus der Bilddatei. Das Bild selbst, der Prompt und alle anderen Angaben bleiben gleich.
 - **Ordner in Meine Bilder:** **Neuer Ordner** anklicken, Bilder ankreuzen und unten **In Ordner legen** wählen. Ist ein Ordner geöffnet, legt **Neuer Unterordner** weitere darin an, und **Ordner verschieben** steckt ihn in einen anderen. Ein Ordner zeigt auch die Bilder seiner Unterordner, **Ohne Unterordner** nur die noch nicht einsortierten. Ein Doppelklick auf einen Ordner legt ihn als Start fest: Er wird blau, und **Meine Bilder** öffnet sich immer damit. Im geöffneten Bild geht es über die Auswahl neben **Favorit**. Die Ordner gibt es nur in Kopfkino, auf der Festplatte bleiben alle Bilder zusammen im Bilderordner. Wird ein Ordner gelöscht, bleiben seine Bilder erhalten, bei einem Unterordner liegen sie danach im Ordner darüber. Gespeichert ist die Zuordnung in `ComfyUI\user\default\picture-folders.json`, nicht in den Bildern.
+- **Explorer in Meine Bilder:** Zeigt zwei Spalten nebeneinander, jede mit Ordnerbaum und Bildern. Ein Klick markiert ein Bild, mit **Strg** kommen einzelne dazu, mit **Umschalt** alle bis dorthin. Markierte Bilder auf einen Ordner im Baum oder in die andere Spalte ziehen, ein Doppelklick zeigt eins groß. Ein Ordner lässt sich genauso in einen anderen ziehen, seine Bilder und Unterordner kommen mit, auf **Alle** gezogen liegt er wieder ganz oben. Anders als in der Übersicht zeigt und zählt ein Ordner hier nur die Bilder, die direkt in ihm liegen. **Rückgängig** nimmt Verschieben und Umbenennen Schritt für Schritt zurück, solange der Explorer offen ist, nach dem Löschen eines Ordners nur noch spätere Schritte.
 - **Trainingsbilder für eine eigene LoRA:** Unter **Meine Bilder** Bilder ankreuzen und **Als Trainingsbilder** wählen. Kopfkino legt Kopien und zu jedem Bild eine Textdatei unter `Training` im Bilderordner ab, ohne den gespeicherten Prompt in der Bilddatei. Daneben liegt alles als ZIP-Datei. Das Training selbst übernimmt ein anderes Programm oder ein Dienst im Internet, siehe [Aus einem Bild eine eigene LoRA](#aus-einem-bild-eine-eigene-lora).
 
 Die Leiste oben bleibt beim Scrollen stehen und springt zu den Bereichen. Mit der Tastatur geht es auch:
@@ -164,6 +165,7 @@ Die Leiste oben bleibt beim Scrollen stehen und springt zu den Bereichen. Mit de
 | **P**, **H**, **C** | im geöffneten Bild: Person freistellen, Haltung übernehmen, Charakter anpassen |
 | **2**, **4** | im geöffneten Bild: 2× oder 4× größer machen |
 | **Strg+A**, **V**, **Esc** | bei angehakten Bildern: alle auswählen, zwei vergleichen, Auswahl aufheben |
+| **F2**, **F6**, **F7** | im Explorer: Ordner umbenennen, Bilder in die andere Spalte verschieben, neuer Ordner |
 
 Steht der Cursor in einem Textfeld, schreiben die Buchstaben ganz normal. Im Papierkorb von **Meine Bilder** löscht **Entf** nach einer Rückfrage. Welche Taste zu einem Knopf gehört, steht auch im Hinweis, wenn die Maus darauf zeigt.
 

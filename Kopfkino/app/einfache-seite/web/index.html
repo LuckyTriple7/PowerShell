@@ -259,6 +259,39 @@ form:has(#secondBox[hidden], #second:disabled) .picked:has(> #secondShown) { dis
 
 dialog { padding: 24px; border: 1px solid var(--hair); border-radius: 16px; background: var(--page); color: inherit; }
 dialog::backdrop { background: #0009; }
+#explorer { width: min(1800px, 98vw); max-width: none; height: 94vh; padding: 16px 20px; }
+#explorer[open] { display: flex; flex-direction: column; gap: 8px; }
+#explorerHead { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; }
+#explorerHead p { flex: 1 1 320px; margin: 0; font-size: 13px; color: var(--second); }
+#explorerInfo { margin: 0; font-weight: 600; }
+#explorerInfo[hidden] { display: block !important; visibility: hidden; } /* keeps its place, so nothing jumps while dragging */
+#explorerInfo::before { content: "\200b"; }
+#panes { display: grid; flex: 1; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; min-height: 0; }
+.pane { display: flex; flex-direction: column; gap: 8px; min-height: 0; padding: 12px; border: 1px solid var(--edge); border-radius: 8px; }
+.pane.active { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.pane h3 { margin: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.pane h3 span { font-size: 13px; font-weight: 400; color: var(--second); font-variant-numeric: tabular-nums; }
+.pane .choices { margin: 0; }
+.pane .move { max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.paneBody { display: grid; flex: 1; grid-template-columns: minmax(130px, 1fr) 3fr; gap: 12px; min-height: 0; }
+.tree, .paneList { min-height: 0; padding: 4px; overflow-y: auto; border-radius: 8px; }
+.tree > div { display: flex; gap: 4px; align-items: center; min-height: 32px; padding: 4px 8px 4px calc(16px * var(--level) - 16px); border-radius: 8px; cursor: pointer; user-select: none; }
+.tree > div:hover { background: var(--raised); }
+.tree > [aria-selected=true] { background: var(--accent); color: var(--on); }
+.tree .twist { flex: none; width: 20px; text-align: center; }
+.tree [aria-expanded=true] > .twist { transform: rotate(90deg); }
+.tree .label { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.tree .number { flex: none; font-size: 13px; font-variant-numeric: tabular-nums; }
+.paneList { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; align-content: start; background: var(--stage); }
+.paneList:empty::before { content: attr(data-empty); grid-column: 1 / -1; padding: 12px; font-size: 13px; color: var(--second); }
+.paneList img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; border-radius: 8px; }
+.paneList > div { border-radius: 8px; cursor: pointer; }
+.paneList > [aria-selected=true] { outline: 3px solid var(--accent); outline-offset: 1px; }
+.paneList > [aria-selected=true] img { opacity: .75; }
+.pane :is([role=treeitem], [role=option]):focus-visible { outline: 3px solid var(--text); outline-offset: -3px; }
+.pane .target { outline: 3px dashed var(--accent); outline-offset: -3px; }
+.paneList.target { background: var(--raised); }
+#dragLabel { position: fixed; top: -100px; left: 0; padding: 8px 12px; font-weight: 600; background: var(--accent); color: var(--on); border-radius: 8px; }
 #tagEditor { width: min(480px, 96vw); }
 #browser { width: min(1400px, 96vw); max-width: none; height: 92vh; }
 #browser[open] { display: flex; flex-direction: column; }
@@ -474,6 +507,7 @@ input:not([hidden]) + .pickTags { margin-top: 12px; }
 .facts dd { margin: 0 0 12px; white-space: pre-wrap; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
 
 @media (max-width: 1000px) {
+  .paneBody { grid-template: minmax(80px, 1fr) 2fr / minmax(0, 1fr); }
   body { padding: 4px 16px 48px; }
   header { gap: 12px; }
   #bench, #viewer[open] { grid-template-columns: minmax(0, 1fr); }
@@ -756,7 +790,7 @@ input:not([hidden]) + .pickTags { margin-top: 12px; }
   <summary>Bilder anzeigen</summary>
   <div id="folderBox">
     <div id="folders" class="choices" role="group" aria-label="Ordner"></div>
-    <div id="folderTools" class="choices"><button type="button" id="importGo" title="Bilder von der Festplatte in „Meine Bilder“ kopieren">Bilder hinzufügen</button><input type="file" id="importFiles" accept=".png,.jpg,.jpeg,.webp" multiple hidden><button type="button" id="folderNew">Neuer Ordner</button><button type="button" id="folderSub" hidden>Neuer Unterordner</button><button type="button" id="folderRename" hidden>Umbenennen</button><select id="folderInto" aria-label="Diesen Ordner verschieben" autocomplete="off" hidden></select><button type="button" id="folderDelete" hidden>Ordner löschen</button><button type="button" id="trashEmpty" hidden>Papierkorb leeren</button></div>
+    <div id="folderTools" class="choices"><button type="button" id="importGo" title="Bilder von der Festplatte in „Meine Bilder“ kopieren">Bilder hinzufügen</button><input type="file" id="importFiles" accept=".png,.jpg,.jpeg,.webp" multiple hidden><button type="button" id="explorerOpen" title="Bilder und Ordner in zwei Spalten mit der Maus sortieren">Explorer</button><button type="button" id="folderNew">Neuer Ordner</button><button type="button" id="folderSub" hidden>Neuer Unterordner</button><button type="button" id="folderRename" hidden>Umbenennen</button><select id="folderInto" aria-label="Diesen Ordner verschieben" autocomplete="off" hidden></select><button type="button" id="folderDelete" hidden>Ordner löschen</button><button type="button" id="trashEmpty" hidden>Papierkorb leeren</button></div>
   </div>
   <div id="pictureFilter" role="group" aria-label="Bilder filtern" hidden>
     <div><label for="byModel">Modell</label><select id="byModel" autocomplete="off"><option value="">Alle</option></select></div>
@@ -1060,9 +1094,21 @@ input:not([hidden]) + .pickTags { margin-top: 12px; }
   <button type="button" id="pickerTake" class="primary" hidden></button>
   <button type="button" id="pickerClose">Abbrechen</button>
 </dialog>
+<dialog id="explorer" aria-labelledby="explorerTitle">
+  <div id="explorerHead"><h2 id="explorerTitle">Explorer</h2><p>Bilder anklicken, mit Strg oder Umschalt mehrere, und auf einen Ordner oder in die andere Spalte ziehen. Ordner lassen sich genauso ziehen. Doppelklick zeigt ein Bild groß.</p><button type="button" id="explorerUndo" title="Taste Strg+Z">Rückgängig</button><button type="button" id="explorerClose">Schließen</button></div>
+  <div id="panes"></div>
+  <p id="explorerInfo" role="status" hidden></p>
+  <span id="dragLabel" aria-hidden="true"></span>
+</dialog>
+<template id="paneParts"><section class="pane">
+  <h3></h3>
+  <div class="choices"><button type="button" class="make" title="Im geöffneten Ordner, bei „Alle“ ganz oben (Taste F7)">Neuer Ordner</button><button type="button" class="rename" title="Taste F2">Umbenennen</button><button type="button" class="remove">Ordner löschen</button></div>
+  <div class="paneBody"><div class="tree" role="tree" aria-label="Ordner"></div><div class="paneList" role="listbox" aria-label="Bilder" aria-multiselectable="true"></div></div>
+  <div class="choices"><button type="button" class="every" title="Taste Strg+A">Alle markieren</button><button type="button" class="bin"></button><button type="button" class="move" title="Taste F6"></button></div>
+</section></template>
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
-  <p>Kopfkino <span id="version">0.24.0.0</span><span id="comfyVersion"></span></p>
+  <p>Kopfkino <span id="version">0.25.0.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -1085,6 +1131,7 @@ input:not([hidden]) + .pickTags { margin-top: 12px; }
     <dt>F, E, B, A, P, H, C</dt><dd>Im geöffneten Bild: Favorit, Einstellungen ins Formular, Bild bearbeiten, Bereich ändern, Person freistellen, Haltung übernehmen, Charakter anpassen</dd>
     <dt>2 und 4</dt><dd>Im geöffneten Bild: 2× oder 4× größer machen</dd>
     <dt>Strg+A, V, Esc</dt><dd>Wenn Bilder angehakt sind: alle angezeigten auswählen, zwei vergleichen, Auswahl aufheben</dd>
+    <dt>F2, F6, F7</dt><dd>Im Explorer von „Meine Bilder“: Ordner umbenennen, markierte Bilder in die andere Spalte verschieben, neuer Ordner. Entf, Strg+A und Strg+Z gehen dort auch</dd>
     <dt>Strg+Umschalt+R</dt><dd>Seite neu laden, nach jeder Aktualisierung nötig</dd>
   </dl>
   <h3>Gut zu wissen</h3>
@@ -4567,7 +4614,7 @@ $("unselect").onclick = () => { for (const x of ticked()) x.checked = false; sho
 
 // Opens the share window of Windows
 async function sendPictures(names) {
-  const info = $($("viewer").open ? "viewerInfo" : "deleteInfo");
+  const info = messageBox();
   info.hidden = true;
   try {
     // Chrome refuses more than 10 files or 50 MB
@@ -4710,7 +4757,7 @@ async function readPicture(name) {
   return r.blob();
 }
 async function savePictures(names) {
-  const box = $($("viewer").open ? "viewerInfo" : "deleteInfo");
+  const box = messageBox();
   $("toJpg").disabled = $("jpgSelected").disabled = true;
   await convert(names.map(name => ({ name, load: () => readPicture(name) })), "image/jpeg", text => { box.textContent = text; box.hidden = false; });
   $("toJpg").disabled = $("jpgSelected").disabled = false;
@@ -4719,7 +4766,7 @@ $("toJpg").onclick = () => savePictures([pictures[current]]);
 $("jpgSelected").onclick = () => savePictures(ticked().map(x => x.closest("div").dataset.name));
 // Unchanged copies in a folder of the user's choice; nothing there is overwritten
 async function copyPictures(names) {
-  const box = $($("viewer").open ? "viewerInfo" : "deleteInfo"), failed = [], show = text => { box.textContent = text; box.hidden = false; };
+  const box = messageBox(), failed = [], show = text => { box.textContent = text; box.hidden = false; };
   if (!window.showDirectoryPicker) return show("Dieser Browser kann keinen Ordner auswählen. Mit Chrome oder Edge geht es.");
   let target;
   try { target = await showDirectoryPicker({ id: "kopien", mode: "readwrite" }); }
@@ -4744,10 +4791,12 @@ $("copyShown").onclick = () => copyPictures([pictures[current]]);
 $("copySelected").onclick = () => copyPictures(ticked().map(x => x.closest("div").dataset.name));
 $("sendSelected").onclick = () => sendPictures(ticked().map(x => x.closest("div").dataset.name));
 
+// The place for messages that is in view
+const messageBox = () => $($("explorer").open ? "explorerInfo" : $("viewer").open ? "viewerInfo" : "deleteInfo");
 // Into the recycle bin, so a mistake can be undone there
 async function removePictures(names) {
   if (!confirm(`${names.length === 1 ? `„${names[0]}“` : `${names.length} Bilder`} löschen? ${names.length === 1 ? "Die Datei kommt" : "Die Dateien kommen"} in den Papierkorb von Windows.`)) return;
-  const info = $($("viewer").open ? "viewerInfo" : "deleteInfo");
+  const info = messageBox();
   let failed = 0, reason = "";
   const gone = [];
   info.hidden = true;
@@ -4773,7 +4822,7 @@ async function removePictures(names) {
 const trash = loraStore("picture-trash.json"), isTrashed = name => Object.hasOwn(trash.all, name);
 let trashQueue = Promise.resolve();
 function trashPictures(names, on, hideInfo = true) {
-  const info = $($("viewer").open ? "viewerInfo" : "deleteInfo");
+  const info = messageBox();
   return trashQueue = trashQueue.then(async () => {
     let done = true;
     try {
@@ -4848,7 +4897,7 @@ const favourites = loraStore("favorites.json"), isStar = name => Object.hasOwn(f
 const showStar = () => { $("star").ariaPressed = String(isStar(pictures[current])); };
 let starQueue = Promise.resolve();
 function toggleStar(name) {
-  const info = $($("viewer").open ? "viewerInfo" : "deleteInfo"), on = !isStar(name);
+  const info = messageBox(), on = !isStar(name);
   return starQueue = starQueue.then(async () => {
     try {
       await favourites.save(name, on);
@@ -5753,14 +5802,15 @@ function showFolders() {
     if (start) button.ariaLabel = button.textContent + ", Startordner";
     if (button.dataset.tag !== "trash") button.title = start ? "Startordner: Damit öffnet sich „Meine Bilder“. Ein Doppelklick auf „Alle“ stellt es zurück." : "Doppelklick: „Meine Bilder“ immer mit dieser Ansicht öffnen";
   }
+  if ($("explorer").open) showPanes();
 }
 async function setStart(key) {
   try {
     await pageSettings.save("startFolder", key === "all" ? "" : key); // "all" is where it starts anyway
     showFolders();
   } catch {
-    $("deleteInfo").textContent = "Der Startordner konnte nicht gespeichert werden. Läuft das Programm noch?";
-    $("deleteInfo").hidden = false;
+    messageBox().textContent = "Der Startordner konnte nicht gespeichert werden. Läuft das Programm noch?";
+    messageBox().hidden = false;
   }
 }
 // The first click draws the buttons anew, so the browser itself never reports a double click here
@@ -5774,7 +5824,7 @@ function openFolder(key) {
 }
 // One change after the other, each based on the saved file
 function changeFolders(edit, open = () => folder) {
-  const info = $($("viewer").open ? "viewerInfo" : "deleteInfo");
+  const info = messageBox();
   return folderQueue = folderQueue.then(async () => {
     let done = true;
     try {
@@ -5858,30 +5908,39 @@ $("folderInto").onchange = () => {
 };
 // Also puts it elsewhere; its subfolders come along
 async function renameFolder(old, name) {
-  const info = $("deleteInfo"), start = pageSettings.all.startFolder ?? "";
+  const info = messageBox(), start = pageSettings.all.startFolder ?? "", moved = key => liesIn(key, old) ? key.slice(0, 2) + name + key.slice(2 + old.length) : key;
   if (!name || name === old) return;
   if (folderNames().some(x => x !== old && x.toLowerCase() === name.toLowerCase())) {
     info.textContent = `Einen Ordner „${readablePath(name)}“ gibt es schon.`;
     info.hidden = false;
     return;
   }
-  if (await changeFolders(all => {
+  const done = await changeFolders(all => {
     for (const x of Object.keys(all).filter(x => isBelow(x, old))) {
       all[name + x.slice(old.length)] = all[x];
       delete all[x];
     }
     all[name] ??= [];
-  }, () => "f:" + name) && /^[fn]:/.test(start) && isBelow(start.slice(2), old)) await setStart(start.slice(0, 2) + name + start.slice(2 + old.length));
+  }, () => openAfter(moved));
+  if (done && moved(start) !== start) await setStart(moved(start));
+  return done;
 }
-$("folderDelete").onclick = async () => {
-  const name = folder.slice(2), up = parentFolder(name), more = folderNames().some(x => parentFolder(x) === name) ? " mit allen Unterordnern" : "";
-  if (confirm(`Ordner „${readablePath(name)}“${more} löschen? ${up ? `Die Bilder liegen danach in „${readablePath(up)}“.` : "Die Bilder bleiben in „Meine Bilder“."}`)) await changeFolders(all => {
+const liesIn = (key, top) => /^[fn]:/.test(key) && isBelow(key.slice(2), top);
+// What is open stays open when folders change their name or go, also in the explorer
+function openAfter(change) {
+  for (const pane of panes) pane.key = change(pane.key);
+  return change(folder);
+}
+$("folderDelete").onclick = () => deleteFolder(folder.slice(2));
+async function deleteFolder(name) {
+  const up = parentFolder(name), more = folderNames().some(x => parentFolder(x) === name) ? " mit allen Unterordnern" : "";
+  if (confirm(`Ordner „${readablePath(name)}“${more} löschen? ${up ? `Die Bilder liegen danach in „${readablePath(up)}“.` : "Die Bilder bleiben in „Meine Bilder“."}`)) return changeFolders(all => {
     for (const x of Object.keys(all).filter(x => isBelow(x, name))) {
       if (up) all[up] = [...all[up] ?? [], ...all[x]];
       delete all[x];
     }
-  }, () => up ? "f:" + up : "all");
-};
+  }, () => openAfter(key => !liesIn(key, name) ? key : up ? "f:" + up : "all"));
+}
 
 // Day, model, LoRAs and searchable text of each picture
 const details = new Map(), filtering = () => $("byRun").value || $("byModel").value || $("byLora").value || $("byFrom").value || $("byTo").value || $("byText").value.trim() || $("byStar").checked;
@@ -6024,6 +6083,276 @@ $("gallery").ontoggle = async () => {
 };
 // Still open after a reload, which also reads the folder again
 $("gallery").open = !!localStorage.galleryOpen;
+
+// The explorer: two panes to sort by dragging. Unlike above, a folder shows only what lies directly in it
+const panes = [0, 1].map(() => {
+  const box = $("paneParts").content.firstElementChild.cloneNode(true);
+  $("panes").append(box);
+  return { box, tree: box.querySelector(".tree"), list: box.querySelector(".paneList"), key: "", marked: new Set(), anchor: "", closed: new Set(), rows: new Map(), tiles: new Map() };
+});
+let activePane = panes[0], dragged = null; // dragged: { folder } or { names, from }
+const undoSteps = [];
+const pathOf = key => key.startsWith("f:") ? key.slice(2) : "";
+const placeName = key => key === "all" ? "Alle" : key === "none" ? "Ohne Ordner" : key === "trash" ? "Papierkorb" : readablePath(pathOf(key));
+const placeOf = name => isTrashed(name) ? "trash" : folderOf(name);
+const inPane = pane => pictures.filter(name => pane.key === "all" ? !isTrashed(name) : placeOf(name) === pane.key);
+const markedIn = pane => inPane(pane).filter(name => pane.marked.has(name));
+const cached = (map, key, make) => map.get(key) ?? map.set(key, make(key)).get(key);
+function canTake(what, key) {
+  if (!what.folder) return what.names.length > 0 && key !== what.from && (key !== "all" || what.from === "trash");
+  return (key === "all" || !!pathOf(key)) && !isBelow(pathOf(key), what.folder) && parentFolder(what.folder) !== pathOf(key);
+}
+// Same elements in the same order stay untouched, otherwise scrolling and the cursor would be lost
+function fillPane(box, items) {
+  if (items.length !== box.children.length || items.some((x, i) => x !== box.children[i])) {
+    const cursor = document.activeElement, at = [...box.children].indexOf(cursor), top = box.scrollTop;
+    box.replaceChildren(...items);
+    box.scrollTop = top;
+    if (at >= 0) (items.includes(cursor) ? cursor : items[Math.min(at, items.length - 1)] ?? $("explorerClose")).focus({ preventScroll: true });
+  }
+  if (items.length && !items.some(x => x.tabIndex === 0)) items[0].tabIndex = 0;
+}
+function showPanes() {
+  if (dragged) return; // replacing the dragged element would end the dragging, afterwards this comes again
+  const names = folderNames(), counts = new Map();
+  for (const name of pictures) counts.set(placeOf(name), (counts.get(placeOf(name)) ?? 0) + 1);
+  counts.set("all", pictures.length - (counts.get("trash") ?? 0));
+  for (const pane of panes) if (pathOf(pane.key) && !names.includes(pathOf(pane.key))) pane.key = "all";
+  for (const pane of panes) {
+    const { box, key } = pane, part = x => box.querySelector(x), shown = inPane(pane), other = panes[1 - panes.indexOf(pane)], inTrash = key === "trash";
+    pane.marked = new Set(markedIn(pane));
+    box.classList.toggle("active", pane === activePane);
+    part("h3").textContent = placeName(key) + " ";
+    part("h3").title = placeName(key);
+    part("h3").append(Object.assign(document.createElement("span"), { textContent: plural(shown.length, "Bild", "Bilder") + (pane.marked.size ? `, ${pane.marked.size} markiert` : "") }));
+    const open = names.filter(x => ![...pane.closed].some(top => x !== top && isBelow(x, top)));
+    fillPane(pane.tree, ["all", "none", ...open.map(x => "f:" + x), "trash"].map(place => {
+      const row = cached(pane.rows, place, () => treeRow(pane, place)), path = pathOf(place), more = !!path && names.some(x => parentFolder(x) === path), level = path ? path.split("/").length : 1;
+      row.ariaLevel = String(level);
+      row.style.setProperty("--level", level);
+      row.ariaExpanded = more ? String(!pane.closed.has(path)) : null;
+      row.ariaSelected = String(place === key);
+      row.querySelector(".twist").textContent = more ? "▸" : "";
+      row.querySelector(".number").textContent = counts.get(place) ?? 0;
+      return row;
+    }));
+    pane.list.dataset.empty = inTrash ? "Der Papierkorb ist leer." : names.some(x => x !== pathOf(key) && pathOf(key) && isBelow(x, pathOf(key))) ? "Hier liegt kein Bild direkt, nur in den Unterordnern." : "Keine Bilder. Zieh welche hierher.";
+    fillPane(pane.list, shown.map(name => {
+      const tile = cached(pane.tiles, name, () => paneTile(pane, name));
+      tile.ariaSelected = String(pane.marked.has(name));
+      return tile;
+    }));
+    part(".rename").disabled = part(".remove").disabled = !pathOf(key);
+    part(".every").disabled = !shown.length;
+    part(".bin").disabled = !pane.marked.size;
+    part(".bin").textContent = inTrash ? "Wiederherstellen" : "In den Papierkorb";
+    part(".bin").title = inTrash ? "" : "Taste Entf";
+    part(".move").textContent = pane === panes[0] ? `Nach rechts: ${placeName(other.key)} →` : `← Nach links: ${placeName(other.key)}`;
+    part(".move").disabled = !canTake({ names: [...pane.marked], from: key }, other.key);
+  }
+  $("explorerUndo").disabled = !undoSteps.length;
+}
+function treeRow(pane, place) {
+  const row = Object.assign(document.createElement("div"), { role: "treeitem", tabIndex: -1, draggable: !!pathOf(place), title: placeName(place), onclick: () => openPane(pane, place) });
+  row.dataset.place = place;
+  row.append(...["twist", "label", "number"].map(className => Object.assign(document.createElement("span"), { className })));
+  row.children[0].ariaHidden = "true";
+  row.children[0].onclick = e => { if (row.ariaExpanded) { e.stopPropagation(); foldTree(pane, pathOf(place), row.ariaExpanded === "true"); } };
+  row.children[1].textContent = pathOf(place) ? lastPart(pathOf(place)) : placeName(place);
+  return row;
+}
+function paneTile(pane, name) {
+  const tile = Object.assign(document.createElement("div"), { role: "option", tabIndex: -1, draggable: true, ariaLabel: name, title: name, onclick: e => markIn(pane, name, e), ondblclick: () => enlargeIn(pane, name) });
+  const img = Object.assign(new Image(), { loading: "lazy", draggable: false, alt: "" });
+  img.src = pictureUrl(name);
+  tile.dataset.name = name;
+  tile.append(img);
+  return tile;
+}
+const enlargeIn = (pane, name) => openZoom(pane.tiles.get(name).firstElementChild.src, way => {
+  const all = [...pane.list.querySelectorAll("img")];
+  return all[all.findIndex(x => x.src === $("zoomed").src) + way]?.src;
+});
+function openPane(pane, key) {
+  if (pane.key !== key) {
+    pane.marked.clear();
+    pane.anchor = "";
+    pane.list.scrollTop = 0;
+  }
+  pane.key = key;
+  for (const top of pane.closed) if (pathOf(key) !== top && isBelow(pathOf(key), top)) pane.closed.delete(top);
+  showPanes();
+}
+function foldTree(pane, path, shut) {
+  pane.closed[shut ? "add" : "delete"](path);
+  if (shut && pathOf(pane.key) !== path && isBelow(pathOf(pane.key), path)) openPane(pane, "f:" + path);
+  else showPanes();
+}
+// As in Windows: a click marks only this one, Ctrl adds or takes away, Shift marks up to here
+function markIn(pane, name, { shiftKey = false, ctrlKey = false } = {}) {
+  const names = inPane(pane), from = names.indexOf(pane.anchor), to = names.indexOf(name), range = shiftKey && from >= 0;
+  if (!ctrlKey) pane.marked.clear();
+  if (range) for (const x of names.slice(Math.min(from, to), Math.max(from, to) + 1)) pane.marked.add(x);
+  else {
+    if (!pane.marked.delete(name)) pane.marked.add(name);
+    pane.anchor = name;
+  }
+  showPanes();
+}
+function sayInExplorer(text) {
+  $("explorerInfo").textContent = text;
+  $("explorerInfo").hidden = false;
+}
+// Puts pictures or a folder into a place, and remembers how to take that back
+async function take(what, key) {
+  if (!canTake(what, key)) return;
+  const { folder: old, names, from } = what, path = pathOf(key);
+  let done, back;
+  if (old) {
+    const name = (path ? path + "/" : "") + lastPart(old);
+    done = await renameFolder(old, name);
+    back = () => renameFolder(name, old);
+  } else if (key === "trash") {
+    done = await putAway(names);
+    back = () => trashPictures(names, false);
+  } else {
+    const before = new Map(names.map(name => [name, placed.get(name)]));
+    done = (from !== "trash" || await trashPictures(names, false)) && (key === "all" || await movePictures(names, key));
+    back = async () => await changeFolders(all => {
+      for (const x in all) all[x] = all[x].filter(name => !before.has(name));
+      for (const [name, x] of before) if (x) (all[x] ??= []).push(name);
+    }) && (from !== "trash" || trashPictures(names, true));
+  }
+  if (!done) return; // the reason is already there
+  undoSteps.push(back);
+  showPanes();
+  sayInExplorer(`${old ? `Ordner „${lastPart(old)}“` : plural(names.length, "Bild", "Bilder")} verschoben: ${old && !path ? "ganz nach oben" : placeName(key)}.`);
+}
+const explorerActions = {
+  async make(pane) {
+    const top = pathOf(pane.key), name = askFolder(top ? `Name des neuen Ordners in „${readablePath(top)}“` : "Name des neuen Ordners", "", top);
+    if (name && await changeFolders(all => { all[name] ??= []; })) openPane(pane, "f:" + name);
+  },
+  async rename(pane) {
+    const old = pathOf(pane.key), name = askFolder("Neuer Name des Ordners", old);
+    if (!name || name === old || !await renameFolder(old, name)) return;
+    undoSteps.push(() => renameFolder(name, old));
+    showPanes();
+  },
+  async remove(pane) {
+    if (!await deleteFolder(pathOf(pane.key))) return;
+    undoSteps.length = 0; // the steps before may name the folder that is gone
+    showPanes();
+  },
+  every(pane) {
+    pane.marked = new Set(inPane(pane));
+    showPanes();
+  },
+  bin: pane => take({ names: markedIn(pane), from: pane.key }, pane.key === "trash" ? "all" : "trash"),
+  move: pane => take({ names: markedIn(pane), from: pane.key }, panes[1 - panes.indexOf(pane)].key),
+};
+for (const pane of panes) {
+  for (const [name, action] of Object.entries(explorerActions)) pane.box.querySelector("." + name).onclick = () => action(pane);
+  const activate = () => {
+    activePane = pane;
+    for (const x of panes) x.box.classList.toggle("active", x === pane);
+  };
+  pane.box.addEventListener("pointerdown", activate);
+  pane.box.addEventListener("focusin", e => {
+    activate();
+    if (!e.target.role) return;
+    for (const x of e.target.parentElement.querySelectorAll("[tabindex='0']")) x.tabIndex = -1;
+    e.target.tabIndex = 0; // Tab comes back to this one
+  });
+  pane.list.onclick = e => {
+    if (e.target !== pane.list) return;
+    pane.marked.clear();
+    showPanes();
+  };
+  pane.box.ondragstart = e => {
+    const { place, name } = e.target.dataset ?? {};
+    if (!place && !name) return;
+    if (name && !pane.marked.has(name)) markIn(pane, name);
+    dragged = name ? { names: markedIn(pane), from: pane.key } : { folder: pathOf(place) };
+    $("dragLabel").textContent = name ? plural(dragged.names.length, "Bild", "Bilder") : lastPart(dragged.folder);
+    e.dataTransfer.effectAllowed = "move";
+    e.dataTransfer.setData("text/plain", "");
+    e.dataTransfer.setDragImage($("dragLabel"), -12, -12);
+  };
+}
+// The place under the mouse that can take what is dragged
+function dropSpot(e) {
+  const spot = dragged && e.target.closest("[role=treeitem], .paneList"), key = spot && (spot.dataset.place ?? panes.find(x => x.list === spot).key);
+  return spot && canTake(dragged, key) ? { spot, key } : {};
+}
+function showTarget(spot) {
+  for (const x of $("panes").querySelectorAll(".target")) if (x !== spot) x.classList.remove("target");
+  spot?.classList.add("target");
+}
+$("explorer").ondragover = e => {
+  const { spot } = dropSpot(e);
+  e.preventDefault(); // also for a file from Windows, which would otherwise replace the page
+  e.dataTransfer.dropEffect = spot ? "move" : "none";
+  showTarget(spot);
+};
+$("explorer").ondrop = e => {
+  const { key } = dropSpot(e), what = dragged;
+  e.preventDefault();
+  if (key) take(what, key);
+};
+$("explorer").ondragend = () => {
+  dragged = null;
+  showTarget();
+  showPanes();
+};
+$("explorerUndo").onclick = async () => {
+  const back = undoSteps.pop();
+  if (!back) return;
+  if (await back()) sayInExplorer("Rückgängig gemacht.");
+  else undoSteps.push(back);
+  showPanes();
+};
+$("explorer").onkeydown = e => {
+  const pane = activePane, item = e.target.closest("[role=treeitem], [role=option]"), inTree = item?.role === "treeitem", arrow = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 }[e.key], button = x => pane.box.querySelector(x).click();
+  if (e.altKey || e.metaKey || e.repeat && !arrow) return;
+  if (e.ctrlKey && e.key.toLowerCase() === "z" && !e.shiftKey) $("explorerUndo").click();
+  else if (e.ctrlKey && e.key.toLowerCase() === "a") button(".every");
+  else if (["F2", "F6", "F7"].includes(e.key)) button({ F2: ".rename", F6: ".move", F7: ".make" }[e.key]);
+  else if (e.key === "Delete" && inTree) button(".remove");
+  else if (e.key === "Delete") {
+    if (!pane.marked.size) return;
+    if (e.shiftKey || pane.key === "trash") removePictures(markedIn(pane));
+    else button(".bin");
+  } else if (!item) return;
+  else if (e.key === " ") inTree ? item.click() : markIn(pane, item.dataset.name, { ctrlKey: true });
+  else if (e.key === "Enter") inTree ? item.click() : enlargeIn(pane, item.dataset.name);
+  else if (!arrow) return;
+  else if (inTree && /Left|Right/.test(e.key)) {
+    const path = pathOf(item.dataset.place), up = parentFolder(path);
+    if (item.ariaExpanded === String(arrow < 0)) foldTree(pane, path, arrow < 0);
+    else if (arrow < 0 && up) { openPane(pane, "f:" + up); pane.rows.get("f:" + up).focus(); }
+  } else {
+    const all = [...item.parentElement.children], row = inTree || /Left|Right/.test(e.key) ? 1 : all.filter(x => x.offsetTop === all[0].offsetTop).length, next = all[all.indexOf(item) + arrow * row];
+    if (next) {
+      next.focus();
+      if (inTree) next.click();
+      else if (!e.ctrlKey) markIn(pane, next.dataset.name, e);
+    }
+  }
+  e.preventDefault();
+};
+$("explorerOpen").onclick = () => {
+  const left = folder.replace(/^n:/, "f:"), first = folderNames().map(x => "f:" + x).find(x => x !== left);
+  undoSteps.length = 0; // meanwhile things may have been moved elsewhere
+  panes[0].key = left;
+  panes[1].key ||= first ?? "none";
+  activePane = panes[0];
+  $("explorerInfo").hidden = true;
+  $("explorer").showModal();
+  openPane(panes[0], left);
+  panes[0].rows.get(left).focus();
+};
+$("explorerClose").onclick = () => $("explorer").close();
 
 let tool = "", fromGallery = false; // fromGallery: the chosen pictures are from "Meine Bilder", so the results go there too
 const chosen = () => [...$("toolFiles").files], toolInfo = text => { $("toolInfo").textContent = text; };
