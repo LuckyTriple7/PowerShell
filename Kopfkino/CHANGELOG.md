@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.16.1.0] - 2026-12-27
+### Bilder erstellen
+- Neu: Zwischengrößen. **Bildgröße** geht jetzt von 1 bis 4 Megapixel in halben Schritten, **Größer machen** von 1,5- bis 4-fach.
+
 ## [0.16.0.0] - 2026-12-27
 ### Bilder erstellen
 - Neu: **Presets** merken sich jetzt auch Prompt, Szenen und Merkmale zum Abwechseln, dazu den Startwert, wenn er behalten wird. Sie stehen ganz oben und ersetzen **Eigene Vorlage**. Schon gespeicherte Vorlagen sind weiter da.

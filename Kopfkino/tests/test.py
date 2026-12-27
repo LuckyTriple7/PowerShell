@@ -1603,7 +1603,10 @@ def test_groesser():
         k.page.keyboard.press("Alt+Digit5")
         k.page.wait_for_selector("#toolFiles", state="visible")
         assert k.page.evaluate("document.activeElement.parentElement.id") == "toolsFold"
-        for way, factor, kind in [("fast", "2", "ImageScaleBy"), ("fast", "4", "ImageUpscaleWithModel"), ("good", "2", "SeedVR2Conditioning")]:
+        assert k.value("#factor") == "2" and k.value("#size") == "1"
+        w, h = k.page.evaluate("Object.values(fit(1, 1, Number(document.querySelector('#size').options[1].value)))")
+        assert abs(w * h / 2 ** 20 - 1.5) < .05 and w % 16 == h % 16 == 0, (w, h)
+        for way, factor, kind in [("fast", "2", "ImageScaleBy"), ("fast", "4", "ImageUpscaleWithModel"), ("fast", "1.5", "ImageScaleBy"), ("good", "2", "SeedVR2Conditioning")]:
             before = len(k.jobs)
             k.page.set_input_files("#toolFiles", file("foto.png", png()))
             k.page.select_option("#way", way)

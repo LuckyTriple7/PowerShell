@@ -1,6 +1,6 @@
 # Kopfkino
 
-Aktuelle Version: **0.16.0.0**. Änderungen stehen in [`CHANGELOG.md`](CHANGELOG.md).
+Aktuelle Version: **0.16.1.0**. Änderungen stehen in [`CHANGELOG.md`](CHANGELOG.md).
 
 Bilder mit KI auf dem eigenen Windows-Rechner erstellen, ohne Konto und ohne Cloud. Kopfkino ist eine einfache deutsche Oberfläche für [ComfyUI](https://github.com/Comfy-Org/ComfyUI). Der Installer richtet alles ein: ComfyUI, die Bildmodelle, die Seite und ein Desktop-Symbol.
 
@@ -121,7 +121,7 @@ Kopfkino öffnet sich in einem eigenen Fenster ohne Adressleiste (Chrome oder Ed
 - **Fertige Prompts einfügen:** Modell, LoRAs und Werte aus kopierten Prompts werden übernommen. Heißt eine Datei hier anders als im Prompt, lässt sich der Name einmalig verknüpfen.
 - **Person freistellen:** Schneidet im geöffneten Bild unter **Meine Bilder** den Vordergrund aus und setzt ihn auf hellgrauen Hintergrund, zum Beispiel als Vorlage für neue Szenen. Gesicht und Pose bleiben dabei genau gleich. Fehlt der Knopf, `Install.cmd` noch einmal starten, dann wird das nötige Modell geladen.
 - **Tools:** Oben Bilder auswählen, darunter das Werkzeug anklicken. **Aus „Meine Bilder“** zeigt die eigenen Bilder mit ihren Ordnern zum Anklicken, **Dateien auswählen** nimmt Bilder von der Festplatte. Ergebnisse aus eigenen Bildern landen in **Meine Bilder**, im Ordner des Originals. Bei Dateien von der Festplatte landen sie im Ordner „Downloads“, vergrößerte immer in **Meine Bilder**. In **Meine Bilder** geht es auch mit dem Knopf **Tools**, im geöffneten Bild oder mit mehreren angehakten.
-- **Größer machen (unter Tools):** Auch mehrere Bilder nacheinander. Doppelte oder vierfache Größe, oder gleich groß und nur schärfer. Das Verfahren **Gründlich** (SeedVR2) holt auch aus alten und unscharfen Fotos Einzelheiten heraus und bleibt näher am Original als **Foto auffrischen**. Fehlende Einzelheiten errät es. In **Meine Bilder** geht es direkt aus dem geöffneten Bild.
+- **Größer machen (unter Tools):** Auch mehrere Bilder nacheinander. 1,5- bis 4-fache Größe in halben Schritten, oder gleich groß und nur schärfer. Das Verfahren **Gründlich** (SeedVR2) holt auch aus alten und unscharfen Fotos Einzelheiten heraus und bleibt näher am Original als **Foto auffrischen**. Fehlende Einzelheiten errät es. In **Meine Bilder** geht es direkt aus dem geöffneten Bild.
 - **Bild groß ansehen:** Ein Klick auf ein fertiges oder geöffnetes Bild oder auf den Doppelpfeil in **Meine Bilder** zeigt es über die ganze Seite, ein weiterer Klick in voller Auflösung. Esc schließt. Mit Strg+Klick öffnet es sich in einem neuen Tab.
 - **Zwei Bilder vergleichen:** In **Meine Bilder** zwei Bilder ankreuzen und auf **Vergleichen** klicken. Sie stehen groß nebeneinander. Ein Klick zeigt beide in voller Auflösung an derselben Stelle.
 - **Zuschneiden, verkleinern (unter Tools):** Quadratisch, 9:16 fürs Handy, andere Formate oder ein frei gezogener Rahmen. Den Rahmen mit der Maus oder den Pfeiltasten verschieben. Für E-Mails reicht **Ganzes Bild** mit 1600 Pixeln und JPG.
