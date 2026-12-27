@@ -1909,6 +1909,73 @@ def test_katalog_bild():
         assert opened() == "", "gone with the picture"
 
 
+def test_baukasten():
+    with kopfkino() as k:
+        page = k.page
+        page.evaluate("loraWords.all['stil.safetensors'] = 'mia'")
+        tick(k, "stil.safetensors")
+
+        def drawn(count=400):
+            return page.evaluate("n => Array.from({ length: n / 50 }, () => drawPeople(50)).flat()", count)
+
+        def pick(**values):
+            for name, value in values.items():
+                page.select_option("#maker-" + name, value)
+        page.click("#makerOpen")
+        assert "bleibt dabei aus" in k.text("#makerInfo") and k.text("#makerGo") == "6 Charaktere erstellen"
+        # Everything by chance: complete sentences, nothing that does not go together
+        for x in drawn():
+            text, note = x["text"], x["note"]
+            words, age = len(text.replace("{extra} ", "").split()), int(re.search(r"(\d+)-year-old", text)[1])
+            assert not re.search(r"undefined|null|false|\{(?!extra\})|  |\.\.", text + note) and 90 <= words <= 150, (words, text)
+            assert 20 <= age <= 69 and (age < 60 or re.search("salt-and-pepper|gray|white|bald", text.split("She has" if "Frau" in note else "He has")[1])), text
+            assert ("Frau" in note) == (" woman " in text) == ("She wears" in text and not re.search("beard|goatee|mustache|clean-shaven face", text)), text
+            assert "Japan" not in note and "Nigeria" not in note or re.search("dark brown|black|gray|salt|white", text.split(" has ")[1]), text
+        assert len({x["text"] for x in drawn(50)}) == 50
+        # What is chosen counts in every picture
+        pick(sex="Frau", origin="Afrikanisch", hair="Rot", cut="Bob", shot="Ganze Figur", height="Groß")
+        assert page.is_disabled("#maker-beard") and "Glatze" in k.text("#maker-cut") and "Raspelkurz" not in k.text("#maker-cut")
+        page.fill("#maker-age", "80")
+        page.check("#makerMarks label:has-text('Brille') input")
+        people = drawn(50)
+        assert all("photo from head to feet of an 80-year-old" in x["text"] and "bob of" in x["text"] and "copper red" in x["text"] and "tall with long legs" in x["text"] and "glasses" in x["text"] and "both shoes" in x["text"] for x in people), people[0]
+        assert {x["note"].split(" · ")[2] for x in people} == {"Nigeria", "Senegal", "Kenia", "Äthiopien", "Afroamerikanisch"}
+        # Adults only
+        page.fill("#maker-age", "17")
+        page.click("#makerGo")
+        assert page.is_visible("#maker") and not k.jobs
+        page.fill("#maker-age", "33")
+        page.fill("#makerExtra", "eine silberne Halskette")
+        page.fill("#makerCount", "3")
+        first = k.text("#makerText")
+        assert "Also visible: eine silberne Halskette. She wears" in first
+        page.click("#makerGo")
+        page.wait_for_function("!working && document.querySelector('#status').textContent.startsWith('Fertig')")
+        assert len(k.jobs) == 3 and k.jobs[0]["prompt"]["inputs"]["text"] == first
+        assert len({g["prompt"]["inputs"]["text"] for g in k.jobs}) == 3 == len({g["sample"]["inputs"]["seed"] for g in k.jobs})
+        assert not any("stil.safetensors" in model_chain(g) for g in k.jobs), "nobody gets the face of the LoRA"
+        size = k.jobs[0]["latent"]["inputs"]
+        assert size["width"] < 0.72 * size["height"] and "Frau · 33 Jahre" in k.text("#caption") and k.value("#scene") == ""
+        page.click("#again")
+        page.wait_for_function("!working && document.querySelectorAll('#variants button').length === 4")
+        assert k.jobs[3]["prompt"]["inputs"]["text"] in [g["prompt"]["inputs"]["text"] for g in k.jobs[:3]] and k.jobs[3]["sample"]["inputs"]["seed"] not in [g["sample"]["inputs"]["seed"] for g in k.jobs[:3]]
+        # The choice is still there after a reload, the text can be taken over
+        k.open()
+        page.click("#makerOpen")
+        assert (k.value("#maker-cut"), k.value("#maker-age"), k.value("#makerCount")) == ("Bob", "33", "3")
+        page.fill("#makerCount", "10")
+        page.click("#makerGo")
+        page.wait_for_function("!working && document.querySelectorAll('#variants button').length === 10")
+        assert page.is_hidden("#trainMade"), "ten different persons are no training"
+        page.click("#makerOpen")
+        text = k.text("#makerText")
+        page.click("#makerUse")
+        assert k.value("#scene") == text and k.value("#format") == "2:3" and page.is_hidden("#maker")
+        page.click("#makerOpen")
+        page.click("#makerReset")
+        assert k.value("#maker-cut") == "" and k.value("#maker-shot") == "Porträt" and not page.is_checked("#makerMarks input >> nth=4")
+
+
 def test_auslesen():
     words = "Ein Bär im Schnee\nNegative prompt: Text\nSteps: 9, Sampler: DPM++ 2M, Seed: 77, Size: 512x768"
 

@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.15.0.0] - 2026-12-27
+### Bilder erstellen
+- Neu: **Charakter erschaffen**, ein Baukasten für neue Figuren. Merkmale wie Alter, Herkunft, Frisur und Körperbau auswählen oder würfeln lassen, dazu die Zahl der Läufe. Jeder Lauf ergibt eine andere Person vor neutralem Hintergrund.
+
 ## [0.14.1.0] - 2026-12-27
 ### Bilder erstellen
 - Neu: Geladene **Wildcard-Dateien** lassen sich umbenennen. Gespeichert bleiben sie wie bisher dauerhaft.

@@ -353,6 +353,24 @@ section:first-child > .sceneHead { margin-top: 0; }
 .sceneRow small { display: -webkit-box; overflow: hidden; font-size: 13px; color: var(--second); -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 .sceneRow > button { flex: none; min-height: 40px; padding: 12px; line-height: 0; background: none; color: var(--second); }
 .sceneRow > button:hover { color: var(--text); }
+#maker { width: min(1080px, 96vw); max-width: none; height: 92vh; }
+#maker[open], #makerForm { display: flex; flex-direction: column; }
+#makerForm { flex: 1; min-height: 0; }
+#makerFields { flex: 1; min-height: 120px; padding: 4px; overflow-y: auto; }
+#makerFields legend { font-weight: 600; }
+.makerGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(154px, 1fr)); gap: 0 16px; }
+.makerGrid label { margin: 12px 0 4px; font-size: 13px; font-weight: 400; }
+#makerMarks { display: flex; flex-wrap: wrap; gap: 0 20px; margin-top: 8px; }
+#makerMarks label { margin: 8px 0; }
+#makerShown { padding-top: 4px; border-top: 1px solid var(--hair); }
+#makerShown .sceneHead { margin: 12px 0 8px; }
+#makerNote, #makerText { margin: 4px 0 0; font-size: 13px; }
+#makerText { max-height: 84px; overflow-y: auto; color: var(--second); }
+#makerInfo { margin: 12px 0 0; font-size: 13px; color: var(--second); }
+#makerInfo:empty { display: none; }
+#makerActions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 16px; }
+#makerActions label { margin: 0; }
+#makerActions input { width: 80px; }
 #sceneForm { margin-top: 16px; }
 #wildBox { margin-top: 12px; }
 #wildLines { max-height: 320px; overflow-y: auto; border: 1px solid var(--hair); border-radius: 8px; }
@@ -448,7 +466,7 @@ section:first-child > .sceneHead { margin-top: 0; }
 <form id="form">
   <label for="scene">Was soll auf dem Bild zu sehen sein?</label>
   <textarea id="scene" required placeholder="Eine Frau mit roten Haaren sitzt in einem Café und lacht, Foto"></textarea>
-  <div id="refining"><button type="button" id="refine">Prompt verfeinern</button><button type="button" id="catalogOpen" title="Fertige Szenen ankreuzen, jede mit passendem Bildformat">Szenenkatalog</button><button type="button" id="refineCancel" hidden>Abbrechen</button><button type="button" id="refineUndo" hidden>Rückgängig</button><p id="refineInfo" role="status"></p></div>
+  <div id="refining"><button type="button" id="refine">Prompt verfeinern</button><button type="button" id="catalogOpen" title="Fertige Szenen ankreuzen, jede mit passendem Bildformat">Szenenkatalog</button><button type="button" id="makerOpen" title="Neue Figuren aus Merkmalen wie Alter, Herkunft und Frisur">Charakter erschaffen</button><button type="button" id="refineCancel" hidden>Abbrechen</button><button type="button" id="refineUndo" hidden>Rückgängig</button><p id="refineInfo" role="status"></p></div>
   <details id="scenesFold">
   <summary>Szenen, eine pro Zeile (optional)<span id="scenesUsed"></span></summary>
   <textarea id="scenes" rows="3" aria-label="Szenen, eine pro Zeile" aria-describedby="scenesInfo" placeholder="sitzt im Café, trägt einen beigen Mantel&#10;wartet am Flughafen, Jeans und Lederjacke"></textarea>
@@ -914,6 +932,26 @@ section:first-child > .sceneHead { margin-top: 0; }
   <p id="catalogInfo" role="status"></p>
   <div id="catalogActions"><button type="button" id="catalogGo" class="primary"></button><button type="button" id="catalogUse">Nur ins Formular</button><button type="button" id="catalogNone">Auswahl leeren</button><button type="button" id="catalogNew">Eigene Szene</button><button type="button" id="catalogClose">Schließen</button></div>
 </dialog>
+<dialog id="maker" aria-labelledby="makerTitle">
+  <h2 id="makerTitle">Charakter erschaffen</h2>
+  <form id="makerForm">
+    <div id="makerFields">
+      <fieldset>
+        <legend>Besonderes</legend>
+        <div id="makerMarks"></div>
+        <label for="makerExtra">Noch etwas? (in eigenen Worten)</label>
+        <input id="makerExtra" maxlength="300" autocomplete="off" placeholder="z. B. eine silberne Halskette">
+      </fieldset>
+    </div>
+    <div id="makerShown">
+      <div class="sceneHead"><h3>Text für den ersten Lauf</h3><button type="button" id="makerRoll">Neu würfeln</button></div>
+      <p id="makerNote"></p>
+      <p id="makerText" lang="en" tabindex="0"></p>
+    </div>
+    <p id="makerInfo" role="status"></p>
+    <div id="makerActions"><label for="makerCount">Läufe</label><input type="number" id="makerCount" min="1" max="50" value="6" required autocomplete="off"><button id="makerGo" class="primary"></button><button type="button" id="makerUse">Diesen Text ins Formular</button><button type="button" id="makerReset">Zurücksetzen</button><button type="button" id="makerClose">Schließen</button></div>
+  </form>
+</dialog>
 <dialog id="sceneEdit" aria-labelledby="sceneEditTitle">
   <h2 id="sceneEditTitle"></h2>
   <form id="sceneForm">
@@ -940,7 +978,7 @@ section:first-child > .sceneHead { margin-top: 0; }
 </dialog>
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
-  <p>Kopfkino <span id="version">0.14.1.0</span><span id="comfyVersion"></span></p>
+  <p>Kopfkino <span id="version">0.15.0.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -3256,6 +3294,227 @@ $("sceneDelete").onclick = async () => {
   }
   await saveScene(all => { delete all[id]; });
 };
+// A new person from single choices. Each entry: [name, words for the model, marks]. What stays open is drawn for every picture anew.
+// Marks: "man"/"woman" suits only them, "coily"/"loose" only such hair, "rare" is never drawn by chance
+const ORIGINS = {
+  "Europäisch": [["Skandinavien", "Swedish", "north"], ["Irland", "Irish", "north"], ["Deutschland", "German", "central"], ["Frankreich", "French", "central"], ["Polen", "Polish", "central"], ["Ukraine", "Ukrainian", "central"], ["Kroatien", "Croatian", "south"], ["Italien", "Italian", "south"], ["Spanien", "Spanish", "south"], ["Griechenland", "Greek", "south"]],
+  "Latino": [["Mexiko", "Mexican", "latin"], ["Kolumbien", "Colombian", "latin"], ["Kuba", "Cuban", "latin"], ["Brasilien", "Brazilian", "latin"], ["Argentinien", "Argentinian", "south"]],
+  "Afrikanisch": [["Nigeria", "Nigerian", "africa"], ["Senegal", "Senegalese", "africa"], ["Kenia", "Kenyan", "africa"], ["Äthiopien", "Ethiopian", "horn"], ["Afroamerikanisch", "African American", "africa"]],
+  "Naher Osten und Nordafrika": [["Türkei", "Turkish", "orient"], ["Libanon", "Lebanese", "orient"], ["Iran", "Persian", "orient"], ["Ägypten", "Egyptian", "orient"], ["Marokko", "Moroccan", "orient"]],
+  "Asiatisch": [["China", "Chinese", "eastasia"], ["Japan", "Japanese", "eastasia"], ["Korea", "Korean", "eastasia"], ["Vietnam", "Vietnamese", "eastasia"], ["Thailand", "Thai", "southeast"], ["Philippinen", "Filipino", "southeast"], ["Indien", "Indian", "india"]],
+  "Weitere": [["Polynesien", "Polynesian", "southeast"], ["Indigene Nordamerikas", "Native American", "southeast"], ["Europäisch und afrikanisch", "{who} of mixed European and African descent", "horn"], ["Europäisch und asiatisch", "{who} of mixed European and East Asian descent", "eastasia"]],
+};
+// What people from there usually look like; only for what is left open
+const NATURE = {
+  north: { skin: ["Sehr hell", "Hell"], hair: ["Hellblond", "Blond", "Dunkelblond", "Rot", "Hellbraun"], eyes: ["Blau", "Grau", "Grün"], curl: ["Glatt", "Wellig"] },
+  central: { skin: ["Sehr hell", "Hell"], hair: ["Blond", "Dunkelblond", "Hellbraun", "Braun", "Dunkelbraun"], eyes: ["Blau", "Grau", "Grün", "Haselnuss", "Braun"], curl: ["Glatt", "Wellig"] },
+  south: { skin: ["Hell", "Oliv"], hair: ["Braun", "Dunkelbraun", "Schwarz"], eyes: ["Braun", "Dunkelbraun", "Haselnuss", "Grün"], curl: ["Glatt", "Wellig", "Lockig"] },
+  latin: { skin: ["Oliv", "Hellbraun"], hair: ["Braun", "Dunkelbraun", "Schwarz"], eyes: ["Braun", "Dunkelbraun", "Haselnuss"], curl: ["Glatt", "Wellig", "Lockig"] },
+  orient: { skin: ["Oliv", "Hellbraun"], hair: ["Dunkelbraun", "Schwarz"], eyes: ["Braun", "Dunkelbraun", "Haselnuss"], curl: ["Glatt", "Wellig", "Lockig"] },
+  africa: { skin: ["Braun", "Dunkelbraun", "Sehr dunkel"], hair: ["Schwarz"], eyes: ["Dunkelbraun", "Braun"], curl: ["Kraus"] },
+  horn: { skin: ["Hellbraun", "Braun"], hair: ["Schwarz", "Dunkelbraun"], eyes: ["Dunkelbraun", "Braun", "Haselnuss"], curl: ["Lockig", "Kraus"] },
+  india: { skin: ["Hellbraun", "Braun"], hair: ["Schwarz", "Dunkelbraun"], eyes: ["Dunkelbraun", "Braun"], curl: ["Glatt", "Wellig"] },
+  eastasia: { skin: ["Hell"], hair: ["Schwarz", "Dunkelbraun"], eyes: ["Dunkelbraun", "Braun"], curl: ["Glatt"], lids: ["Mandelförmig", "Schmal", "Ohne Lidfalte"] },
+  southeast: { skin: ["Hellbraun", "Oliv"], hair: ["Schwarz", "Dunkelbraun"], eyes: ["Dunkelbraun", "Braun"], curl: ["Glatt", "Wellig"], lids: ["Mandelförmig", "Schmal", "Groß und rund"] },
+};
+// id: [name, options, chosen at first]
+const MAKER = {
+  "Person": {
+    sex: ["Geschlecht", [["Frau", "woman"], ["Mann", "man"]]],
+    age: ["Alter (ab 18)"],
+    origin: ["Herkunft"],
+    skin: ["Hautton", [["Sehr hell", "very fair porcelain skin"], ["Hell", "fair skin"], ["Oliv", "olive skin"], ["Hellbraun", "light brown skin"], ["Braun", "warm brown skin"], ["Dunkelbraun", "deep brown skin"], ["Sehr dunkel", "very dark ebony skin"]]],
+    // The last words are for a portrait, where hips and belly would pull the camera back
+    build: ["Körperbau", [["Schlank", "a slim build", "", "a slender neck and slim shoulders"], ["Durchschnittlich", "an average build", "", "an average build"], ["Sportlich", "an athletic lean build with toned arms and shoulders", "", "an athletic neck and toned shoulders"], ["Muskulös", "a muscular build with broad shoulders and strong arms", "", "a strong neck and broad muscular shoulders"], ["Kräftig", "a stocky broad build", "", "a thick neck and broad heavy shoulders"], ["Kurvig", "a curvy build with full hips", "woman", "soft rounded shoulders"], ["Mollig", "a chubby soft build with a round belly", "", "a soft full neck and round chubby shoulders"], ["Sehr dünn", "a very thin bony build", "rare", "a thin neck and visible collarbones"], ["Sehr dick", "a very heavy large build", "rare", "a heavy double chin and very wide shoulders"]]],
+    height: ["Größe (ganze Figur)", [["Klein", "short in height"], ["Mittelgroß", "of average height"], ["Groß", "tall with long legs"]]],
+  },
+  "Haare": {
+    hair: ["Haarfarbe", [["Hellblond", "light blond"], ["Blond", "golden blond"], ["Dunkelblond", "dark blond"], ["Rot", "natural copper red"], ["Hellbraun", "light brown"], ["Braun", "chestnut brown"], ["Dunkelbraun", "dark brown"], ["Schwarz", "black"], ["Grau meliert", "salt-and-pepper"], ["Grau", "silver gray"], ["Weiß", "white"], ["Platinblond", "bleached platinum blond"], ["Rosa", "pastel pink"], ["Blau", "deep blue"]]],
+    curl: ["Haarstruktur", [["Glatt", "straight"], ["Wellig", "wavy"], ["Lockig", "curly"], ["Kraus", "tightly coiled"]]],
+    cut: ["Frisur", [
+      ["Lang und offen", "long {hair} falling loosely past the shoulders", "woman loose"], ["Lang mit Pony", "long {hair} with full bangs across the forehead", "woman loose"], ["Schulterlang", "shoulder-length {hair} parted in the middle", "woman loose"], ["Bob", "a chin-length bob of {hair}", "woman loose"], ["Pixie, sehr kurz", "a short pixie cut of {hair}", "woman"],
+      ["Pferdeschwanz", "{hair} pulled back into a high ponytail", "woman"], ["Dutt", "{hair} tied into a neat bun at the back of the head", "woman"], ["Geflochtener Zopf", "{hair} in one long braid lying over the shoulder", "woman loose"], ["Lange Rastazöpfe", "long thin {color} box braids", "woman coily"], ["Großer Afro", "a large round afro of {hair}", "woman coily"],
+      ["Kurz, Seiten rasiert", "short {hair} with closely faded sides", "man"], ["Seitenscheitel", "short {hair} combed into a neat side part", "man loose"], ["Nach hinten gekämmt", "medium-length {hair} combed back from the forehead", "man loose"], ["Kurz und verwuschelt", "short tousled {hair} falling slightly over the forehead", "man loose"], ["Mittellang", "chin-length {hair} tucked behind the ears", "man loose"], ["Lang", "long {hair} reaching the shoulders", "man loose"], ["Zusammengebunden", "long {hair} tied into a loose knot at the back of the head", "man loose"],
+      ["Raspelkurz", "very short buzz-cut {color} hair", "man"], ["Kurzer Afro", "a short rounded afro of {hair}", "man coily"], ["Dreadlocks", "shoulder-length {color} dreadlocks", "man coily"], ["Lichtes Haar", "thinning {hair} with a receding hairline", "man rare"], ["Glatze", "a clean-shaven bald head", "rare"]]],
+    beard: ["Bart (nur Männer)", [["Glatt rasiert", "a clean-shaven face"], ["Dreitagebart", "short beard stubble"], ["Kurzer Vollbart", "a short neatly trimmed full beard"], ["Kinnbart", "a small goatee"], ["Schnurrbart", "a thick mustache"], ["Langer Vollbart", "a long thick full beard", "rare"]]],
+  },
+  "Gesicht": {
+    eyes: ["Augenfarbe", [["Blau", "blue"], ["Hellblau", "bright light blue"], ["Grau", "gray"], ["Grün", "green"], ["Haselnuss", "hazel"], ["Bernstein", "amber"], ["Braun", "warm brown"], ["Dunkelbraun", "dark brown"]]],
+    lids: ["Augenform", [["Mandelförmig", "almond-shaped {color} eyes"], ["Groß und rund", "large round {color} eyes"], ["Tief liegend", "deep-set {color} eyes"], ["Schmal", "narrow {color} eyes"], ["Leichte Schlupflider", "slightly hooded {color} eyes"], ["Ohne Lidfalte", "{color} eyes with smooth monolids", "rare"]]],
+    brows: ["Augenbrauen", [["Dicht und gerade", "thick straight eyebrows"], ["Sanft geschwungen", "softly arched eyebrows"], ["Schmal", "thin neat eyebrows"], ["Buschig", "bushy eyebrows", "man"]]],
+    face: ["Gesichtsform", [["Oval", "an oval face"], ["Rund", "a round face with full cheeks"], ["Eckig", "a square face"], ["Herzförmig", "a heart-shaped face with a wide forehead"], ["Länglich", "a long narrow face"], ["Hohe Wangenknochen", "an angular face with high cheekbones"]]],
+    nose: ["Nase", [["Gerade", "a straight nose"], ["Klein, Stupsnase", "a small upturned nose"], ["Breit", "a broad nose"], ["Markant mit Höcker", "a prominent nose with a slight bump"], ["Schmal", "a narrow nose"], ["Rundlich", "a softly rounded nose"]]],
+    mouth: ["Mund", [["Schmale Lippen", "thin lips"], ["Mittlere Lippen", "medium lips with a clear cupid's bow"], ["Volle Lippen", "full lips"], ["Breiter Mund", "a wide mouth"]]],
+    chin: ["Kinn", [["Weich, rund", "a soft rounded chin"], ["Markant", "a strong defined jaw"], ["Spitz", "a delicate pointed chin"], ["Mit Grübchen", "a cleft chin"]]],
+  },
+  "Bild": {
+    shot: ["Ausschnitt", [["Porträt", "Head-and-shoulders photo", "1:1"], ["Oberkörper", "Upper body photo from the hips up", "3:4"], ["Ganze Figur", "Full body photo from head to feet", "2:3"]], "Porträt"],
+    look: ["Ausdruck", [["Leichtes Lächeln", "a slight closed-mouth smile"], ["Neutral", "a calm neutral expression"], ["Lachend", "a warm open laugh"], ["Ernst", "a serious focused expression"], ["Selbstbewusst", "a confident expression and a slightly raised chin"]], "Leichtes Lächeln"],
+    // What is worn above; below the hips it is only needed for the whole figure
+    dress: ["Kleidung", [["Weißes T-Shirt, Jeans", "a plain white cotton T-shirt", "blue jeans and white sneakers"], ["Graues T-Shirt, Jeans", "a plain gray cotton T-shirt", "blue jeans and white sneakers"], ["Schwarzes T-Shirt, Jeans", "a plain black cotton T-shirt", "dark blue jeans and black sneakers"], ["Enge Sportkleidung, zeigt den Körperbau", "a fitted gray athletic T-shirt", "fitted black running shorts and gray running shoes"], ["Hemd, dunkle Hose", "a light blue cotton shirt with the top button open", "dark gray trousers and brown leather shoes"], ["Rollkragenpullover, dunkle Hose", "a dark green fine-knit turtleneck sweater", "black trousers and black leather boots"], ["Blazer, dunkle Hose", "a charcoal gray wool blazer over a white T-shirt", "charcoal gray trousers and black leather shoes"]], "Weißes T-Shirt, Jeans"],
+    ground: ["Hintergrund", [["Hellgrau", "light gray"], ["Weiß", "white"], ["Beige", "warm beige"], ["Dunkelgrau", "dark gray"]], "Hellgrau"],
+  },
+};
+// Chins that go with a face; only for what is left open
+const CHINS = { "Rund": ["Weich, rund", "Mit Grübchen"], "Eckig": ["Markant", "Mit Grübchen"], "Herzförmig": ["Spitz", "Weich, rund"] };
+const MARKS = [["Sommersprossen", "freckles across the nose and cheeks"], ["Grübchen", "dimples in both cheeks"], ["Muttermal", "a small dark mole on the left cheek"], ["Narbe", "a small pale scar through the right eyebrow"], ["Brille", "glasses with a thin black metal frame"], ["Ohrringe", "small silver hoop earrings"], ["Nasenring", "a small silver nose ring"]];
+const MAKER_FIELDS = Object.assign({}, ...Object.values(MAKER)), makerField = id => $("maker-" + id), makerExtra = () => $("makerExtra").value.trim().replace(/\s+/g, " ");
+const SHOT_WORDS = {
+  "Porträt": ["looks into the camera", "Framed with free space above the head, photographed at eye level with an 85mm lens, eyes in sharp focus"],
+  "Oberkörper": ["looks into the camera, both arms relaxed at the sides", "Framed with free space above the head, photographed at chest height with an 85mm lens, face in sharp focus"],
+  "Ganze Figur": ["stands upright facing the camera, both arms relaxed at the sides", "The complete head and both shoes are inside the frame with free space above and below, photographed from chest height with a 50mm lens, face in sharp focus"],
+};
+// New persons as { text, note }. Everything drawn comes once before it repeats
+function drawPeople(count) {
+  const used = new Map();
+  const draw = (id, all) => {
+    const often = x => used.get(id + x[0]) ?? 0, least = Math.min(...all.map(often)), left = all.filter(x => often(x) === least), one = left[Math.floor(Math.random() * left.length)];
+    used.set(id + one[0], least + 1);
+    return one;
+  };
+  const choose = (id, suits = () => true) => {
+    const all = MAKER_FIELDS[id][1], open = all.filter(x => !x[2]?.includes("rare")), fitting = open.filter(suits);
+    return all.find(x => x[0] === makerField(id).value) ?? draw(id, fitting.length ? fitting : open);
+  };
+  return Array.from({ length: count }, () => {
+    const [sexName, sex] = choose("sex"), man = sex === "man", he = man ? "He" : "She", forSex = x => !(x[2] ?? "").split(" ").includes(man ? "woman" : "man");
+    const wanted = makerField("origin").value, groups = Object.entries(ORIGINS), group = groups.find(x => x[0] === wanted) ?? groups.find(x => x[1].some(y => y[0] === wanted)) ?? draw("group", groups);
+    const [land, people, nature] = group[1].find(x => x[0] === wanted) ?? draw("origin", group[1]), usual = NATURE[nature], natural = id => x => !usual[id] || usual[id].includes(x[0]);
+    const age = Number(makerField("age").value) || draw("age", [20, 30, 40, 50, 60].map(x => [x]))[0] + Math.floor(Math.random() * 10);
+    const gray = age >= 60 ? ["Grau meliert", "Grau", "Weiß"] : age >= 45 ? [...usual.hair, "Grau meliert"] : usual.hair;
+    const skin = choose("skin", natural("skin")), hair = choose("hair", x => gray.includes(x[0])), curl = choose("curl", natural("curl")), cut = choose("cut", x => forSex(x) && !x[2].includes(curl[0] === "Kraus" ? "loose" : "coily"));
+    const eyes = choose("eyes", natural("eyes")), lids = choose("lids", natural("lids")), brows = choose("brows", forSex), face = choose("face"), nose = choose("nose"), mouth = choose("mouth"), chin = choose("chin", x => !CHINS[face[0]] || CHINS[face[0]].includes(x[0]));
+    const build = choose("build", forSex), height = choose("height"), beard = man && choose("beard"), shot = choose("shot"), look = choose("look"), dress = choose("dress"), ground = choose("ground");
+    const whole = shot[0] === "Ganze Figur", [pose, camera] = SHOT_WORDS[shot[0]], marks = [...$("makerMarks").querySelectorAll("input")].flatMap((x, i) => x.checked ? [MARKS[i]] : []);
+    const who = people.includes("{who}") ? people.replace("{who}", sex) : `${people} ${sex}`, lines = age >= 70 ? "deep wrinkles across the face and age spots on the skin" : age >= 55 ? "distinct wrinkles around the eyes and mouth" : age >= 40 ? "fine lines around the eyes" : "";
+    const details = [lines, ...marks.map(x => x[1])].filter(Boolean), and = all => all.length > 1 ? `${all.slice(0, -1).join(", ")} and ${all.at(-1)}` : all[0];
+    const text = [`${shot[1]} of ${/^(8|18)/.test(age) ? "an" : "a"} ${age}-year-old ${who} with ${skin[1]}, ${face[1]}, ${nose[1]}, ${mouth[1]} and ${chin[1]}.`,
+      `${he} has ${and([cut[1].replace("{hair}", `${curl[1]} ${hair[1]} hair`).replace("{color}", hair[1]), lids[1].replace("{color}", eyes[1]), brows[1], ...beard ? [beard[1]] : []])}.`,
+      `${he} has ${shot[0] === "Porträt" ? build[3] : build[1]}${whole ? ` and is ${height[1]}` : ""}.`, details.length && `Clearly visible: ${and(details)}.`, "{extra}",
+      `${he} wears ${dress[1]}${whole ? `, ${dress[2]}` : ""} and ${pose}, with ${look[1]}, alone in front of a seamless ${ground[1]} studio backdrop.`,
+      `${camera}.`, "Soft daylight from a large window on the left, gentle shadows on the right, natural skin texture with visible pores."].filter(Boolean).join(" ");
+    const hairNote = cut[0] === "Glatze" ? "Glatze" : `Haare ${hair[0].toLowerCase()}, ${cut[0]}`;
+    return { text, note: [sexName, `${age} Jahre`, land, hairNote, `Augen ${eyes[0].toLowerCase()}`, beard && beard[0], build[0], ...marks.map(x => x[0])].filter(Boolean).join(" · ") };
+  });
+}
+const withExtra = (text, extra) => text.replace("{extra} ", () => extra && `Also visible: ${extra}${/[.!?]$/.test(extra) ? "" : "."} `);
+const MAKER_MOST = 50;
+let people = [];
+function showPerson() {
+  const count = Number($("makerCount").value);
+  $("makerNote").textContent = people[0].note;
+  $("makerText").textContent = withExtra(people[0].text, makerExtra());
+  $("makerGo").textContent = count === 1 ? "1 Charakter erstellen" : `${count} Charaktere erstellen`;
+}
+// Haircuts and builds for the chosen sex
+function showFitting() {
+  const other = { Frau: "man", Mann: "woman" }[makerField("sex").value];
+  for (const id of ["cut", "build", "brows"]) {
+    const old = makerField(id).value, fitting = MAKER_FIELDS[id][1].filter(x => !(x[2] ?? "").split(" ").includes(other));
+    makerField(id).replaceChildren(new Option("Zufällig", ""), ...fitting.map(x => new Option(x[0])));
+    makerField(id).value = fitting.some(x => x[0] === old) ? old : "";
+  }
+  makerField("beard").disabled = other === "man";
+  makerField("height").disabled = !["", "Ganze Figur"].includes(makerField("shot").value);
+}
+function drawAgain() {
+  if (!$("makerForm").checkValidity()) return; // the button reports it
+  showFitting();
+  people = drawPeople(MAKER_MOST);
+  showPerson();
+}
+function setMaker(values = {}) {
+  for (const [id, [, , first = ""]] of Object.entries(MAKER_FIELDS)) {
+    if (id === "cut" || id === "build" || id === "brows") showFitting(); // the lists depend on the sex
+    makerField(id).value = values[id] ?? first;
+    if (makerField(id).selectedIndex < 0) makerField(id).value = first;
+  }
+  $("makerMarks").querySelectorAll("input").forEach((x, i) => { x.checked = !!values.marks?.includes(MARKS[i][0]); });
+}
+$("makerFields").prepend(...Object.entries(MAKER).map(([title, fields]) => {
+  const box = document.createElement("fieldset"), grid = Object.assign(document.createElement("div"), { className: "makerGrid" });
+  grid.append(...Object.entries(fields).map(([id, [name, options, first]]) => {
+    const cell = document.createElement("div"), field = Object.assign(document.createElement(id === "age" ? "input" : "select"), { id: "maker-" + id, autocomplete: "off" });
+    if (id === "age") Object.assign(field, { type: "number", min: 18, max: 95, placeholder: "Zufällig" });
+    else field.append(...first ? [] : [new Option("Zufällig", "")], ...id === "origin" ? Object.entries(ORIGINS).map(([group, all]) => {
+      const box = Object.assign(document.createElement("optgroup"), { label: group });
+      box.append(...group === "Weitere" ? [] : [new Option(`${group}, egal woher`, group)], ...all.map(x => new Option(x[0])));
+      return box;
+    }) : options.map(x => new Option(x[0])), ...first ? [new Option("Zufällig", "")] : []);
+    cell.append(Object.assign(document.createElement("label"), { htmlFor: field.id, textContent: name }), field);
+    return cell;
+  }));
+  box.append(Object.assign(document.createElement("legend"), { textContent: title }), grid);
+  return box;
+}));
+$("makerMarks").append(...MARKS.map(([name]) => {
+  const label = Object.assign(document.createElement("label"), { className: "check" });
+  label.append(Object.assign(document.createElement("input"), { type: "checkbox", autocomplete: "off" }), " " + name);
+  return label;
+}));
+// The person of a LoRA would give its face to everyone
+const isFigure = name => !!loraWords.all[name] || tagsOf(name).some(tag => /^character$/i.test(tag));
+$("makerOpen").onclick = () => {
+  let saved = {};
+  try { saved = JSON.parse(localStorage.maker ?? "{}") ?? {}; } catch { /* then it starts empty */ }
+  setMaker(saved);
+  if (saved.count) $("makerCount").value = saved.count;
+  const left = chosenLoras().filter(x => isFigure(x.name)).map(x => `„${shownName(x.name)}“`);
+  $("makerInfo").textContent = [left.length && `${left.join(" und ")} bleibt dabei aus, sonst hätten alle dasselbe Gesicht.`, familyOf($("model").value) !== "krea2" && `Die Texte sind für Krea 2 geschrieben, eingestellt ist „${shownModel($("model").value)}“.`].filter(Boolean).join(" ");
+  $("maker").showModal();
+  drawAgain();
+};
+$("makerForm").oninput = e => {
+  if (e.target === $("makerExtra")) return showPerson();
+  if (!$("makerForm").checkValidity()) return;
+  localStorage.maker = JSON.stringify({ ...Object.fromEntries(Object.keys(MAKER_FIELDS).map(id => [id, makerField(id).value])), marks: MARKS.map(x => x[0]).filter((_, i) => $("makerMarks").querySelectorAll("input")[i].checked), count: $("makerCount").value });
+  e.target === $("makerCount") ? showPerson() : drawAgain();
+};
+$("makerRoll").onclick = drawAgain;
+$("makerReset").onclick = () => {
+  setMaker();
+  $("makerExtra").value = "";
+  delete localStorage.maker;
+  drawAgain();
+};
+$("makerClose").onclick = () => $("maker").close();
+const makerShape = person => MAKER_FIELDS.shot[1].find(x => person.text.startsWith(x[1]))[2];
+$("makerUse").onclick = () => {
+  if (!$("makerForm").reportValidity()) return;
+  if ($("photo").files.length) return void ($("makerInfo").textContent = "Im Formular ist noch ein Bild zum Bearbeiten ausgewählt. Entferne es zuerst.");
+  if (["scene", "scenes", "random"].some(x => $(x).value.trim()) && !confirm("Dein Text, deine Szenen und die Merkmale im Formular werden ersetzt. Weiter?")) return;
+  imported = null;
+  $("scene").value = $("makerText").textContent;
+  $("scenes").value = $("random").value = "";
+  $("format").value = makerShape(people[0]);
+  $("format").onchange();
+  if (!makerExtra()) $("english").checked = false; // it is English already
+  $("notes").hidden = true;
+  chooseList("");
+  showCount();
+  clearRefined();
+  $("maker").close();
+  $("scene").focus();
+};
+$("makerForm").onsubmit = e => {
+  e.preventDefault();
+  if ($("go").disabled) return void ($("makerInfo").textContent = "Gerade wird noch ein Text geschrieben. Versuche es danach noch einmal.");
+  if (["steps", "cfg"].some(id => !$(id).checkValidity())) return void ($("makerInfo").textContent = "Im Formular stimmt etwas bei „Genaue Werte“ nicht. Prüfe Schritte und CFG.");
+  const chosen = people.slice(0, Number($("makerCount").value)), settings = readSettings(), extra = makerExtra();
+  settings[0] = false; // no picture to be like
+  settings[4] = settings[4].filter(x => !isFigure(x.name));
+  enqueue(newOrder("maker", { label: `Neue Charaktere: ${chosen[0].note}${chosen.length > 1 ? " …" : ""}`, picks: chosen.map(x => x.text), notes: chosen.map(x => x.note), extra, english: $("english").checked, first: String(Math.floor(Math.random() * 2 ** 48)), settings, exact: readValues(),
+    sizes: chosen.map(x => fit(...makerShape(x).split(":").map(Number), settings[2])) }));
+  $("maker").close();
+};
+// One person per picture; only what the user typed may have to be translated
+function makerOrder({ extra, english, notes, picks, sizes, ...rest }) {
+  const form = formOrder({ ...rest, base: "", scenes: [], picks, words: [], style: "", strengths: [], each: picks.length, count: picks.length });
+  return { ...form, german: english && extra ? [extra] : null, async picture(i, job, texts, seed) {
+    rest.exact.size = sizes[i];
+    return { ...await form.picture(i, job, ["", rest.exact.negative, ...picks.map(x => withExtra(x, texts?.[0] ?? extra))], seed), note: notes[i] };
+  } };
+}
 $("seed").oninput = () => { $("keep").checked = $("seed").value !== ""; };
 $("roll").onclick = () => {
   $("seed").value = Math.floor(Math.random() * 2 ** 48);
@@ -5656,6 +5915,9 @@ addEventListener("pageshow", showToolFiles); // the browser may have restored th
 
 // A photo and a style are enough. Decided at the click (also for the Enter key), as the browser checks the fields before "submit"
 $("go").onclick = $("tryout").onclick = () => { $("scene").required = !($("photo").files.length && $("style").value && !secondFile()); };
+const readSettings = () => [$("like").value === "strong", $("mode").value, Number($("size").value),
+  { multiplier: Number($("multiplier").value), per_layer_weights: weights().map(i => i.value).join(",") }, chosenLoras(), $("model").value];
+const readValues = () => ({ negative: $("negative").value.trim(), cfg: Number($("cfg").value), steps: Number($("steps").value), sampler: $("sampler").value, scheduler: $("scheduler").value });
 $("form").onsubmit = async e => {
   e.preventDefault();
   if (await importPrompt()) {
@@ -5673,9 +5935,8 @@ $("form").onsubmit = async e => {
   const tryout = e.submitter === $("tryout"), each = tryout ? 1 : Number($("count").value), first = BigInt($("seed").value);
   const base = $("scene").value.trim(), parts = tryout ? sceneParts().slice(0, 1) : sceneParts(), readScenes = parts.map(x => readLine(x.text)), scenes = readScenes.map(x => x.text);
   const english = $("english").checked, count = Math.max(1, scenes.length) * each, photo = $("photo").files[0], readPicks = drawRandom(count).map(x => readLine(withoutWeights(x))), picks = readPicks.map(x => x.text);
-  const settings = [$("like").value === "strong", $("mode").value, Number($("size").value),
-    { multiplier: Number($("multiplier").value), per_layer_weights: weights().map(i => i.value).join(",") }, chosenLoras(), $("model").value];
-  const exact = { negative: $("negative").value.trim(), cfg: Number($("cfg").value), steps: Number($("steps").value), sampler: $("sampler").value, scheduler: $("scheduler").value,
+  const settings = readSettings();
+  const exact = { ...readValues(),
     size: !photo && $("width").value && $("height").value ? { width: Number($("width").value), height: Number($("height").value) }
       : !$("formatbox").hidden && $("format").value ? fit(...$("format").value.split(":").map(Number), Number($("size").value)) : null };
   exact.pose = poseFile();
@@ -5728,8 +5989,8 @@ function formOrder({ label, base: ownBase, scenes: ownScenes, sizes = [], picks:
 }
 
 // Orders of this page, one after the other: several at once would not fit into the graphics memory
-const waiting = [], ORDERS = { form: formOrder, paint: paintOrder, cut: cutOrder, remake: remakeOrder };
-let running = null, lastId = 0;
+const waiting = [], ORDERS = { form: formOrder, maker: makerOrder, paint: paintOrder, cut: cutOrder, remake: remakeOrder };
+let running = null, lastId = 0, strangers = false; // strangers: different persons are no training pictures
 const newOrder = (kind, data, hooks) => ({ ...ORDERS[kind](data, hooks), saved: { kind, data } });
 // One picture of an order again with a new start value
 function once(order, only, after) {
@@ -5854,7 +6115,7 @@ async function work() {
   working = $("refine").disabled = $("trainMade").hidden = true;
   if (!waiting[0]?.more) { // one made again joins the others
     $("variants").replaceChildren();
-    runLoaded = false;
+    runLoaded = strangers = false;
   }
   if (!waiting[0]?.replaces) { // while bad ones are replaced, the others can be looked at in peace
     $("link").hidden = $("translated").hidden = true;
@@ -5865,6 +6126,7 @@ async function work() {
   let made = 0, planned = 0, last = "";
   while (waiting.length) {
     const order = running = waiting.shift();
+    strangers ||= order.saved.kind === "maker";
     showWaiting();
     const { done, error } = await makePictures(order);
     running = null;
@@ -5878,7 +6140,7 @@ async function work() {
   working = $("refine").disabled = false;
   showCount();
   showWaiting();
-  $("trainMade").hidden = $("variants").children.length < (runLoaded ? 1 : 10); // fewer are no use for a training
+  $("trainMade").hidden = strangers || $("variants").children.length < (runLoaded ? 1 : 10); // fewer are no use for a training
   $("status").textContent = problems.length ? [...new Set(problems)].join(" ") + (waiting.length ? " Läuft das Programm wieder, klick auf „Weitermachen“." : "")
     : last || `${planned > 1 ? `Fertig, ${made} von ${planned} Bildern.` : "Fertig."} Klick auf das Bild für die volle Größe.`;
   notify(problems.length ? "Es gab ein Problem. Schau bitte in Kopfkino nach." : made ? `${made > 1 ? `${made} Bilder sind` : "Das Bild ist"} fertig.` : "");
