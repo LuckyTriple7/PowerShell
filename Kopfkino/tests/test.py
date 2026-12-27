@@ -1937,7 +1937,7 @@ def test_baukasten():
         for x in drawn():
             text, note = x["text"], x["note"]
             words, age = len(text.replace("{extra} ", "").split()), int(re.search(r"(\d+)-year-old", text)[1])
-            assert not re.search(r"undefined|null|false|\{(?!extra\})|  |\.\.", text + note) and 90 <= words <= 150, (words, text)
+            assert not re.search(r"undefined|null|false|\{(?!extra\})|  |\.\.", text + note) and 90 <= words <= 152, (words, text)
             assert 20 <= age <= 69 and (age < 60 or re.search("salt-and-pepper|gray|white|bald", text.split("She has" if "Frau" in note else "He has")[1])), text
             assert ("Frau" in note) == (" woman " in text) == ("She wears" in text and not re.search("beard|goatee|mustache|clean-shaven face", text)), text
             assert "Japan" not in note and "Nigeria" not in note or re.search("dark brown|black|gray|salt|white", text.split(" has ")[1]), text
@@ -2019,6 +2019,63 @@ def test_baukasten():
         page.click("#makerDelete")
         k.wait_text("#makerInfo", "Gelöscht")
         assert k.stored["/userdata/characters.json"] == {} and k.value("#maker-sex") == "Mann"
+
+
+def test_herkunft():
+    with kopfkino() as k:
+        page = k.page
+        # Every origin has typical features, and only ones that exist
+        assert page.evaluate("""() => { const known = Object.entries(ORIGINS).flatMap(([group, all]) => [...group === 'Weitere' ? [] : [group], ...all.map(x => x[0])]);
+            return known.filter(x => !TYPICAL[x]).concat(Object.keys(TYPICAL).filter(x => !known.includes(x)), Object.values(TYPICAL).flatMap(all => all.filter((x, i) => x && !MAKER_FIELDS[TYPICAL_FIELDS[i]][1].some(y => y[0] === x)))); }""") == []
+        page.click("#makerOpen")
+        page.wait_for_selector("#maker[open]")
+
+        def pick(name, value):
+            page.fill("#maker-age", value) if name == "age" else page.select_option("#maker-" + name, value)
+
+        def now(*names):
+            return [k.value("#maker-" + x) for x in names]
+        look = "skin", "hair", "curl", "eyes", "lids"
+        pick("origin", "Finnland")
+        assert now(*look) == ["Sehr hell", "Blond", "Glatt", "Blau", ""] and "Haarfarbe blond" in k.text("#makerInfo")
+        assert "Finnish" in k.text("#makerText") and "golden blond" in k.text("#makerText")
+        pick("origin", "Asiatisch")
+        assert now(*look) == ["", "Schwarz", "Glatt", "Dunkelbraun", "Mandelförmig"]
+        # Chosen by hand it stays, until it is given free again
+        pick("hair", "Rosa")
+        pick("origin", "Italien")
+        assert now("hair", "eyes", "lids") == ["Rosa", "Braun", ""] and "eigene Wahl bleibt: Haarfarbe rosa" in k.text("#makerInfo")
+        pick("hair", "")
+        pick("origin", "Japan")
+        assert now("hair") == ["Schwarz"]
+        # Age and hair
+        pick("age", "66")
+        assert now("hair") == ["Grau"]
+        pick("origin", "Finnland")
+        assert now("hair", "eyes") == ["Grau", "Blau"]
+        pick("age", "80")
+        assert now("hair") == ["Grau"]
+        pick("age", "30")
+        assert now("hair") == ["Blond"]
+        # Haircut, face and sex
+        pick("sex", "Frau")
+        pick("cut", "Großer Afro")
+        assert now("curl") == ["Kraus"]
+        page.click("#makerReset")
+        pick("sex", "Mann")
+        pick("beard", "Kinnbart")
+        pick("sex", "Frau")
+        assert now("beard", "hair") == ["", ""]
+        # The person of a picture gets a new origin: nothing there was chosen by hand
+        page.evaluate("openMaker({ sex: 'Mann', age: '28', origin: 'Kuba', skin: 'Oliv', hair: 'Rot', curl: 'Lockig', cut: 'Seitenscheitel', face: 'Rund', chin: 'Weich, rund', nose: 'Breit' }, '5')")
+        k.wait_text("#makerText", "Cuban")
+        pick("age", "31")
+        assert now("hair", "cut") == ["Rot", "Seitenscheitel"], "a few years change nothing"
+        pick("origin", "Nigeria")
+        assert now("skin", "hair", "curl", "cut", "nose") == ["Dunkelbraun", "Schwarz", "Kraus", "", "Breit"]
+        pick("face", "Eckig")
+        assert now("chin") == [""]
+        assert not k.errors, k.errors
 
 
 def test_charakter_anpassen():

@@ -988,7 +988,7 @@ section:first-child > .sceneHead { margin-top: 0; }
 </dialog>
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
-  <p>Kopfkino <span id="version">0.15.2.1</span><span id="comfyVersion"></span></p>
+  <p>Kopfkino <span id="version">0.15.3.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -3309,13 +3309,25 @@ $("sceneDelete").onclick = async () => {
 // A new person from single choices. Each entry: [name, words for the model, marks]. What stays open is drawn for every picture anew.
 // Marks: "man"/"woman" suits only them, "coily"/"loose" only such hair, "rare" is never drawn by chance
 const ORIGINS = {
-  "Europäisch": [["Skandinavien", "Swedish", "north"], ["Irland", "Irish", "north"], ["Deutschland", "German", "central"], ["Frankreich", "French", "central"], ["Polen", "Polish", "central"], ["Ukraine", "Ukrainian", "central"], ["Kroatien", "Croatian", "south"], ["Italien", "Italian", "south"], ["Spanien", "Spanish", "south"], ["Griechenland", "Greek", "south"]],
+  "Europäisch": [["Finnland", "Finnish", "north"], ["Skandinavien", "Swedish", "north"], ["Irland", "Irish", "north"], ["Deutschland", "German", "central"], ["Frankreich", "French", "central"], ["Polen", "Polish", "central"], ["Ukraine", "Ukrainian", "central"], ["Kroatien", "Croatian", "south"], ["Italien", "Italian", "south"], ["Spanien", "Spanish", "south"], ["Griechenland", "Greek", "south"]],
   "Latino": [["Mexiko", "Mexican", "latin"], ["Kolumbien", "Colombian", "latin"], ["Kuba", "Cuban", "latin"], ["Brasilien", "Brazilian", "latin"], ["Argentinien", "Argentinian", "south"]],
   "Afrikanisch": [["Nigeria", "Nigerian", "africa"], ["Senegal", "Senegalese", "africa"], ["Kenia", "Kenyan", "africa"], ["Äthiopien", "Ethiopian", "horn"], ["Afroamerikanisch", "African American", "africa"]],
   "Naher Osten und Nordafrika": [["Türkei", "Turkish", "orient"], ["Libanon", "Lebanese", "orient"], ["Iran", "Persian", "orient"], ["Ägypten", "Egyptian", "orient"], ["Marokko", "Moroccan", "orient"]],
   "Asiatisch": [["China", "Chinese", "eastasia"], ["Japan", "Japanese", "eastasia"], ["Korea", "Korean", "eastasia"], ["Vietnam", "Vietnamese", "eastasia"], ["Thailand", "Thai", "southeast"], ["Philippinen", "Filipino", "southeast"], ["Indien", "Indian", "india"]],
   "Weitere": [["Polynesien", "Polynesian", "southeast"], ["Indigene Nordamerikas", "Native American", "southeast"], ["Europäisch und afrikanisch", "{who} of mixed European and African descent", "horn"], ["Europäisch und asiatisch", "{who} of mixed European and East Asian descent", "eastasia"]],
 };
+// Filled in as soon as an origin is chosen: skin, hair, structure, eyes, shape of the eyes. "" stays open, as it differs too much there
+const TYPICAL = {
+  "Europäisch": ["Hell"], "Latino": ["Hellbraun", "Dunkelbraun", "", "Dunkelbraun"], "Afrikanisch": ["", "Schwarz", "Kraus", "Dunkelbraun"], "Naher Osten und Nordafrika": ["Oliv", "Schwarz", "", "Dunkelbraun"], "Asiatisch": ["", "Schwarz", "Glatt", "Dunkelbraun", "Mandelförmig"],
+  "Finnland": ["Sehr hell", "Blond", "Glatt", "Blau"], "Skandinavien": ["Hell", "Blond", "Glatt", "Blau"], "Irland": ["Sehr hell", "Hellbraun", "Wellig", "Blau"], "Deutschland": ["Hell", "Dunkelblond", "Glatt", "Blau"], "Frankreich": ["Hell", "Braun", "Wellig", "Braun"], "Polen": ["Hell", "Dunkelblond", "Glatt", "Blau"], "Ukraine": ["Hell", "Hellbraun", "Glatt", "Blau"],
+  "Kroatien": ["Hell", "Dunkelbraun", "Glatt", "Braun"], "Italien": ["Oliv", "Dunkelbraun", "Wellig", "Braun"], "Spanien": ["Oliv", "Dunkelbraun", "Wellig", "Braun"], "Griechenland": ["Oliv", "Dunkelbraun", "Lockig", "Braun"],
+  "Mexiko": ["Hellbraun", "Schwarz", "Glatt", "Dunkelbraun"], "Kolumbien": ["Hellbraun", "Dunkelbraun", "Wellig", "Dunkelbraun"], "Kuba": ["Hellbraun", "Schwarz", "Lockig", "Dunkelbraun"], "Brasilien": ["Hellbraun", "Dunkelbraun", "Wellig", "Braun"], "Argentinien": ["Hell", "Dunkelbraun", "Wellig", "Braun"],
+  "Nigeria": ["Dunkelbraun", "Schwarz", "Kraus", "Dunkelbraun"], "Senegal": ["Sehr dunkel", "Schwarz", "Kraus", "Dunkelbraun"], "Kenia": ["Dunkelbraun", "Schwarz", "Kraus", "Dunkelbraun"], "Äthiopien": ["Braun", "Schwarz", "Lockig", "Dunkelbraun"], "Afroamerikanisch": ["Braun", "Schwarz", "Kraus", "Dunkelbraun"],
+  "Türkei": ["Oliv", "Dunkelbraun", "Wellig", "Braun"], "Libanon": ["Oliv", "Dunkelbraun", "Wellig", "Braun"], "Iran": ["Oliv", "Schwarz", "Wellig", "Dunkelbraun"], "Ägypten": ["Hellbraun", "Schwarz", "Lockig", "Dunkelbraun"], "Marokko": ["Oliv", "Schwarz", "Lockig", "Dunkelbraun"],
+  "China": ["Hell", "Schwarz", "Glatt", "Dunkelbraun", "Mandelförmig"], "Japan": ["Hell", "Schwarz", "Glatt", "Dunkelbraun", "Mandelförmig"], "Korea": ["Hell", "Schwarz", "Glatt", "Dunkelbraun", "Mandelförmig"], "Vietnam": ["Hellbraun", "Schwarz", "Glatt", "Dunkelbraun", "Mandelförmig"], "Thailand": ["Hellbraun", "Schwarz", "Glatt", "Dunkelbraun", "Mandelförmig"], "Philippinen": ["Hellbraun", "Schwarz", "Glatt", "Dunkelbraun", "Mandelförmig"], "Indien": ["Braun", "Schwarz", "Wellig", "Dunkelbraun"],
+  "Polynesien": ["Hellbraun", "Schwarz", "Wellig", "Dunkelbraun"], "Indigene Nordamerikas": ["Hellbraun", "Schwarz", "Glatt", "Dunkelbraun"], "Europäisch und afrikanisch": ["Hellbraun", "Schwarz", "Lockig", "Braun"], "Europäisch und asiatisch": ["Hell", "Dunkelbraun", "Glatt", "Dunkelbraun", "Mandelförmig"],
+};
+const TYPICAL_FIELDS = ["skin", "hair", "curl", "eyes", "lids"], GRAYS = ["Grau meliert", "Grau", "Weiß"];
 // What people from there usually look like; only for what is left open
 const NATURE = {
   north: { skin: ["Sehr hell", "Hell"], hair: ["Hellblond", "Blond", "Dunkelblond", "Rot", "Hellbraun"], eyes: ["Blau", "Grau", "Grün"], curl: ["Glatt", "Wellig"] },
@@ -3354,7 +3366,7 @@ const MAKER = {
     eyes: ["Augenfarbe", [["Blau", "blue"], ["Hellblau", "bright light blue"], ["Grau", "gray"], ["Grün", "green"], ["Haselnuss", "hazel"], ["Bernstein", "amber"], ["Braun", "warm brown"], ["Dunkelbraun", "dark brown"]]],
     lids: ["Augenform", [["Mandelförmig", "almond-shaped {color} eyes"], ["Groß und rund", "large round {color} eyes"], ["Tief liegend", "deep-set {color} eyes"], ["Schmal", "narrow {color} eyes"], ["Leichte Schlupflider", "slightly hooded {color} eyes"], ["Ohne Lidfalte", "{color} eyes with smooth monolids", "rare"]]],
     brows: ["Augenbrauen", [["Dicht und gerade", "thick straight eyebrows"], ["Sanft geschwungen", "softly arched eyebrows"], ["Schmal", "thin neat eyebrows"], ["Buschig", "bushy eyebrows", "man"]]],
-    face: ["Gesichtsform", [["Oval", "an oval face"], ["Rund", "a round face with full cheeks"], ["Eckig", "a square face"], ["Herzförmig", "a heart-shaped face with a wide forehead"], ["Länglich", "a long narrow face"], ["Hohe Wangenknochen", "an angular face with high cheekbones"]]],
+    face: ["Gesichtsform", [["Oval", "an oval face"], ["Rund", "a round face with full cheeks"], ["Eckig", "a square face"], ["Herzförmig", "a heart-shaped face"], ["Länglich", "a long narrow face"], ["Hohe Wangenknochen", "an angular face with high cheekbones"]]],
     nose: ["Nase", [["Gerade", "a straight nose"], ["Klein, Stupsnase", "a small upturned nose"], ["Breit", "a broad nose"], ["Markant mit Höcker", "a prominent nose with a slight bump"], ["Schmal", "a narrow nose"], ["Rundlich", "a softly rounded nose"]]],
     mouth: ["Mund", [["Schmale Lippen", "thin lips"], ["Mittlere Lippen", "medium lips with a clear cupid's bow"], ["Volle Lippen", "full lips"], ["Breiter Mund", "a wide mouth"]]],
     chin: ["Kinn", [["Weich, rund", "a soft rounded chin"], ["Markant", "a strong defined jaw"], ["Spitz", "a delicate pointed chin"], ["Mit Grübchen", "a cleft chin"]]],
@@ -3405,8 +3417,8 @@ function drawPeople(count) {
     const text = [`${shot[1]} of ${/^(8|18)/.test(age) ? "an" : "a"} ${age}-year-old ${who} with ${skin[1]}, ${face[1]}, ${nose[1]}, ${mouth[1]} and ${chin[1]}.`,
       `${he} has ${and([cut[1].replace("{hair}", `${curl[1]} ${hair[1]} hair`).replace("{color}", hair[1]), lids[1].replace("{color}", eyes[1]), brows[1], ...beard ? [beard[1]] : []])}.`,
       `${he} has ${shot[0] === "Porträt" ? build[3] : build[1]}${whole ? ` and is ${height[1]}` : ""}.`, details.length && `Clearly visible: ${and(details)}.`, "{extra}",
-      `${he} wears ${dress[3]?.[sex][whole ? 1 : 0] ?? dress[1] + (whole ? `, ${dress[2]}` : "")} and ${pose}, with ${look[1]}, alone in front of a seamless ${ground[1]} studio backdrop.`,
-      `${dress[3] ? camera.replace("both shoes", "both bare feet") : camera}.`, "Soft daylight from a large window on the left, gentle shadows on the right, natural skin texture with visible pores."].filter(Boolean).join(" ");
+      `${he} wears ${dress[3]?.[sex][whole ? 1 : 0] ?? dress[1] + (whole ? `, ${dress[2]}` : "")} and ${pose}, with ${look[1]}, in front of a seamless ${ground[1]} studio backdrop.`,
+      `${dress[3] ? camera.replace("both shoes", "both bare feet") : camera}.`, "Soft daylight from a large window on the left with gentle shadows, natural skin texture with visible pores."].filter(Boolean).join(" ");
     const hairNote = cut[0] === "Glatze" ? "Glatze" : `Haare ${hair[0].toLowerCase()}, ${cut[0]}`;
     const chosen = { sex: sexName, age: String(age), origin: land, ...Object.fromEntries(Object.entries({ skin, build, ...whole && { height }, hair, curl, cut, ...beard && { beard }, eyes, lids, brows, face, nose, mouth, chin, shot, look, dress, ground }).map(([id, x]) => [id, x[0]])), marks: marks.map(x => x[0]) };
     return { text, chosen, note: [sexName, `${age} Jahre`, land, hairNote, `Augen ${eyes[0].toLowerCase()}`, beard && beard[0], build[0], ...marks.map(x => x[0])].filter(Boolean).join(" · ") };
@@ -3453,7 +3465,28 @@ function drawAgain() {
   people = drawPeople(MAKER_MOST);
   showPerson();
 }
+const touched = new Set(); // fields chosen by hand since the window was filled
+// One choice brings others that go with it; what was chosen by hand stays
+function fillFitting(id) {
+  const value = x => makerField(x).value, set = (x, to) => { if (!touched.has(x)) makerField(x).value = to; }, origin = value("origin"), age = Number(value("age"));
+  const typical = Object.fromEntries(TYPICAL_FIELDS.map((x, i) => [x, TYPICAL[origin]?.[i] ?? ""])), marks = MAKER_FIELDS.cut[1].find(x => x[0] === value("cut"))?.[2] ?? "";
+  const gray = age >= 75 ? "Weiß" : age >= 60 ? "Grau" : "", info = $("makerInfo");
+  if (id === "origin") {
+    typical.hair = gray || typical.hair;
+    TYPICAL_FIELDS.forEach(x => set(x, typical[x]));
+    const list = all => all.map(x => `${MAKER_FIELDS[x][0]} ${value(x).toLowerCase()}`).join(", "), filled = TYPICAL_FIELDS.filter(x => !touched.has(x) && value(x)), kept = TYPICAL_FIELDS.filter(x => touched.has(x));
+    info.textContent = [filled.length && `Passend eingetragen: ${list(filled)}. Du kannst alles ändern. Mit „Zufällig“ wechselt es bei jedem Lauf.`, kept.length && `Deine eigene Wahl bleibt: ${list(kept)}.`].filter(Boolean).join(" ");
+  }
+  if (id === "age" && age >= 18 && (gray ? !GRAYS.includes(value("hair")) : age < 45 && GRAYS.includes(value("hair")))) set("hair", gray || typical.hair);
+  if (id === "cut" && marks.includes("coily")) set("curl", "Kraus");
+  else if (id === "cut" && value("cut") === "Glatze") info.textContent = "Bei einer Glatze zählen Haarfarbe und Haarstruktur nicht.";
+  // A haircut that does not go with the new hair, or a chin with the new face, is drawn anew
+  if (["origin", "curl"].includes(id) && value("curl") && marks.includes(value("curl") === "Kraus" ? "loose" : "coily")) set("cut", "");
+  if (id === "face" && CHINS[value("face")] && !CHINS[value("face")].includes(value("chin"))) set("chin", "");
+  if (id === "sex" && value("sex") === "Frau") makerField("beard").value = "";
+}
 function setMaker(values = {}) {
+  touched.clear();
   for (const [id, [, , first = ""]] of Object.entries(MAKER_FIELDS)) {
     if (id === "cut" || id === "build" || id === "brows") showFitting(); // the lists depend on the sex
     makerField(id).value = values[id] ?? first;
@@ -3574,7 +3607,11 @@ $("makerForm").oninput = e => {
     rememberMaker();
     return showPerson();
   }
-  const height = makerField("height").value, shot = makerField("shot");
+  const height = makerField("height").value, shot = makerField("shot"), id = e.target.id.replace("maker-", "");
+  if (Object.hasOwn(MAKER_FIELDS, id)) {
+    e.target.value ? touched.add(id) : touched.delete(id);
+    fillFitting(id);
+  }
   if (e.target === makerField("height") && height && shot.value !== "Ganze Figur") {
     shot.value = "Ganze Figur";
     $("makerInfo").textContent = "Der Ausschnitt steht jetzt auf „Ganze Figur“, sonst sieht man die Größe nicht.";

@@ -2,6 +2,11 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.15.3.0] - 2026-12-27
+### Bilder erstellen
+- Neu: In **Charakter erschaffen** trägt die Herkunft typische Merkmale ein, zum Beispiel Finnland blonde Haare und blaue Augen. Auch Alter, Frisur und Gesichtsform passen andere Felder an. Selbst Ausgewähltes bleibt stehen.
+- Neu: Herkunft **Finnland**.
+
 ## [0.15.2.1] - 2026-12-27
 ### Bilder erstellen
 - Behoben: **Zurücksetzen** ließ die gewählte Wildcard-Liste samt Häkchen offen. Sie ist danach zu, die geladenen Dateien bleiben gespeichert.
