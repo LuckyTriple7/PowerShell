@@ -2434,6 +2434,42 @@ def test_herkunft():
         assert not k.errors, k.errors
 
 
+def test_tag_filter():
+    """One of the chosen tags is enough, for LoRAs and models; the search narrows it down."""
+    with kopfkino() as k:
+        page = k.page
+        k.stored["/userdata/lora-tags.json"] = {"stil.safetensors": ["Malerei", "Alt"], "zweite.safetensors": ["Figur"]}
+        k.stored["/userdata/model-tags.json"] = {KREA: ["Foto"], FLUX: ["Schnell", "Foto"], ZIMAGE: ["Klein"]}
+        k.open()
+        page.wait_for_selector("#tagFilter button")
+
+        def loras():
+            return page.evaluate("loraRows().filter(x => !x.hidden && !x.classList.contains('filtered')).map(x => x.dataset.name)")
+
+        def models():
+            return set(page.evaluate("[...document.querySelector('#model').options].filter(x => !x.hidden).map(x => x.value)"))
+        everything = models()
+        assert len(loras()) == 2
+        page.click("#tagFilter [data-tag=Figur]")
+        assert loras() == ["zweite.safetensors"]
+        page.click("#tagFilter [data-tag=Malerei]")
+        assert loras() == ["stil.safetensors", "zweite.safetensors"] and k.text("#filterInfo").startswith("2 von 2")
+        page.fill("#loraText", "stil")
+        assert loras() == ["stil.safetensors"]
+        page.fill("#loraText", "")
+        page.click("#tagFilter [data-tag=Figur]")
+        assert loras() == ["stil.safetensors"]
+        page.click("#tagFilter [data-tag=Malerei]")
+        assert len(loras()) == 2 and page.is_hidden("#filterInfo")
+        page.click("#modelFilter [data-tag=Klein]")
+        assert models() == {ZIMAGE}
+        page.click("#modelFilter [data-tag=Schnell]")
+        assert models() == {ZIMAGE, FLUX}
+        page.click("#modelFilter [data-tag=Klein]")
+        page.click("#modelFilter [data-tag=Schnell]")
+        assert models() == everything
+
+
 def test_loras_im_fenster():
     """Model and LoRAs can be chosen in both windows and are the same as in the form."""
     with kopfkino() as k:

@@ -1043,7 +1043,7 @@ section:first-child > .sceneHead { margin-top: 0; }
 </dialog>
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
-  <p>Kopfkino <span id="version">0.20.0.0</span><span id="comfyVersion"></span></p>
+  <p>Kopfkino <span id="version">0.20.1.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -2088,12 +2088,14 @@ function showTags() {
   showFilter();
 }
 
-// Tags of the chosen model, and only models that have every chosen tag
+// One of the chosen tags is enough
+const anyTag = (chosen, own) => !chosen.size || own.some(tag => chosen.has(tag));
+// Tags of the chosen model, and only models that have one of the chosen tags
 const modelFilterTags = new Set();
 function showModelTags() {
   const options = [...$("model").options], tags = allTags(modelTags).filter(tag => options.some(o => tagsOf(o.value, modelTags).includes(tag)));
   for (const tag of modelFilterTags) if (!tags.includes(tag)) modelFilterTags.delete(tag);
-  const matches = o => [...modelFilterTags].every(tag => tagsOf(o.value, modelTags).includes(tag));
+  const matches = o => anyTag(modelFilterTags, tagsOf(o.value, modelTags));
   for (const o of options) o.hidden = !matches(o);
   $("modelTags").replaceChildren(...tagSigns(tagsOf($("model").value, modelTags)));
   $("modelFilter").hidden = !tags.length;
@@ -2109,7 +2111,7 @@ function showModelTags() {
   });
 }
 
-// Shows only LoRAs that have every chosen tag and contain every searched word in name, file name or tags
+// Shows only LoRAs that have one of the chosen tags and contain every searched word in name, file name or tags
 const filterTags = new Set();
 function showFilter() {
   const rows = loraRows().filter(fits), tags = allTags().filter(tag => rows.some(row => tagsOf(row.dataset.name).includes(tag)));
@@ -2117,7 +2119,7 @@ function showFilter() {
   const words = $("loraText").value.toLowerCase().split(/\s+/).filter(Boolean);
   const matches = row => {
     const own = tagsOf(row.dataset.name), text = [row.dataset.name, shownName(row.dataset.name), ...own].join("\n").toLowerCase();
-    return [...filterTags].every(tag => own.includes(tag)) && words.every(word => text.includes(word));
+    return anyTag(filterTags, own) && words.every(word => text.includes(word));
   };
   for (const row of loraRows()) row.classList.toggle("filtered", !matches(row));
   $("tagFilter").hidden = !tags.length;
