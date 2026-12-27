@@ -153,6 +153,10 @@ def main():
                 assert ask("/einfache-seite/delete-file", {"name": bad, "model": model})[0] == 410, (bad, model)
         assert ini.exists() and ask("/einfache-seite/source", {"name": "../../kopfkino.ini", "model": True})[0] == 410
 
+        # Model pages: only the two known sites, never an address of this network
+        for bad in ("http://127.0.0.1:8188/models/1", "https://civitai.com.example.com/models/1", "https://civitai.com/user/x", "https://huggingface.co@example.com/a/b", "file:///C:/models/1", "http://[", None):
+            assert ask("/einfache-seite/page", {"url": bad})[0] == 400, bad
+
         # A comment in the picture, once encrypted and once not
         bare = png(300, 200, {"text": node("CLIPTextEncode", text="Bär")})
         for on in (True, False):

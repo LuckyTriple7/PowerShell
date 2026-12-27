@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.17.0.1] - 2026-12-27
+### Modelle
+- Behoben: **Von der Modellseite laden** meldete immer, die Seite sei nicht erreichbar. Nach dem Update muss Kopfkino einmal neu gestartet werden.
+
 ## [0.17.0.0] - 2026-12-27
 ### Modelle
 - Neu: Empfohlene Werte je Modell. Beim Stift neben **Modell** lassen sich Sampler, Scheduler, Schritte und CFG eintragen oder von der Modellseite bei Civitai und Hugging Face laden. **Übernehmen** setzt sie ins Formular.

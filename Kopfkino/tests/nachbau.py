@@ -43,6 +43,10 @@ def file(name, content):
     return {"name": name, "mimeType": "image/png", "buffer": content}
 
 
+# What ComfyUI sends with --offline: the page may not ask any other address
+OFFLINE = "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self'; connect-src 'self' data: blob:; frame-src 'self'; object-src 'self';"
+
+
 class Kopfkino:
     def __init__(self, page, missing):
         self.page, self.missing = page, missing
@@ -54,7 +58,7 @@ class Kopfkino:
         self.vault = {"on": False, "ready": False, "has_key": False, "encrypted": 0, "total": 3, "missing": False, "password": False,
                       "job": {"running": False, "encrypt": True, "done": 0, "total": 0, "failed": 0, "error": ""}}
         self.password = ""
-        self.pages = {}  # what other websites answer: address without query -> text or data
+        self.pages = {}  # what a model page says: address -> its texts, or a status
         self.source = {}  # what Civitai says about a file: (answer, status)
         self.found = png(white=True)  # what searching a picture or a preview gives
         self.running = False  # jobs never finish while this is set
@@ -67,11 +71,8 @@ class Kopfkino:
             route.fulfill(status=status, json=data)
         if url.scheme == "blob":
             return route.continue_()
-        if url.hostname in ("civitai.com", "huggingface.co"):
-            page = self.pages.get(url.hostname + path)
-            return route.fulfill(status=200 if page else 404, body=page if isinstance(page, str) else json.dumps(page), headers={"access-control-allow-origin": "*"})
         if path == "/extensions/einfache-seite/index.html":
-            return route.fulfill(path=APP / "web" / "index.html", content_type="text/html; charset=utf-8")
+            return route.fulfill(path=APP / "web" / "index.html", headers={"content-type": "text/html; charset=utf-8", "content-security-policy": OFFLINE})
         if path == "/einfache-seite/families":
             return reply({"loras": {k: [v, True, "dat1" if k == "zweite.safetensors" else ""] for k, v in LORAS.items() if k not in self.missing},
                           "models": {k: [v, False, ""] for k, v in FAMILIES.items() if k not in self.missing}})
@@ -85,6 +86,9 @@ class Kopfkino:
             return self.behind_the_cog(path.rsplit("/", 1)[1], request, query, reply)
         if path == "/einfache-seite/key":
             return reply({"on": self.vault["on"], "key": "ab" * 32 if self.vault["ready"] else ""})
+        if path == "/einfache-seite/page":
+            page = self.pages.get(request.post_data_json["url"], 404)
+            return reply({}, page) if isinstance(page, int) else reply({"texts": page})
         if path == "/einfache-seite/source":
             self.posts.append(("source", request.post_data_json))
             return reply(*self.source.get(request.post_data_json["name"], ({"sha256": "00"}, 404)))

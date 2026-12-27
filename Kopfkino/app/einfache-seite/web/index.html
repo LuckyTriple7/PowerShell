@@ -1011,7 +1011,7 @@ section:first-child > .sceneHead { margin-top: 0; }
 </dialog>
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
-  <p>Kopfkino <span id="version">0.17.0.0</span><span id="comfyVersion"></span></p>
+  <p>Kopfkino <span id="version">0.17.0.1</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -2259,21 +2259,12 @@ function findAdvice(text, samplers, schedulers) {
   });
   return { values: best, quote: quote.slice(0, 240) };
 }
-// The texts of the page behind a link, the one of the chosen version first. Only Civitai and Hugging Face let another page read them
-async function pageTexts(address) {
-  const url = new URL(address), read = async (from, as) => {
-    const r = await fetch(from, { credentials: "omit", referrerPolicy: "no-referrer", signal: AbortSignal.timeout(20000) });
-    if (!r.ok) throw new Error(r.status === 404 ? "Die Seite gibt es nicht mehr, oder sie ist nur mit Anmeldung lesbar." : "Die Seite antwortet gerade nicht. Versuche es später noch einmal.");
-    return r[as]();
-  };
-  const plain = html => new DOMParser().parseFromString((html ?? "").replace(/<br\s*\/?>|<\/(?:p|li|h\d|div|tr|pre)>/gi, "\n"), "text/html").body.textContent;
-  const civitai = /(^|\.)civitai\.(com|red|green)$/.test(url.hostname) && url.pathname.match(/^\/models\/(\d+)/), face = url.hostname === "huggingface.co" && url.pathname.match(/^\/([\w.-]+\/[\w.-]+)/);
-  if (civitai) {
-    const page = await read("https://civitai.com/api/v1/models/" + civitai[1], "json"), wanted = url.searchParams.get("modelVersionId");
-    return [(page.modelVersions?.find(x => String(x.id) === wanted) ?? page.modelVersions?.[0])?.description, page.description].map(plain);
-  }
-  if (face) return [plain(await read(`https://huggingface.co/${face[1]}/raw/main/README.md`, "text"))];
-  throw new Error("Das geht nur mit Links zu Civitai und Hugging Face. Trag die Werte von Hand ein.");
+// The texts of the page behind a link, the one of the chosen version first. The program asks, as this page may not open other addresses
+async function pageTexts(url) {
+  const r = await fetch("/einfache-seite/page", { method: "POST", body: JSON.stringify({ url }) });
+  if (!r.ok) throw new Error({ 400: "Das geht nur mit Links zu Civitai und Hugging Face. Trag die Werte von Hand ein.", 404: "Die Seite gibt es nicht mehr, oder sie ist nur mit Anmeldung lesbar.", 405: RESTART_FIRST }[r.status]
+    ?? "Die Modellseite antwortet gerade nicht. Prüfe die Internetverbindung oder versuche es später noch einmal.");
+  return (await r.json()).texts.map(html => new DOMParser().parseFromString(html.replace(/<br\s*\/?>|<\/(?:p|li|h\d|div|tr|pre)>/gi, "\n"), "text/html").body.textContent);
 }
 $("adviceLoad").onclick = async () => {
   const file = taggedLora, info = $("adviceInfo"), here = () => $("tagEditor").open && file === taggedLora && editsModel;
@@ -2294,7 +2285,7 @@ $("adviceLoad").onclick = async () => {
     for (const id of EXACT) if (values[id]) adviceField(id).value = values[id];
     info.textContent = `Eingetragen, noch nicht gespeichert. Auf der Seite steht: „${quote}“`;
   } catch (err) {
-    if (here()) info.textContent = err.name === "Error" ? err.message : "Die Modellseite ist nicht erreichbar. Prüfe die Internetverbindung.";
+    if (here()) info.textContent = err.name === "Error" ? err.message : "Läuft das Programm noch?";
   } finally { $("adviceLoad").disabled = false; }
 };
 $("adviceUse").onclick = async () => {

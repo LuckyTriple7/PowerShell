@@ -13,6 +13,7 @@ import threading
 import zlib
 from ctypes import wintypes
 from io import BytesIO
+from urllib.parse import parse_qs, urlsplit
 
 import folder_paths
 import psutil
@@ -326,6 +327,34 @@ async def find_source(request):
                                   "base": str(found.get("baseModel") or "")[:60]})
     except (ClientError, OSError, ValueError, KeyError, TypeError):  # a timeout is an OSError too
         return web.json_response({"sha256": digest}, status=502)
+
+
+@PromptServer.instance.routes.post("/einfache-seite/page")
+async def read_page(request):
+    """The description of a model at Civitai or Hugging Face, only when someone clicks. ComfyUI's --offline keeps the page itself from asking."""
+    try:
+        url = urlsplit(str((await request.json()).get("url")))
+        host = (url.hostname or "").removeprefix("www.")
+    except (ValueError, AttributeError):
+        return web.json_response({}, status=400)
+    civitai = host in ("civitai.com", "civitai.red", "civitai.green") and re.match(r"/models/(\d+)", url.path)
+    face = host == "huggingface.co" and re.match(r"/([\w.-]+/[\w.-]+)", url.path)
+    if not civitai and not face:
+        return web.json_response({}, status=400)
+    source = f"{CIVITAI}/api/v1/models/{civitai[1]}" if civitai else f"https://huggingface.co/{face[1]}/raw/main/README.md"
+    try:
+        async with ClientSession(timeout=ClientTimeout(total=30)) as session, session.get(source) as answer:
+            if answer.status in (401, 403, 404):
+                return web.json_response({}, status=404)
+            answer.raise_for_status()
+            if face:
+                return web.json_response({"texts": [await answer.text()]})
+            found = await answer.json()
+        versions, wanted = found.get("modelVersions") or [{}], parse_qs(url.query).get("modelVersionId")
+        version = next((x for x in versions if [str(x.get("id"))] == wanted), versions[0])
+        return web.json_response({"texts": [str(x.get("description") or "") for x in (version, found)]})
+    except (ClientError, OSError, ValueError, AttributeError, TypeError):  # a timeout is an OSError too
+        return web.json_response({}, status=502)
 
 
 BRANCH = "dev" if os.environ.get("KOPFKINO_BRANCH") == "dev" else "main"

@@ -1329,8 +1329,7 @@ def test_empfehlung():
         page.click("#adviceUse")
         k.wait_text("#adviceInfo", "Trag zuerst Werte ein")
         k.source[KREA] = ({"url": "https://civitai.com/models/7?modelVersionId=2", "title": "Krea", "sha256": "00", "words": []}, 200)
-        k.pages["civitai.com/api/v1/models/7"] = {"description": "<p>Euler, Karras, 40 steps</p>", "modelVersions": [{"id": 1, "description": "<p>30 steps</p>"},
-            {"id": 2, "description": "<p>Upscale: 3 steps, Euler</p><ul><li>Sampler: ER SDE</li><li>Scheduler: Beta</li><li>Steps: 8–12 (fast)</li><li>CFG scale: 1</li></ul><p>Steps: 50</p><img src=x onerror=alert(1)>"}]}
+        k.pages["https://civitai.com/models/7?modelVersionId=2"] = ["<p>Upscale: 3 steps, Euler</p><ul><li>Sampler: ER SDE</li><li>Scheduler: Beta</li><li>Steps: 8–12 (fast)</li><li>CFG scale: 1</li></ul><p>Steps: 50</p><img src=x onerror=alert(1)>", "<p>Euler, Karras, 40 steps</p>"]
         page.click("#adviceLoad")  # without a link it looks for the page first
         k.wait_text("#adviceInfo", "Eingetragen")
         assert [k.value("#advice" + x) for x in ("Sampler", "Scheduler", "Steps")] == ["er_sde", "beta", "10"] and "Sampler: ER SDE" in k.text("#adviceInfo")
@@ -1348,8 +1347,8 @@ def test_empfehlung():
         assert saved()[KREA]["steps"] == "9"
         page.click("#modelName")
         assert k.value("#adviceSteps") == "9"
-        for link, says in [("https://huggingface.co/a/b/tree/main", "keine Werte"), ("https://huggingface.co/a/weg", "nicht mehr"), ("https://example.com/x", "nur mit Links")]:
-            k.pages["huggingface.co/a/b/raw/main/README.md"] = "# Model\nA simple model with normal steps."
+        for link, says in [("https://huggingface.co/a/b/tree/main", "keine Werte"), ("https://huggingface.co/a/weg", "nicht mehr"), ("https://example.com/x", "nur mit Links"), ("https://civitai.com/models/8", "neu gestartet"), ("https://civitai.com/models/9", "antwortet gerade nicht")]:
+            k.pages.update({"https://huggingface.co/a/b/tree/main": ["# Model\nA simple model with normal steps."], "https://example.com/x": 400, "https://civitai.com/models/8": 405, "https://civitai.com/models/9": 502})
             page.fill("#linkUrl", link)
             page.click("#adviceLoad")
             k.wait_text("#adviceInfo", says)
