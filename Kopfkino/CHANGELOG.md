@@ -2,6 +2,12 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.14.0.0] - 2026-12-27
+### Bilder erstellen
+- Neu: **Wildcard-Listen** zeigen ihren Inhalt. Zeilen lassen sich ankreuzen und als Szenen eintragen, jede wird ein eigenes Bild.
+- Neu: Nennt eine Zeile oder Szene eine LoRA (`<lora:name:0.8>`), wird sie nur für dieses Bild dazugeschaltet. Ein genanntes Modell wird nur angezeigt. Früher geladene Dateien dafür einmal neu laden.
+- Geändert: **Einfügen** heißt jetzt **Zufällig ziehen**. Bei Krea 2 fallen Gewichte wie in `(rost:1.2)` weg.
+
 ## [0.13.2.0] - 2026-12-27
 ### Bilder erstellen
 - Behoben: In der Szene **Aus dem Meer zum Handtuch** war die Person manchmal von hinten zu sehen. Sie kommt jetzt auf die Kamera zu.

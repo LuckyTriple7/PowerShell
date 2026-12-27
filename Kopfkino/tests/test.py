@@ -327,7 +327,7 @@ def test_wildcards():
     with kopfkino() as k:
         page = k.page
         page.click("#randomFold summary")
-        assert page.is_visible("#wildGo") and page.is_hidden("#wildList") and page.is_hidden("#wildAdd")
+        assert page.is_visible("#wildGo") and page.is_hidden("#wildList") and page.is_hidden("#wildBox")
         page.set_input_files("#wildFiles", [text("Hüte, alt.txt", "Zylinder\nMütze".encode("cp1252")), text("Welt.zip", packed.getvalue()), text("kaputt.zip", b"nichts")])
         k.wait_text("#wildInfo", "4 Listen geladen")
         assert "kaputt.zip“ lässt sich nicht lesen" in k.text("#wildInfo")
@@ -355,6 +355,39 @@ def test_wildcards():
         page.click("#wildDelete")
         k.wait_text("#wildInfo", "Gelöscht")
         assert list(k.stored["/userdata/wildcards.json"]) == ["Hüte alt"]
+
+
+def test_wildcard_szenen():
+    """Lines of a list become scenes; what they say about LoRAs counts for their picture only."""
+    lines = ["(rusty:1.2) robot in a ((big:1.1) hall:1.3), 16:9 <lora:zweite:0.6> <model:Anderes XL>", "{red|red} car <lora:alt:1>, night", "blue boat <lora:gibtsnicht>", "<lora:stil:0.5>", "<model:nur das>", "__a__ hill"]
+    with kopfkino() as k:
+        page = k.page
+        page.click("#randomFold summary")
+        page.set_input_files("#wildFiles", {"name": "Welt.txt", "mimeType": "text/plain", "buffer": "\n".join(lines).encode()})
+        k.wait_text("#wildInfo", "1 Liste geladen")
+        shown = page.eval_on_selector_all("#wildLines label", "all => all.map(x => x.innerText.replace(/\\s*\\n\\s*/g, ' | '))")
+        assert shown == ["rusty robot in a big hall, 16:9 | LoRA „zweite“ 0,6 · Modell laut Liste: Anderes XL", "{red|red} car, night | LoRA „alt“ passt nicht", "blue boat | LoRA „gibtsnicht“ fehlt",
+                         "Kein Text, nur eine LoRA | LoRA „stil“ 0,5", "__a__ hill"], shown
+        assert page.is_disabled("#wildUse")
+        page.fill("#random", "__Welt__")
+        page.click("#wildAll")
+        page.locator("#wildLines input").last.uncheck()
+        assert k.text("#wildUse") == "4 als Szenen eintragen"
+        page.click("#wildUse")
+        assert k.value("#random") == "" and "wer oder was" in k.text("#wildInfo")
+        assert k.value("#scenes").split("\n") == ["rusty robot in a big hall, 16:9 <lora:zweite:0.6>", "red car <lora:alt:1>, night", "blue boat <lora:gibtsnicht>", "<lora:stil:0.5>"], k.value("#scenes")
+        tick(k, "stil.safetensors", "0.9")
+        made = k.create("Mia", jobs=4)
+        assert [g["prompt"]["inputs"]["text"] for g in made] == ["Mia, rusty robot in a big hall, 16:9", "Mia, red car, night", "Mia, blue boat", "Mia"]
+        assert [sorted(model_chain(g)) for g in made] == [["stil.safetensors", "zweite.safetensors"], ["stil.safetensors"], ["stil.safetensors"], ["stil.safetensors"]], "each for its own picture"
+        strengths = {x["inputs"]["lora_name"]: x["inputs"]["strength_model"] for x in made[0].values() if "lora_name" in x["inputs"]}
+        assert strengths == {"stil.safetensors": .9, "zweite.safetensors": .6} and made[3]["lora0"]["inputs"]["strength_model"] == .9, "a ticked one keeps its strength"
+        # Never for what could be a photo
+        assert is_locked(k, png())
+        page.fill("#scenes", "at night <lora:zweite:0.6>")
+        g, = k.create("Mia")
+        assert not {"stil.safetensors", "zweite.safetensors"} & {x["inputs"].get("lora_name") for x in g.values()} and "<lora" not in json.dumps(g)
+        assert not k.errors, k.errors
 
 
 def test_vorschau():

@@ -354,6 +354,15 @@ section:first-child > .sceneHead { margin-top: 0; }
 .sceneRow > button { flex: none; min-height: 40px; padding: 12px; line-height: 0; background: none; color: var(--second); }
 .sceneRow > button:hover { color: var(--text); }
 #sceneForm { margin-top: 16px; }
+#wildBox { margin-top: 12px; }
+#wildLines { max-height: 320px; overflow-y: auto; border: 1px solid var(--hair); border-radius: 8px; }
+#wildLines label { align-items: flex-start; margin: 0; padding: 8px 12px; font-size: 13px; line-height: 20px; cursor: pointer; }
+#wildLines label + label { border-top: 1px solid var(--hair); }
+#wildLines input { flex: none; margin-top: 2px; }
+#wildLines span { min-width: 0; overflow-wrap: anywhere; }
+#wildLines small { display: block; font-size: 13px; color: var(--second); }
+#wildMore:not(:empty) { margin: 8px 0 0; font-size: 13px; color: var(--second); }
+#wildActions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 #catalogInfo:empty { display: none; }
 #catalogInfo, #sceneInfo { font-size: 13px; color: var(--second); }
 #catalogActions, #sceneActions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
@@ -451,7 +460,13 @@ section:first-child > .sceneHead { margin-top: 0; }
   <div id="traits" class="choices" role="group" aria-label="Merkmal hinzufügen"></div>
   <textarea id="random" rows="3" aria-label="Zufällig abwechseln" aria-describedby="randomInfo" placeholder="Haare: blond, braun, rot"></textarea>
   <p id="randomInfo">Klick ein Merkmal an oder schreib selbst eines, pro Zeile. Jedes Bild bekommt aus jeder Zeile eine andere Möglichkeit. Lohnt sich ab zwei Varianten.</p>
-  <div id="wilding"><select id="wildList" aria-label="Wildcard-Liste" autocomplete="off" hidden></select><button type="button" id="wildAdd" hidden>Einfügen</button><button type="button" id="wildGo" title="Listen mit Wörtern, zum Beispiel von Civitai, als .txt oder .zip">Wildcard-Datei laden</button><button type="button" id="wildDelete" hidden>Datei löschen</button><input type="file" id="wildFiles" accept=".txt,.zip" multiple hidden><p id="wildInfo" role="status"></p></div>
+  <div id="wilding"><select id="wildList" aria-label="Wildcard-Liste" autocomplete="off" hidden></select><button type="button" id="wildGo" title="Listen mit Wörtern, zum Beispiel von Civitai, als .txt oder .zip">Wildcard-Datei laden</button><button type="button" id="wildDelete" hidden>Datei löschen</button><input type="file" id="wildFiles" accept=".txt,.zip" multiple hidden></div>
+  <div id="wildBox" hidden>
+    <div id="wildLines" role="group" aria-label="Zeilen dieser Liste"></div>
+    <p id="wildMore"></p>
+    <div id="wildActions"><button type="button" id="wildUse" class="primary" title="Jede angekreuzte Zeile wird ein eigenes Bild und lässt sich vorher noch ändern"></button><button type="button" id="wildAll"></button><button type="button" id="wildAdd" title="Für Wortlisten: Jedes Bild bekommt eine andere Zeile dieser Liste">Zufällig ziehen</button></div>
+  </div>
+  <p id="wildInfo" role="status"></p>
   </details>
   <label class="check"><input type="checkbox" id="english"> Für das Bildmodell ins Englische übersetzen (deine Texte hier bleiben deutsch)</label>
   <ul id="notes" role="status" hidden></ul>
@@ -925,7 +940,7 @@ section:first-child > .sceneHead { margin-top: 0; }
 </dialog>
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
-  <p>Kopfkino <span id="version">0.13.2.0</span><span id="comfyVersion"></span></p>
+  <p>Kopfkino <span id="version">0.14.0.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -2398,6 +2413,7 @@ function showFamily() {
   showFilter();
   showBalance();
   showCompare();
+  showWildLines(); // which LoRAs fit depends on the model
 }
 function modelChanged() {
   for (const id of ["steps", "cfg", "scheduler"]) preset(id);
@@ -2659,7 +2675,35 @@ function fillIn(text, depth = 0) {
     before = text;
     text = text.replace(/\{([^{}]*)\}/, (_, all) => one(all.replace(/^.*\$\$/, "").split("|")).replace(/^\s*[\d.]+::/, "").trim());
   }
-  return text.replace(/__(.+?)__/g, (_, name) => depth < 5 ? fillIn(one(wildcardLines(name)), depth + 1) : ""); // lists may name themselves
+  return text.replace(/(<\w+:[^<>]*>)|__(.+?)__/g, (_, tag, name) => tag ?? (depth < 5 ? fillIn(one(wildcardLines(name)), depth + 1) : "")); // lists may name themselves
+}
+// <lora:name:0.8> adds a LoRA to one picture; <model:name> is only shown, as another model would not go with the other values
+const TAG = /<\w+:[^<>]*>/g, MODEL_TAG = /<(?:model|checkpoint|ckpt):([^<>:]+)[^<>]*>/gi;
+const withoutTags = text => text.replace(TAG, "").replace(/\s{2,}/g, " ").replace(/\s+,/g, ",").replace(/(?:\s*,){2,}/g, ",").replace(/^[\s,]+|[\s,]+$/g, "");
+const loraNamed = name => loraRows().find(x => plain(x.dataset.name) === plain(name)) ?? loraRows().find(x => x.dataset.name === loraAliases.all[plain(name)]);
+// The text without its tags, the LoRAs it turns on and what to say about them. Photos lock LoRAs here too
+function readLine(line) {
+  const loras = [], notes = [];
+  for (const [, name, strength] of line.matchAll(LORA_TAG)) {
+    const row = loraNamed(name), value = Number(strength ?? 1);
+    if (!row) notes.push(`LoRA „${name}“ fehlt`);
+    else if (locked) notes.push(`LoRA „${shownName(row.dataset.name)}“ gesperrt`);
+    else if (!fits(row) || !Number.isFinite(value)) notes.push(`LoRA „${shownName(row.dataset.name)}“ passt nicht`);
+    else {
+      loras.push({ name: row.dataset.name, strength: value });
+      notes.push(`LoRA „${shownName(row.dataset.name)}“ ${value.toLocaleString("de-DE")}`);
+    }
+  }
+  return { text: withoutTags(line), loras, notes };
+}
+// Krea 2 takes (rust:1.2) for ordinary words
+function withoutWeights(text) {
+  if (familyOf($("model").value) !== "krea2") return text;
+  for (let before; before !== text;) {
+    before = text;
+    text = text.replace(/\(([^()<>]*[^()<>\s\d][^()<>]*):\s*\d*\.?\d+\s*\)/g, "$1");
+  }
+  return text;
 }
 const readText = bytes => { try { return new TextDecoder("utf-8", { fatal: true }).decode(bytes); } catch { return new TextDecoder("windows-1252").decode(bytes); } };
 // The text files in a ZIP as [path, bytes]. The browser can only unpack, finding the parts is up to us
@@ -2685,8 +2729,7 @@ async function readWildcards(file) {
   try { texts = /\.zip$/i.test(file.name) ? await unzipTexts(file) : file.size > WILD_LIMIT ? null : [[file.name, new Uint8Array(await file.arrayBuffer())]]; } catch { throw new Error(`„${file.name}“ lässt sich nicht lesen.`); }
   if (!texts) throw new Error(`„${file.name}“ ist zu groß. Erlaubt sind 5 MB Text.`);
   for (const [path, bytes] of texts) {
-    // LoRAs named in a phrase only work in other programs
-    const lines = readText(bytes).split(/[\r\n]+/).map(x => x.replace(/<\w+:[^>]*>/g, "").trim()).filter(x => x && !x.startsWith("#"));
+    const lines = readText(bytes).split(/[\r\n]+/).map(x => x.trim()).filter(x => !x.startsWith("#") && (withoutTags(x) || /<lora:/i.test(x)));
     if (lines.length) lists[tidy(path) || "Liste"] = lines;
   }
   if (!Object.keys(lists).length) throw new Error(`In „${file.name}“ sind keine Textdateien (.txt) mit Wörtern.`);
@@ -2699,8 +2742,57 @@ function showWildcards(chosen = $("wildList").value) {
     return group;
   }));
   if ([...$("wildList").options].some(o => o.value === chosen)) $("wildList").value = chosen;
-  $("wildList").hidden = $("wildAdd").hidden = $("wildDelete").hidden = !$("wildList").options.length;
+  $("wildList").hidden = $("wildBox").hidden = $("wildDelete").hidden = !$("wildList").options.length;
+  showWildLines();
 }
+// shortcut: only the first 300 lines of a list can be ticked, add a search when someone needs the others
+const wildMarks = new Set(), WILD_SHOWN = 300, wildLines = () => wildcardLists().find(x => x.full === $("wildList").value)?.lines ?? [];
+let wildShown = "";
+function showWildLines() {
+  const lines = wildLines(), top = $("wildLines").scrollTop, same = wildShown === $("wildList").value;
+  if (!same) wildMarks.clear();
+  wildShown = $("wildList").value;
+  $("wildLines").replaceChildren(...lines.slice(0, WILD_SHOWN).map((line, i) => {
+    const { text, notes } = readLine(withoutWeights(line)), models = [...line.matchAll(MODEL_TAG)].map(x => `Modell laut Liste: ${x[1].trim()}`);
+    const label = Object.assign(document.createElement("label"), { className: "check" }), tick = Object.assign(document.createElement("input"), { type: "checkbox", autocomplete: "off", checked: wildMarks.has(i) }), words = document.createElement("span");
+    tick.onchange = () => { tick.checked ? wildMarks.add(i) : wildMarks.delete(i); showWildMarks(); };
+    words.append(text || "Kein Text, nur eine LoRA");
+    if (notes.length + models.length) words.append(Object.assign(document.createElement("small"), { textContent: [...notes, ...models].join(" · ") }));
+    label.append(tick, words);
+    return label;
+  }));
+  $("wildLines").scrollTop = same ? top : 0;
+  $("wildMore").textContent = lines.length > WILD_SHOWN ? `Zu sehen sind die ersten ${WILD_SHOWN} von ${lines.length.toLocaleString("de-DE")} Zeilen. „Zufällig ziehen“ nimmt alle.` : "";
+  showWildMarks();
+}
+function showWildMarks() {
+  $("wildUse").disabled = !wildMarks.size;
+  $("wildUse").textContent = wildMarks.size ? `${wildMarks.size} als ${wildMarks.size === 1 ? "Szene" : "Szenen"} eintragen` : "Als Szenen eintragen";
+  $("wildAll").textContent = $("wildLines").querySelector("input:not(:checked)") ? "Alle ankreuzen" : "Keine";
+}
+$("wildList").onchange = () => { $("wildInfo").textContent = ""; showWildLines(); };
+$("wildAll").onclick = () => {
+  const boxes = [...$("wildLines").querySelectorAll("input")], on = boxes.some(x => !x.checked);
+  boxes.forEach((x, i) => { x.checked = on; on ? wildMarks.add(i) : wildMarks.delete(i); });
+  showWildMarks();
+};
+$("wildUse").onclick = () => {
+  const lines = wildLines(), chosen = [...wildMarks].sort((a, b) => a - b).map(i => withoutWeights(fillIn(lines[i])).replace(TAG, tag => /^<lora:/i.test(tag) ? tag : "").replace(/\s{2,}/g, " ").trim()).filter(Boolean), figure = tickedFigure();
+  $("scenes").value = [$("scenes").value.trimEnd(), ...chosen].filter(Boolean).join("\n");
+  // Drawing from the same list as well would add a second line to every picture
+  $("random").value = $("random").value.split("\n").filter(x => x.trim() !== `__${$("wildList").value}__`).join("\n");
+  if (!$("scene").value.trim() && figure) $("scene").value = callName(figure);
+  wildMarks.clear();
+  showWildLines();
+  showTraits();
+  chooseList("");
+  showCount();
+  clearRefined();
+  $("scenesFold").open = true;
+  const who = $("scene").value.trim();
+  $("wildInfo").textContent = `${chosen.length === 1 ? "1 Zeile steht" : `${chosen.length} Zeilen stehen`} jetzt oben bei „Szenen“, jede wird ein eigenes Bild.${who ? "" : " Trag ganz oben noch ein, wer oder was zu sehen ist."}`;
+  $(who ? "scenes" : "scene").focus();
+};
 $("wildGo").onclick = () => $("wildFiles").click();
 $("wildFiles").onchange = async () => {
   const files = [...$("wildFiles").files], news = [];
@@ -2713,12 +2805,12 @@ $("wildFiles").onchange = async () => {
   } catch { $("wildInfo").textContent = "Das konnte nicht gespeichert werden. Läuft das Programm noch?"; return; }
   showWildcards(first || undefined);
   const count = news.reduce((sum, [, lists]) => sum + Object.keys(lists).length, 0);
-  $("wildInfo").textContent = [count && `${count === 1 ? "1 Liste" : count + " Listen"} geladen. Wähl eine aus und klick auf „Einfügen“.`, problem].filter(Boolean).join(" ");
+  $("wildInfo").textContent = [count && `${count === 1 ? "1 Liste" : count + " Listen"} geladen. Kreuz an, was dir gefällt.`, problem].filter(Boolean).join(" ");
 };
 $("wildAdd").onclick = () => {
   $("random").value = [$("random").value.trimEnd(), `__${$("wildList").value}__`].filter(Boolean).join("\n");
   showTraits();
-  $("wildInfo").textContent = "Eingefügt. Jedes Bild bekommt eine andere Zeile aus dieser Liste.";
+  $("wildInfo").textContent = "Eingetragen. Jedes Bild bekommt eine andere Zeile aus dieser Liste.";
 };
 $("wildDelete").onclick = async () => {
   const { file } = wildcardLists().find(x => x.full === $("wildList").value), count = Object.keys(wildcards.all[file]).length;
@@ -2783,7 +2875,7 @@ let unrefined = ["", ""];
 $("refine").onclick = async () => {
   $("scene").required = true;
   if (!$("scene").reportValidity() || await importPrompt() || working) return;
-  const text = $("scene").value.trim(), onlyMore = sceneList().length > 0 || /\{szene\}/i.test(text), start = Date.now(), parts = sceneParts(), scenes = parts.map(x => x.text), before = [text, $("scenes").value];
+  const text = $("scene").value.trim(), onlyMore = sceneList().length > 0 || /\{szene\}/i.test(text), start = Date.now(), parts = sceneParts(), scenes = parts.map(x => withoutTags(x.text)), before = [text, $("scenes").value];
   const hasPhoto = $("photo").files.length > 0, base = text.replace(/\{szene\}[\s,]*/gi, "").replace(/[\s,]+$/, ""), better = [];
   let job = {};
   const tick = () => { $("refineInfo").textContent = `${scenes.length ? `Text ${better.length + 1} von ${scenes.length + 1}` : "Text"} wird geschrieben … ${Math.round((Date.now() - start) / 1000)} s`; };
@@ -2804,7 +2896,7 @@ $("refine").onclick = async () => {
     unrefined = before;
     // The base of several scenes stays word for word
     $("scene").value = onlyMore ? text.replace(/[\s,]+$/, "") + (/[.!?:;]$/.test(text) ? " " : ", ") + better[0] : better[0];
-    if (scenes.length) $("scenes").value = better.slice(1).map((x, i) => (parts[i].shape && `[${parts[i].shape}] `) + x).join("\n");
+    if (scenes.length) $("scenes").value = better.slice(1).map((x, i) => (parts[i].shape && `[${parts[i].shape}] `) + [x, ...parts[i].text.match(TAG) ?? []].join(" ")).join("\n");
     $("refineUndo").hidden = false;
     $("refineInfo").textContent = scenes.length ? "Vorschläge stehen in beiden Feldern. Lies sie kurz durch, du kannst sie ändern." : "Vorschlag steht im Feld. Lies ihn kurz durch, du kannst ihn ändern.";
   } catch (err) {
@@ -3055,12 +3147,18 @@ function showMarks() {
   $("catalogGo").disabled = $("catalogUse").disabled = $("catalogNone").disabled = !count;
   for (const box of $("catalogList").querySelectorAll("section")) box.querySelector(".sceneHead button").textContent = box.querySelector("input:not(:checked)") ? "Alle" : "Keine";
 }
+// The person whose LoRA is ticked, or undefined
+function tickedFigure() {
+  const chosen = chosenLoras().map(x => x.name);
+  return chosen.find(x => tagsOf(x).some(tag => /^character$/i.test(tag))) ?? chosen.find(x => loraWords.all[x]);
+}
+const callName = lora => wordsOf(lora)[0] ?? shownName(lora);
 const FROM_PICTURE = "Exactly the same person as in the picture, with the same face and hair, in a new pose and place. New picture:";
 $("catalogOpen").onclick = async () => {
   await ownScenes.load().catch(() => {}); // saving reports it
   // The figure of the chosen picture or the person whose LoRA is ticked, unless something else was typed
-  const chosen = chosenLoras().map(x => x.name), figure = chosen.find(x => tagsOf(x).some(tag => /^character$/i.test(tag))) ?? chosen.find(x => loraWords.all[x]), drawn = $("photo").files.length > 0 && !locked && !$("photobox").hidden && !$("second").files.length;
-  const who = drawn ? FROM_PICTURE : figure ? wordsOf(figure)[0] ?? shownName(figure) : "";
+  const figure = tickedFigure(), drawn = $("photo").files.length > 0 && !locked && !$("photobox").hidden && !$("second").files.length;
+  const who = drawn ? FROM_PICTURE : figure ? callName(figure) : "";
   if ([sceneWho, ""].includes($("catalogWho").value.trim())) $("catalogWho").value = who;
   sceneWho = who;
   $("catalogFind").value = "";
@@ -5557,8 +5655,8 @@ $("form").onsubmit = async e => {
   if (!$("keep").checked || !$("seed").value) $("seed").value = Math.floor(Math.random() * 2 ** 48);
   // Read once: the form can be edited while the pictures are made
   const tryout = e.submitter === $("tryout"), each = tryout ? 1 : Number($("count").value), first = BigInt($("seed").value);
-  const base = $("scene").value.trim(), parts = tryout ? sceneParts().slice(0, 1) : sceneParts(), scenes = parts.map(x => x.text);
-  const english = $("english").checked, count = Math.max(1, scenes.length) * each, photo = $("photo").files[0], picks = drawRandom(count);
+  const base = $("scene").value.trim(), parts = tryout ? sceneParts().slice(0, 1) : sceneParts(), readScenes = parts.map(x => readLine(x.text)), scenes = readScenes.map(x => x.text);
+  const english = $("english").checked, count = Math.max(1, scenes.length) * each, photo = $("photo").files[0], readPicks = drawRandom(count).map(x => readLine(withoutWeights(x))), picks = readPicks.map(x => x.text);
   const settings = [$("like").value === "strong", $("mode").value, Number($("size").value),
     { multiplier: Number($("multiplier").value), per_layer_weights: weights().map(i => i.value).join(",") }, chosenLoras(), $("model").value];
   const exact = { negative: $("negative").value.trim(), cfg: Number($("cfg").value), steps: Number($("steps").value), sampler: $("sampler").value, scheduler: $("scheduler").value,
@@ -5587,9 +5685,9 @@ $("form").onsubmit = async e => {
   const style = $("style").value, strengths = tryout ? [] : strengthList, compared = $("compare").value;
   const label = (tryout ? "Vorschau, " : "") + (scenes.length ? `${base} (${scenes.length} Szenen)` : base || `Stil ${$("style").selectedOptions[0].text}`);
   const values = !tryout && trialList.length ? { id: $("trial").value, slot: slotOf($("trial").value), list: trialList } : null;
-  enqueue(newOrder("form", { label, base, scenes, sizes, picks, each, count, english, first: String(first), photo, settings, exact, pair, words, style, strengths, compared, values, tryout, replaces: !tryout && !!photo && !locked && scenes.length > 0 })); // replaces: training pictures
+  enqueue(newOrder("form", { label, base, scenes, sizes, picks, extras: { scenes: readScenes, picks: readPicks }, each, count, english, first: String(first), photo, settings, exact, pair, words, style, strengths, compared, values, tryout, replaces: !tryout && !!photo && !locked && scenes.length > 0 })); // replaces: training pictures
 };
-function formOrder({ label, base: ownBase, scenes: ownScenes, sizes = [], picks: ownPicks, each, count, english, first, photo, settings, exact, pair, words, style, strengths, compared, values, tryout, replaces }) {
+function formOrder({ label, base: ownBase, scenes: ownScenes, sizes = [], picks: ownPicks, extras, each, count, english, first, photo, settings, exact, pair, words, style, strengths, compared, values, tryout, replaces }) {
   const k = strengths.length || values?.list.length || 1;
   let originals = [];
   return {
@@ -5602,8 +5700,11 @@ function formOrder({ label, base: ownBase, scenes: ownScenes, sizes = [], picks:
         text = withStyle(withWords(withScene(withScene(body ? bodyPart(base) : base, scene), picks[at] ?? ""), words), style, photo && !exact.second), chosen = [...settings];
       if (body) chosen[0] = false; // the strong likeness would keep the whole figure
       if (strengths.length) chosen[4] = settings[4].map(x => x.name === compared ? { ...x, strength: strengths[i % k] } : x);
+      // LoRAs named by the scene or the drawn line, for this picture only; a ticked one keeps its strength
+      const named = [extras?.scenes[Math.floor(at / each)], extras?.picks[at]].filter(Boolean), more = new Map(named.flatMap(x => x.loras).map(x => [x.name, x]));
+      chosen[4] = [...chosen[4], ...[...more.values()].filter(x => !pair?.includes(x.name) && !chosen[4].some(y => y.name === x.name))];
       const value = values?.list[i % k], shown = value && `${value}${values.id === "steps" ? " Schritte" : ""}`;
-      const note = [tryout && "Vorschau, nicht gespeichert", strengths.length && `${shownName(compared)} ${strengths[i % k].toLocaleString("de-DE")}`, shown, ownScenes[Math.floor(at / each)], ownPicks[at]].filter(Boolean).join(" · ");
+      const note = [tryout && "Vorschau, nicht gespeichert", strengths.length && `${shownName(compared)} ${strengths[i % k].toLocaleString("de-DE")}`, shown, ownScenes[Math.floor(at / each)], ownPicks[at], ...named.flatMap(x => x.notes)].filter(Boolean).join(" · ");
       return { url: await create(originals[0] ?? (body || photo), text, ...chosen, { ...exact, size: sizes[Math.floor(at / each)] ?? exact.size, negative, ...value && { [values.id]: value }, second: body ? undefined : originals[1] ?? exact.second, seed, caption: photo && scene }, job), seed, note, english: texts ? text : "",
         value: value && { id: values.id, slot: values.slot, model: settings[5], value: String(value), shown } };
     },
