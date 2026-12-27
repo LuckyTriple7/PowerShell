@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.15.2.0] - 2026-12-27
+### Meine Bilder
+- Neu: **Charakter anpassen** öffnet den Baukasten mit allen Merkmalen der Person auf dem Bild, auch den gewürfelten. Die Merkmale stehen jetzt auch bei den Angaben zum Bild. Geht auch bei Bildern, die schon mit dem Baukasten entstanden sind.
+
 ## [0.15.1.0] - 2026-12-27
 ### Bilder erstellen
 - Neu: In **Charakter erschaffen** lässt sich das Modell direkt auswählen.

@@ -2012,6 +2012,57 @@ def test_baukasten():
         assert k.stored["/userdata/characters.json"] == {} and k.value("#maker-sex") == "Mann"
 
 
+def test_charakter_anpassen():
+    with kopfkino() as k:
+        page = k.page
+        # The features can be read back from every text, for pictures made before they were stored
+        wrong = page.evaluate("""() => { const all = []; for (const shot of ['Porträt', 'Oberkörper', 'Ganze Figur']) for (const dress of ['', 'Unterwäsche']) {
+            setMaker({ shot, dress, marks: ['Brille', 'Narbe'] }); all.push(...drawPeople(150)); }
+            setMaker();
+            return all.flatMap(({ text, chosen }) => { const read = readPerson(withExtra(text, 'eine Kette'));
+                return Object.entries({ ...chosen, extra: 'eine Kette' }).filter(([id, x]) => String(read[id]) !== String(x) && !(id === 'curl' && !/(straight|wavy|curly|coiled) [a-z -]+ hair/.test(text)) && !(id === 'hair' && chosen.cut === 'Glatze')).map(x => [x, read[x[0]], text]); }); }""")
+        assert not wrong, wrong[:3]
+        assert page.evaluate("[readPerson('Ein Baum'), readPerson(undefined)]") == [None, None]
+        page.click("#makerOpen")
+        page.wait_for_selector("#maker[open]")
+        page.select_option("#maker-sex", "Frau")
+        page.select_option("#maker-cut", "Bob")
+        page.fill("#makerExtra", "eine Kette")
+        page.fill("#makerCount", "2")
+        page.click("#makerGo")
+        page.wait_for_function("!working && document.querySelector('#status').textContent.startsWith('Fertig')")
+        made, text = k.jobs[-1], k.jobs[-1]["prompt"]["inputs"]["text"]
+        person = made["save"]["_meta"]["person"]
+        assert person["cut"] == "Bob" and person["nose"] and person["extra"] == "eine Kette", person
+
+        def view(name):
+            page.evaluate("async name => { if (!pictures.includes(name)) pictures.unshift(name); await showPicture(pictures.indexOf(name)); }", name)
+        plain, = k.create("Ein Baum")
+        k.pictures["baum.png"], k.pictures["neu.png"] = png(64, 64, plain), png(832, 1248, made)
+        old = copy.deepcopy(made)
+        del old["save"]["_meta"]
+        k.pictures["alt.png"] = png(832, 1248, old)
+        view("baum.png")
+        assert page.is_hidden("#toMaker") and "Charakter" not in k.text("#facts")
+        for name in ("neu.png", "alt.png"):
+            page.evaluate("document.querySelector('#viewer').open || document.querySelector('#viewer').showModal()")
+            view(name)
+            assert f"Nase: {person['nose']}" in k.text("#facts") and "Frisur: Bob" in k.text("#facts")
+            page.click("#toMaker")
+            page.wait_for_selector("#maker[open]")
+            assert k.text("#makerText") == text and k.value("#makerCount") == "1" and page.is_checked("#makerSame"), "exactly this person"
+            page.select_option("#maker-cut", "Dutt")
+            count = len(k.jobs)
+            page.click("#makerGo")
+            page.wait_for_function("!working && document.querySelector('#status').textContent.startsWith('Fertig')")
+            new, = k.jobs[count:]
+            assert "neat bun" in new["prompt"]["inputs"]["text"] and " bob " not in new["prompt"]["inputs"]["text"]
+            assert new["sample"]["inputs"]["seed"] == made["sample"]["inputs"]["seed"] and new["prompt"]["inputs"]["text"].split("She has")[0] == text.split("She has")[0]
+        page.click("#makerOpen")
+        page.wait_for_selector("#maker[open]")
+        assert page.is_hidden("#makerSameBox"), "only for the person of a picture"
+
+
 def test_auslesen():
     words = "Ein Bär im Schnee\nNegative prompt: Text\nSteps: 9, Sampler: DPM++ 2M, Seed: 77, Size: 512x768"
 

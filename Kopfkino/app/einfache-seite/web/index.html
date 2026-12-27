@@ -784,7 +784,7 @@ section:first-child > .sceneHead { margin-top: 0; }
   <nav><button type="button" id="newer">← Neueres</button><button type="button" id="older">Älteres →</button><button type="button" id="star" class="star" aria-pressed="false">Favorit</button><select id="moveShown" aria-label="Ordner dieses Bildes" autocomplete="off"></select><button type="button" id="send">Senden an …</button><button type="button" id="toJpg">Als JPG speichern</button><button type="button" id="toTools" title="Zuschneiden, umwandeln, Hintergrund entfernen und mehr">Tools</button><button type="button" id="copyShown">Kopieren nach …</button><button type="button" id="share" hidden>Link erstellen</button><button type="button" id="delete">Löschen</button><button type="button" id="close">Schließen</button></nav>
   <p id="viewerInfo" role="alert" hidden></p>
   <a id="bigView" target="_blank"><img id="shown" alt=""></a>
-  <div id="reuseBox" hidden><button type="button" id="reuse" class="primary">Einstellungen ins Formular übernehmen</button><button type="button" id="editWhole">Bild bearbeiten</button><button type="button" id="toSecond" title="Zusammen mit dem Bild im Formular zu einem neuen Bild machen">Als zweites Bild nehmen</button><button type="button" id="cutOut" title="Nur die Person behalten, der Hintergrund wird hellgrau">Person freistellen</button><button type="button" id="repaint">Bereich ändern</button><button type="button" id="toSeries" title="Viele verschiedene Bilder dieser Figur machen, zum Trainieren einer LoRA">Trainingsbilder für LoRA machen</button><button type="button" id="toPose" title="Ein neues Bild mit derselben Körperhaltung machen">Haltung übernehmen</button><div id="enlarge"><button type="button" data-factor="2">2× größer machen</button><button type="button" data-factor="4">4× größer machen</button></div><div id="commentBox"><label for="comment">Kommentar</label><textarea id="comment" maxlength="2000" autocomplete="off" aria-describedby="commentInfo"></textarea><p id="commentInfo" role="status"></p></div></div>
+  <div id="reuseBox" hidden><button type="button" id="reuse" class="primary">Einstellungen ins Formular übernehmen</button><button type="button" id="toMaker" title="Öffnet den Baukasten mit allen Merkmalen dieser Person">Charakter anpassen</button><button type="button" id="editWhole">Bild bearbeiten</button><button type="button" id="toSecond" title="Zusammen mit dem Bild im Formular zu einem neuen Bild machen">Als zweites Bild nehmen</button><button type="button" id="cutOut" title="Nur die Person behalten, der Hintergrund wird hellgrau">Person freistellen</button><button type="button" id="repaint">Bereich ändern</button><button type="button" id="toSeries" title="Viele verschiedene Bilder dieser Figur machen, zum Trainieren einer LoRA">Trainingsbilder für LoRA machen</button><button type="button" id="toPose" title="Ein neues Bild mit derselben Körperhaltung machen">Haltung übernehmen</button><div id="enlarge"><button type="button" data-factor="2">2× größer machen</button><button type="button" data-factor="4">4× größer machen</button></div><div id="commentBox"><label for="comment">Kommentar</label><textarea id="comment" maxlength="2000" autocomplete="off" aria-describedby="commentInfo"></textarea><p id="commentInfo" role="status"></p></div></div>
   <dl id="facts" class="facts"></dl>
 </dialog>
 <dialog id="duo" aria-label="Zwei Bilder nebeneinander">
@@ -958,6 +958,7 @@ section:first-child > .sceneHead { margin-top: 0; }
       <p id="makerText" lang="en" tabindex="0"></p>
     </div>
     <p id="makerInfo" role="status"></p>
+    <label class="check" id="makerSameBox" hidden><input type="checkbox" id="makerSame" autocomplete="off"> Startwert des Bildes behalten, damit die Person ähnlich bleibt</label>
     <div id="makerActions"><label for="makerCount">Läufe</label><input type="number" id="makerCount" min="1" max="50" value="6" required autocomplete="off"><button id="makerGo" class="primary"></button><button type="button" id="makerUse">Diesen Text ins Formular</button><button type="button" id="makerReset">Zurücksetzen</button><button type="button" id="makerClose">Schließen</button></div>
   </form>
 </dialog>
@@ -987,7 +988,7 @@ section:first-child > .sceneHead { margin-top: 0; }
 </dialog>
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
-  <p>Kopfkino <span id="version">0.15.1.0</span><span id="comfyVersion"></span></p>
+  <p>Kopfkino <span id="version">0.15.2.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -1559,6 +1560,7 @@ async function create(file, scene, strong, mode, mp, balance, loras, model, exac
   const g = graph(scene, photo, strong, mode, mp, balance, loras, model, exact);
   if (photo?.invented) for (const [key, x] of Object.entries(g)) if (x.class_type === "LoadImage") x._meta = checkedSource(key === "photo2" ? exact.second : file);
   if (exact.caption) g.save._meta = { title: exact.caption, run: exact.run };
+  if (exact.person) g.save._meta = { person: exact.person };
   return run(g, job);
 }
 
@@ -3405,12 +3407,29 @@ function drawPeople(count) {
       `${he} wears ${dress[3]?.[sex][whole ? 1 : 0] ?? dress[1] + (whole ? `, ${dress[2]}` : "")} and ${pose}, with ${look[1]}, alone in front of a seamless ${ground[1]} studio backdrop.`,
       `${dress[3] ? camera.replace("both shoes", "both bare feet") : camera}.`, "Soft daylight from a large window on the left, gentle shadows on the right, natural skin texture with visible pores."].filter(Boolean).join(" ");
     const hairNote = cut[0] === "Glatze" ? "Glatze" : `Haare ${hair[0].toLowerCase()}, ${cut[0]}`;
-    return { text, note: [sexName, `${age} Jahre`, land, hairNote, `Augen ${eyes[0].toLowerCase()}`, beard && beard[0], build[0], ...marks.map(x => x[0])].filter(Boolean).join(" · ") };
+    const chosen = { sex: sexName, age: String(age), origin: land, ...Object.fromEntries(Object.entries({ skin, build, ...whole && { height }, hair, curl, cut, ...beard && { beard }, eyes, lids, brows, face, nose, mouth, chin, shot, look, dress, ground }).map(([id, x]) => [id, x[0]])), marks: marks.map(x => x[0]) };
+    return { text, chosen, note: [sexName, `${age} Jahre`, land, hairNote, `Augen ${eyes[0].toLowerCase()}`, beard && beard[0], build[0], ...marks.map(x => x[0])].filter(Boolean).join(" · ") };
   });
 }
+// The features behind a text of this page, or null; for pictures made before these were stored in them
+function readPerson(text) {
+  const age = /^(?:Head-and-shoulders|Upper body|Full body) photo .*?\ban? (\d+)-year-old /.exec(text ?? "")?.[1];
+  if (!age) return null;
+  const sex = / She wears /.test(text) ? "woman" : "man", all = id => MAKER_FIELDS[id][1].map(x => x[1]);
+  // The longest words found win, as "bright light blue" ends with "blue"
+  const best = (options, words) => options.map(x => [x[0], Math.max(0, ...words(x).map(y => text.includes(y) ? y.length : 0))]).filter(x => x[1]).sort((a, b) => b[1] - a[1])[0]?.[0] ?? "";
+  const words = {
+    skin: x => [`with ${x[1]},`], build: x => [x[1], x[3]], hair: x => ["hair", "box braids", "dreadlocks"].map(y => ` ${x[1]} ${y}`), curl: x => all("hair").map(y => `${x[1]} ${y} hair`),
+    cut: x => { const parts = x[1].split(/\{\w+\}/).map(y => y.trim()).filter(Boolean); return parts.every(y => text.includes(y)) ? [parts.sort((a, b) => b.length - a.length)[0]] : []; },
+    beard: x => [x[1], x[1].replace("completely ", "")], eyes: x => [` ${x[1]} eyes`], lids: x => all("eyes").map(y => x[1].replace("{color}", y)), dress: x => (x[3] ? Object.values(x[3]).flat() : [x[1]]).map(y => `wears ${y}`), ground: x => [`${x[1]} studio backdrop`],
+  };
+  return { ...Object.fromEntries(Object.keys(MAKER_FIELDS).filter(id => MAKER_FIELDS[id][1]).map(id => [id, best(MAKER_FIELDS[id][1], words[id] ?? (x => [x[1]]))])), sex: sex === "man" ? "Mann" : "Frau", age,
+    origin: best(Object.values(ORIGINS).flat(), x => [`-year-old ${x[1].includes("{who}") ? x[1].replace("{who}", sex) : `${x[1]} ${sex}`} with`]), marks: MARKS.filter(x => text.includes(x[1])).map(x => x[0]), extra: /Also visible: (.+?)\.? (?:He|She) wears/.exec(text)?.[1] ?? "" };
+}
+const personFacts = x => [...Object.entries(MAKER_FIELDS).filter(([id]) => x[id]).map(([id, [name]]) => `${name.replace(/ \(.*/, "")}: ${x[id]}`), ...x.marks ?? [], x.extra].filter(Boolean).join(" · ");
 const withExtra = (text, extra) => text.replace("{extra} ", () => extra && `Also visible: ${extra}${/[.!?]$/.test(extra) ? "" : "."} `);
 const MAKER_MOST = 50;
-let people = [];
+let people = [], makerSeed = ""; // makerSeed: of the picture whose person is being changed
 function showPerson() {
   const count = Number($("makerCount").value);
   $("makerNote").textContent = people[0].note;
@@ -3486,6 +3505,7 @@ $("makerSaved").onchange = () => {
   $("makerDelete").hidden = !x;
   if (!x) return;
   setMaker(x);
+  keepSeed("");
   if (known && !known.disabled) { $("makerModel").value = x.model; $("makerModel").onchange(); }
   else $("makerInfo").textContent = "Das gespeicherte Modell geht gerade nicht, es bleibt beim eingestellten.";
   rememberMaker();
@@ -3515,19 +3535,40 @@ function showMakerInfo() {
   const left = chosenLoras().filter(x => isFigure(x.name)).map(x => `„${shownName(x.name)}“`);
   $("makerInfo").textContent = [left.length && `${left.join(" und ")} bleibt dabei aus, sonst hätten alle dasselbe Gesicht.`, familyOf($("model").value) !== "krea2" && `Die Texte sind für Krea 2 geschrieben, eingestellt ist „${shownModel($("model").value)}“.`].filter(Boolean).join(" ");
 }
-$("makerOpen").onclick = async () => {
-  await Promise.all([lorasReady, characters.load().catch(() => {})]); // saving reports it
+function keepSeed(seed) {
+  makerSeed = seed;
+  $("makerSame").checked = true;
+  $("makerSameBox").hidden = !seed;
+}
+$("makerOpen").onclick = () => {
   let last = {};
   try { last = JSON.parse(localStorage.maker ?? "{}") ?? {}; } catch { /* then it starts empty */ }
-  setMaker(last);
-  showCharacters($("makerSaved").value);
+  return openMaker(last);
+};
+async function openMaker(values, seed = "") {
+  await Promise.all([lorasReady, characters.load().catch(() => {})]); // saving reports it
+  setMaker(values);
+  keepSeed(seed);
+  showCharacters(seed ? "" : $("makerSaved").value);
   $("makerModel").replaceChildren(...[...$("model").options].map(o => Object.assign(new Option(o.text, o.value), { disabled: o.disabled })));
   $("makerModel").value = $("model").value;
   showMakerInfo();
   if (!$("maker").open) $("maker").showModal();
   drawAgain();
+}
+// The person of the open picture, to change something about it
+$("toMaker").onclick = async () => {
+  const person = shownPerson, x = shownSettings, notes = [], { naturalWidth: width, naturalHeight: height } = $("shown");
+  $("viewer").close();
+  await Promise.all([lorasReady, samplersReady]);
+  applySettings(x, notes); // the same model and values, or the face would change
+  $("size").value = [...$("size").options].map(o => o.value).sort((a, b) => Math.abs(a - width * height / 2 ** 20) - Math.abs(b - width * height / 2 ** 20))[0];
+  showDefaults();
+  await openMaker({ ...person, count: 1 }, String(x.sample.seed));
+  $("makerInfo").textContent = ["Ändere, was anders werden soll, zum Beispiel die Frisur. Die Person wird ähnlich, aber nicht genau gleich. Für genau dasselbe Gesicht nimm in „Meine Bilder“ den Knopf „Bild bearbeiten“.", ...notes].join(" ");
 };
 $("makerForm").oninput = e => {
+  if (e.target === $("makerSame")) return;
   if (e.target === $("makerExtra")) {
     rememberMaker();
     return showPerson();
@@ -3547,6 +3588,7 @@ $("makerForm").oninput = e => {
 $("makerRoll").onclick = drawAgain;
 $("makerReset").onclick = () => {
   setMaker();
+  keepSeed("");
   showCharacters();
   delete localStorage.maker;
   drawAgain();
@@ -3577,15 +3619,15 @@ $("makerForm").onsubmit = e => {
   const chosen = people.slice(0, Number($("makerCount").value)), settings = readSettings(), extra = makerExtra();
   settings[0] = false; // no picture to be like
   settings[4] = settings[4].filter(x => !isFigure(x.name));
-  enqueue(newOrder("maker", { label: `Neue Charaktere: ${chosen[0].note}${chosen.length > 1 ? " …" : ""}`, picks: chosen.map(x => x.text), notes: chosen.map(x => x.note), extra, english: $("english").checked, first: String(Math.floor(Math.random() * 2 ** 48)), settings, exact: readValues(),
+  enqueue(newOrder("maker", { label: `Neue Charaktere: ${chosen[0].note}${chosen.length > 1 ? " …" : ""}`, picks: chosen.map(x => x.text), notes: chosen.map(x => x.note), persons: chosen.map(x => ({ ...x.chosen, extra })), extra, english: $("english").checked, first: makerSeed && $("makerSame").checked ? makerSeed : String(Math.floor(Math.random() * 2 ** 48)), settings, exact: readValues(),
     sizes: chosen.map(x => fit(...makerShape(x).split(":").map(Number), settings[2])) }));
   $("maker").close();
 };
 // One person per picture; only what the user typed may have to be translated
-function makerOrder({ extra, english, notes, picks, sizes, ...rest }) {
+function makerOrder({ extra, english, notes, picks, sizes, persons, ...rest }) {
   const form = formOrder({ ...rest, base: "", scenes: [], picks, words: [], style: "", strengths: [], each: picks.length, count: picks.length });
   return { ...form, german: english && extra ? [extra] : null, async picture(i, job, texts, seed) {
-    rest.exact.size = sizes[i];
+    Object.assign(rest.exact, { size: sizes[i], person: persons?.[i] });
     return { ...await form.picture(i, job, ["", rest.exact.negative, ...picks.map(x => withExtra(x, texts?.[0] ?? extra))], seed), note: notes[i] };
   } };
 }
@@ -4081,7 +4123,7 @@ $("setupDelete").onclick = async () => {
 };
 setups.load().then(() => showSetups()).catch(() => {}); // saving reports it
 
-let pictures = [], current = 0, shownSettings = null, shownCut = null;
+let pictures = [], current = 0, shownPerson = null, shownSettings = null, shownCut = null;
 const isCut = g => Object.values(g ?? {}).some(x => x?.class_type === "RemoveBackground");
 // A cut-out picture does not tell its model; the original it was cut from does
 async function originalSettings(g) {
@@ -4102,7 +4144,7 @@ async function showPicture(i) {
   $("reuseBox").hidden = $("viewerInfo").hidden = true;
   showStar();
   if (!$("viewer").open) $("viewer").showModal();
-  let rows, settings = null, cut = null, read = false, comment = null;
+  let rows, person = null, settings = null, cut = null, read = false, comment = null;
   try {
     const r = await fetch(url);
     if (!r.ok) throw new Error();
@@ -4111,7 +4153,9 @@ async function showPicture(i) {
     comment = await storedComment(file);
     settings = settingsOf(g);
     cut = isCut(g) ? g : null;
+    person = settings && !settings.photo ? g.save?._meta?.person ?? readPerson(settings.prompt) : null;
     rows = facts(g, settings);
+    if (person) rows.unshift(["Charakter", personFacts(person)]);
   } catch { rows = [["Angaben", "Das Bild konnte nicht gelesen werden."]]; }
   await $("shown").decode().catch(() => {});
   // Someone may have moved on to the next picture meanwhile
@@ -4120,6 +4164,8 @@ async function showPicture(i) {
   $("reuseBox").hidden = !read;
   showComment(name, comment);
   $("reuse").hidden = !settings;
+  shownPerson = person;
+  $("toMaker").hidden = !person;
   $("repaint").hidden = !settings && !cut;
   $("cutOut").hidden = !cutModel;
   $("toSecond").hidden = $("secondBox").hidden || $("second").disabled;
