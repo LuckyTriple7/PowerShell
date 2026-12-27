@@ -2461,6 +2461,27 @@ def test_tag_filter():
         assert loras() == ["stil.safetensors"]
         page.click("#tagFilter [data-tag=Malerei]")
         assert len(loras()) == 2 and page.is_hidden("#filterInfo")
+        # The same in the windows, each with a filter of its own; what is ticked stays
+        for window in ("maker", "catalog"):
+            page.click(f"#{window}Open")
+            page.click(f"#{window} .pick summary")
+
+            def shown():
+                return sorted(x.get_attribute("data-name") for x in page.query_selector_all(f"#{window} .pickRow") if x.is_visible())
+            assert len(shown()) == 2 and page.locator(f"#{window} .pickTags button").count() == 3
+            page.click(f"#{window} [data-tag=Figur]")
+            assert shown() == ["zweite.safetensors"]
+            page.click(f"#{window} [data-tag=Alt]")
+            assert len(shown()) == 2
+            page.click(f"#{window} [data-tag=Figur]")
+            assert shown() == ["stil.safetensors"]
+            page.check(f"#{window} .pickRow[data-name='stil.safetensors'] [type=checkbox]")
+            page.click(f"#{window} [data-tag=Alt]")
+            page.click(f"#{window} [data-tag=Figur]")
+            assert len(shown()) == 2, "the ticked one"
+            page.uncheck(f"#{window} .pickRow[data-name='stil.safetensors'] [type=checkbox]")
+            page.click(f"#{window}Close")
+            assert len(loras()) == 2, "the form is not filtered"
         page.click("#modelFilter [data-tag=Klein]")
         assert models() == {ZIMAGE}
         page.click("#modelFilter [data-tag=Schnell]")

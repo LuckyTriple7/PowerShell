@@ -163,7 +163,7 @@ form:has(#secondBox[hidden], #second:disabled) .picked:has(> #secondShown) { dis
 .lora.filtered:not(:has(:checked)) { display: none; }
 .tags { grid-column: 1; display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin-left: 28px; font-size: 12px; line-height: 16px; color: var(--second); }
 .tags span { padding: 2px 8px; background: var(--raised); border-radius: 4px; overflow-wrap: anywhere; }
-.tags span, #tagFilter button, #modelFilter button, #tagChoices button, #tagNew { text-transform: uppercase; } /* only shown so, stored as typed */
+.tags span, #tagFilter button, .pickTags button, #modelFilter button, #tagChoices button, #tagNew { text-transform: uppercase; } /* only shown so, stored as typed */
 #tagNew::placeholder { text-transform: none; }
 .tags a { padding: 4px; line-height: 0; color: var(--second); }
 /* Beside the label, so the field below keeps the full width; as high as a plain label */
@@ -375,6 +375,8 @@ section:first-child > .sceneHead { margin-top: 0; }
 .pick { position: relative; }
 .pick > summary { width: 100%; min-height: 40px; margin: 0; padding: 9px 12px; overflow: hidden; font-weight: 400; white-space: nowrap; text-overflow: ellipsis; background: var(--field); border: 1px solid var(--edge); border-radius: 8px; }
 .pick > div { position: absolute; z-index: 2; top: calc(100% + 4px); right: 0; width: max(100%, min(400px, 80vw)); padding: 12px; background: var(--page); border: 1px solid var(--edge); border-radius: 8px; box-shadow: 0 8px 24px #0003; }
+.pickTags { max-height: 116px; margin: 0 0 8px; overflow-y: auto; }
+input:not([hidden]) + .pickTags { margin-top: 12px; }
 .pickRows { max-height: 320px; overflow-y: auto; }
 .pickRow { display: grid; grid-template-columns: minmax(0, 1fr) 72px; gap: 16px; align-items: center; padding: 6px 4px; }
 #catalogTop .pickRow label, #makerTop .pickRow label { margin: 0; overflow-wrap: anywhere; }
@@ -970,7 +972,7 @@ section:first-child > .sceneHead { margin-top: 0; }
   <div id="catalogTop">
     <div><label for="catalogWho">Wer ist zu sehen?</label><input id="catalogWho" autocomplete="off" placeholder="Name deiner LoRA oder „eine Frau mit roten Haaren“"></div>
     <div><label for="catalogModel">Modell</label><select id="catalogModel" autocomplete="off"></select></div>
-    <div><span class="fieldName">LoRAs</span><details class="pick"><summary></summary><div><input type="search" autocomplete="off" aria-label="LoRAs suchen" placeholder="LoRA suchen (Name oder Tag)"><div class="pickRows"></div></div></details></div>
+    <div><span class="fieldName">LoRAs</span><details class="pick"><summary></summary><div><input type="search" autocomplete="off" aria-label="LoRAs suchen" placeholder="LoRA suchen (Name oder Tag)"><div class="choices pickTags" role="group" aria-label="LoRAs nach Tags filtern"></div><div class="pickRows"></div></div></details></div>
     <div><label for="catalogFind">Szene suchen</label><input type="search" id="catalogFind" autocomplete="off" placeholder="z. B. Strand"></div>
   </div>
   <details class="ownList" data-list="szenen.json">
@@ -989,7 +991,7 @@ section:first-child > .sceneHead { margin-top: 0; }
   <div id="makerTop">
     <div><label for="makerSaved">Gespeicherte Auswahl</label><div id="makerKept"><select id="makerSaved" autocomplete="off"></select><button type="button" id="makerSave" title="Merkt sich alle Merkmale, das Modell, die LoRAs und die Läufe unter einem Namen">Speichern</button><button type="button" id="makerDelete" hidden>Löschen</button></div></div>
     <div><label for="makerModel">Modell</label><select id="makerModel" autocomplete="off"></select></div>
-    <div><span class="fieldName">LoRAs</span><details class="pick"><summary></summary><div><input type="search" autocomplete="off" aria-label="LoRAs suchen" placeholder="LoRA suchen (Name oder Tag)"><div class="pickRows"></div></div></details></div>
+    <div><span class="fieldName">LoRAs</span><details class="pick"><summary></summary><div><input type="search" autocomplete="off" aria-label="LoRAs suchen" placeholder="LoRA suchen (Name oder Tag)"><div class="choices pickTags" role="group" aria-label="LoRAs nach Tags filtern"></div><div class="pickRows"></div></div></details></div>
   </div>
   <details class="ownList" data-list="charaktere.json">
     <summary>Eigene Liste</summary>
@@ -1043,7 +1045,7 @@ section:first-child > .sceneHead { margin-top: 0; }
 </dialog>
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
-  <p>Kopfkino <span id="version">0.20.1.0</span><span id="comfyVersion"></span></p>
+  <p>Kopfkino <span id="version">0.20.2.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -3311,7 +3313,7 @@ function showMarks() {
 }
 // Model and LoRAs in the windows. The form keeps them, so they are the same everywhere
 function showPicks(dialog) {
-  const model = dialog.querySelector("#makerModel, #catalogModel"), box = dialog.querySelector(".pick"), [search, list] = box.lastElementChild.children, rows = locked ? [] : loraRows().filter(fits);
+  const model = dialog.querySelector("#makerModel, #catalogModel"), box = dialog.querySelector(".pick"), [search, tagBox, list] = box.lastElementChild.children, rows = locked ? [] : loraRows().filter(fits);
   const off = row => dialog === $("maker") && isFigure(row.dataset.name), ticked = row => !off(row) && row.querySelector("[type=checkbox]").checked;
   const sum = () => { box.firstElementChild.textContent = rows.filter(ticked).map(row => `${shownName(row.dataset.name)} (${row.querySelector("[type=number]").value.replace(".", ",")})`).join(", ") || "Keine ausgewählt"; };
   model.replaceChildren(...[...$("model").options].map(o => Object.assign(new Option(o.text, o.value), { disabled: o.disabled })));
@@ -3331,6 +3333,7 @@ function showPicks(dialog) {
       if (dialog === $("catalog")) fillWho();
     };
     line.className = "pickRow";
+    line.dataset.name = name;
     line.dataset.find = [name, shownName(name), ...tagsOf(name)].join(" ").toLowerCase();
     label.className = "check";
     words.append(shownName(name), ...info ? [Object.assign(document.createElement("small"), { textContent: info })] : []);
@@ -3339,7 +3342,19 @@ function showPicks(dialog) {
     return line;
   }));
   if (!rows.length) list.textContent = locked ? "Bei dem Foto im Formular sind LoRAs gesperrt." : "Für dieses Modell ist keine LoRA im Ordner.";
-  search.oninput = () => { for (const line of list.children) line.hidden = !search.value.toLowerCase().split(/\s+/).every(word => line.dataset.find.includes(word)); };
+  // Like the filter in the form: one of the tags is enough, every word has to fit, and what is ticked stays
+  const chosen = new Set(), tags = allTags().filter(tag => rows.some(row => tagsOf(row.dataset.name).includes(tag)));
+  const filter = () => {
+    const words = search.value.toLowerCase().split(/\s+/);
+    for (const line of list.querySelectorAll(".pickRow")) line.hidden = !line.querySelector(":checked") && !(anyTag(chosen, tagsOf(line.dataset.name)) && words.every(word => line.dataset.find.includes(word)));
+    tagButtons(tagBox, tags, tag => chosen.has(tag), tag => {
+      if (!chosen.delete(tag)) chosen.add(tag);
+      filter();
+    });
+  };
+  search.oninput = filter;
+  tagBox.hidden = !tags.length;
+  filter();
   sum();
 }
 for (const box of document.querySelectorAll(".pick")) {

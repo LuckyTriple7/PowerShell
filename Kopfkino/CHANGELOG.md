@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.20.2.0] - 2026-12-27
+### Bilder erstellen
+- Neu: Die LoRA-Auswahl in **Charaktere** und **Szenen** lässt sich nach Tags filtern, wie im Formular.
+
 ## [0.20.1.0] - 2026-12-27
 ### Modelle
 - Beim Filtern nach Tags genügt jetzt einer der gewählten Tags, bei LoRAs und Modellen. Bisher mussten alle passen.
