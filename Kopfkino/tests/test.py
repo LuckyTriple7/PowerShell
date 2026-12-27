@@ -1212,7 +1212,7 @@ def test_werte_vergleichen():
 
 
 def test_eigene_vorlagen():
-    """Model, LoRAs, style, format and values under a name; prompt and start value stay."""
+    """Model, LoRAs, style, format and values under a name, with or without the prompt."""
     with kopfkino() as k:
         page = k.page
         page.evaluate("window.prompt = () => 'Porträt'")
@@ -1225,6 +1225,7 @@ def test_eigene_vorlagen():
         page.evaluate("document.querySelector('#exact').open = true")
         page.fill("#steps", "11")
         wanted, = k.create("Ein Mann")
+        page.uncheck("#setupPrompt")
         page.click("#setupSave")
         k.wait_text("#setupInfo", "Gespeichert")
         assert list(k.stored["/userdata/setups.json"]) == ["Porträt"] and "Ein Mann" not in str(k.stored["/userdata/setups.json"])
@@ -1240,7 +1241,40 @@ def test_eigene_vorlagen():
             x["sample"]["inputs"].pop("seed")
             x["save"]["inputs"].pop("filename_prefix")
         assert g == wanted
+        assert not page.is_checked("#setupPrompt")
+        # With the prompt, its scenes and the start value
+        page.fill("#scene", "Eine Frau")
+        page.evaluate("for (const x of ['#scenesFold', '#randomFold', '#exact']) document.querySelector(x).open = true")
+        page.fill("#scenes", "[9:16] im Wald\nam See")
+        page.fill("#random", "Haare: blond, rot")
+        page.check("#english")
+        page.fill("#seed", "77")
+        page.check("#setupPrompt")
+        page.evaluate("window.prompt = () => 'Alles'")
+        page.click("#setupSave")
+        k.wait_text("#setupInfo", "Gespeichert")
+        k.open()
+        page.wait_for_function("document.querySelector('#setup').options.length === 3")
+        page.fill("#scene", "Nicht gespeichert")
+        page.evaluate("() => { window.confirm = () => false; }")
+        page.select_option("#setup", "Alles")
+        page.wait_for_function("document.querySelector('#setup').value === ''")
+        assert k.value("#scene") == "Nicht gespeichert", "asked first"
+        page.evaluate("() => { window.confirm = () => true; }")
+        page.select_option("#setup", "Alles")
+        k.wait_text("#setupInfo", "mit Prompt")
+        assert [k.value(x) for x in ("#scene", "#scenes", "#random", "#seed", "#steps")] == ["Eine Frau", "[9:16] im Wald\nam See", "Haare: blond, rot", "77", "11"] and page.is_checked("#english") and page.is_checked("#keep") and page.is_checked("#setupPrompt")
+        assert "2 Bilder" in k.text("#go")
+        page.evaluate("() => { window.confirm = () => false; }")
+        page.select_option("#setup", "Porträt")  # one without a prompt never asks
+        k.wait_text("#setupInfo", "bleibt")
+        assert k.value("#scene") == "Eine Frau"
+        page.evaluate("() => { window.confirm = () => true; }")
+        page.select_option("#setup", "Alles")
+        page.click("#setupDelete")
+        k.wait_text("#setupInfo", "Gelöscht")
         # Real photos keep their lock
+        page.fill("#scenes", "")
         page.set_input_files("#photo", file("x.png", png()))
         page.wait_for_selector("#origin:not([hidden])")
         page.select_option("#setup", "")

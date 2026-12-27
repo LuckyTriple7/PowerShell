@@ -1,6 +1,6 @@
 # Kopfkino
 
-Aktuelle Version: **0.15.6.0**. Änderungen stehen in [`CHANGELOG.md`](CHANGELOG.md).
+Aktuelle Version: **0.16.0.0**. Änderungen stehen in [`CHANGELOG.md`](CHANGELOG.md).
 
 Bilder mit KI auf dem eigenen Windows-Rechner erstellen, ohne Konto und ohne Cloud. Kopfkino ist eine einfache deutsche Oberfläche für [ComfyUI](https://github.com/Comfy-Org/ComfyUI). Der Installer richtet alles ein: ComfyUI, die Bildmodelle, die Seite und ein Desktop-Symbol.
 
@@ -114,7 +114,7 @@ Kopfkino öffnet sich in einem eigenen Fenster ohne Adressleiste (Chrome oder Ed
 - **Modelle und LoRAs ansehen:** Die Übersicht neben **Modell** zeigt alle Modelle und darunter die passenden LoRAs als Karten. Das Bild auf der Karte ist dein neuestes Bild damit, ein Favorit geht vor. Ein Klick wählt aus, **Weiter zum Prompt** schließt die Übersicht. Der Stift ändert Name, Tags und Quelle, der Mülleimer legt die Datei in den Papierkorb von Windows. LoRAs, für die kein Modell installiert ist, stehen unter **Modell fehlt**. Modelle und LoRAs für Pony, Illustrious und NoobAI bekommen eigene Gruppen, wenn Civitai oder der Dateiname sie verrät.
 - **Was passt zu welchem Modell:** Das „i“ neben **Rechenverfahren** und **Scheduler** öffnet eine Tabelle für das gewählte Modell: was gut passt, was länger dauert und was du besser nicht nimmst.
 - **Werte vergleichen:** Unter **Genaue Werte** Schritte, Rechenverfahren oder Scheduler wählen. Kopfkino macht je Wert ein Bild, sonst bleibt alles gleich. Den besten Wert übernimmt der Knopf **… als Standard merken** unter dem Bild.
-- **Eigene Vorlagen:** Über dem Modell auf **Speichern** klicken und einen Namen eingeben. Gemerkt werden Modell, LoRAs, Stil, Bildformat, Anzahl und genaue Werte, aber nicht Prompt, Startwert und Bilder.
+- **Presets:** Ganz oben auf **Speichern** klicken und einen Namen eingeben. Gemerkt werden Prompt, Szenen, Merkmale zum Abwechseln, Modell, LoRAs mit Stärke, Stil, Bildformat, Anzahl und genaue Werte. Der Startwert gehört nur dazu, wenn bei **Startwert behalten** ein Haken ist. Bilder gehören nicht dazu. Ohne den Haken bei **Prompt und Szenen mitspeichern** gilt das Preset für jeden Prompt. Auch aus einem fertigen Bild geht es: in **Meine Bilder** auf **Einstellungen ins Formular übernehmen** klicken und dann speichern.
 - **Eigener Standard je Modell:** Unter **Genaue Werte** merkt sich der Stern neben Schritten, CFG, Rechenverfahren und Scheduler den eingestellten Wert für das gewählte Modell. Ab dann beginnt das Modell immer damit. Noch ein Klick stellt die Vorgabe von Kopfkino wieder her.
 - **LoRAs:** Dateien in den Unterordner `loras` des Modellordners kopieren und auf **Zurücksetzen** klicken. Name, Tags und Link zur Quelle sind frei wählbar. Braucht eine LoRA einen Rufnamen (Trigger-Wort), lässt er sich beim Stift eintragen: Im Prompt genügt dann ihr Name aus der Liste, Kopfkino setzt dafür den Rufnamen ein. Neben LoRAs mit bekannten Trigger Words steht ein **i**: Es zeigt sie an, ein Klick auf ein Wort setzt es in den Prompt. Kopfkino liest sie aus der Datei, wenn sie dort eindeutig stehen. **Trigger Words suchen** fragt bei Civitai nach, auch dabei wird nur die Prüfsumme übertragen. **Quelle suchen** fragt auf Klick bei Civitai nach der passenden Seite, übertragen wird nur die Prüfsumme der Datei. Sie wird angezeigt und gespeichert, auch wenn Civitai nichts findet. Das geht auch bei Modellen. Verschiedene Stärken lassen sich direkt vergleichen. Die Liste ist durchsuchbar und lässt sich zuklappen.
 - **Zwei Figuren in einem Bild:** Unter den LoRAs zwei Figuren wählen und im Prompt ihre Namen verwenden, zum Beispiel „Anna und Ben laufen Hand in Hand durch den Wald“. Zwei LoRAs auf einmal geben sonst oft beiden dasselbe Gesicht. Kopfkino macht deshalb von jeder Figur einmal ein Einzelbild und setzt beide danach ohne LoRA zusammen. Prompt und Modell sind frei wählbar, am ähnlichsten werden die Figuren mit Krea 2. Haben die LoRAs mit Figuren einen eigenen Tag, lässt sich die Auswahl im Zahnrad darauf begrenzen.
@@ -215,7 +215,7 @@ Ausgeschaltet, bis man es einschaltet. Verschlüsselte Bilder kann nur Kopfkino 
 Das bleibt offen lesbar:
 
 - Bilder, die Kopfkino verlassen: Downloads, **Kopieren nach …**, **Als JPG speichern**, geteilte Kopien und Trainingsbilder
-- Szenenlisten, eigene Szenen, gespeicherte Charaktere, geänderte Beschreibungen von Trainingsbildern, Favoriten, Ordnernamen und Dateinamen
+- Presets mit ihrem Prompt, Szenenlisten, eigene Szenen, gespeicherte Charaktere, geänderte Beschreibungen von Trainingsbildern, Favoriten, Ordnernamen und Dateinamen
 - möglicherweise Reste früherer Dateien, etwa in der Miniaturansicht von Windows, im Zwischenspeicher des Browsers oder auf der SSD
 
 Wer am angemeldeten PC sitzt, kann Kopfkino öffnen und alles sehen. Dagegen hilft das Passwort.

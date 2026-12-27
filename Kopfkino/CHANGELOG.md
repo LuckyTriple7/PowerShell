@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.16.0.0] - 2026-12-27
+### Bilder erstellen
+- Neu: **Presets** merken sich jetzt auch Prompt, Szenen und Merkmale zum Abwechseln, dazu den Startwert, wenn er behalten wird. Sie stehen ganz oben und ersetzen **Eigene Vorlage**. Schon gespeicherte Vorlagen sind weiter da.
+
 ## [0.15.6.0] - 2026-12-27
 ### Bilder erstellen
 - Neu: Lockenfrisuren in **Charakter erschaffen**, für Frauen lang und kurz, für Männer kurz und mittellang. Die Haarstruktur stellt sich passend dazu ein.

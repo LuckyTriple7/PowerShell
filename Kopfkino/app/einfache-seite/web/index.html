@@ -56,6 +56,7 @@ textarea { display: block; min-height: 128px; resize: vertical; }
 #waiting button { min-height: 32px; padding: 4px 12px; font-size: 13px; }
 #resume { width: auto; margin-bottom: 16px; }
 #setups { display: flex; flex-wrap: wrap; gap: 8px; }
+#setups label { flex-basis: 100%; margin: 0; }
 #sceneLists, #wildList, #setup { flex: 1 1 200px; width: auto; }
 #listing .check { margin: 0; }
 ::placeholder { color: var(--second); opacity: 1; }
@@ -475,6 +476,9 @@ section:first-child > .sceneHead { margin-top: 0; }
 <p id="keyHint" role="alert" hidden>Für deine verschlüsselten Bilder fehlt der Schlüssel.<button type="button" id="keyHintOpen">Schlüssel eingeben</button></p>
 <main id="bench">
 <form id="form">
+  <label for="setup">Preset</label>
+  <div id="setups"><select id="setup" autocomplete="off"><option value="">Kein Preset</option></select><button type="button" id="setupSave" title="Merkt sich Prompt, Modell, LoRAs, Stil, Bildformat und alle Werte unter einem Namen">Speichern</button><button type="button" id="setupDelete" hidden>Löschen</button><label class="check"><input type="checkbox" id="setupPrompt" autocomplete="off" checked> Prompt und Szenen mitspeichern</label></div>
+  <p id="setupInfo" role="status"></p>
   <label for="scene">Was soll auf dem Bild zu sehen sein?</label>
   <textarea id="scene" required placeholder="Eine Frau mit roten Haaren sitzt in einem Café und lacht, Foto"></textarea>
   <div id="refining"><button type="button" id="refine">Prompt verfeinern</button><button type="button" id="refineCancel" hidden>Abbrechen</button><button type="button" id="refineUndo" hidden>Rückgängig</button><p id="refineInfo" role="status"></p></div>
@@ -535,9 +539,6 @@ section:first-child > .sceneHead { margin-top: 0; }
     <p id="poseInfo"></p>
     <div class="picked"><img id="poseShown" alt="Vorlage für die Haltung" hidden><button type="button" data-field="pose" title="Vorlage entfernen" aria-label="Vorlage entfernen"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   </div>
-  <label for="setup">Eigene Vorlage</label>
-  <div id="setups"><select id="setup" autocomplete="off"><option value="">Keine Vorlage</option></select><button type="button" id="setupSave" title="Merkt sich Modell, LoRAs, Stil, Bildformat und Werte unter einem Namen">Speichern</button><button type="button" id="setupDelete" hidden>Löschen</button></div>
-  <p id="setupInfo" role="status"></p>
   <div id="modelHead"><label for="model">Modell</label><button type="button" id="modelName" title="Name, Tags und Quelle ändern" aria-label="Name, Tags und Quelle des Modells ändern"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-5L16 4l4 4L9 19zM13 7l4 4"/></svg></button><span id="modelLink"></span><button type="button" id="browserOpen">Modelle und LoRAs ansehen</button></div>
   <div id="modelFilter" class="choices" role="group" aria-label="Modelle nach Tags filtern" hidden></div>
   <select id="model"><option value="krea2_turbo_nvfp4.safetensors">Krea 2, schnell (nvfp4, 8 GB)</option><option value="krea2_turbo_fp8.safetensors">Krea 2, genauer, langsamer (FP8, 13 GB)</option><option value="krea2_turbo_fp8_scaled.safetensors">Krea 2, genauer, offiziell (FP8 scaled, 13 GB)</option><option value="flux3_klein_fp8_scaled.safetensors">FLUX 3 Klein (6 GB)</option><option value="flux-2-klein-4b-fp8.safetensors">FLUX.2 Klein 4B (nur 4 Schritte, 4 GB)</option><option value="anima-turbo-v1.2.safetensors">Anima Turbo (Anime und Zeichnungen, nur aus Text, 4 GB)</option><option value="z_image_turbo_nvfp4.safetensors">Z-Image-Turbo (nur aus Text, 5 GB)</option><option value="Chroma1-HD-fp8mixed.safetensors">Chroma1-HD (nur aus Text, langsamer, 9 GB)</option><option value="sd_xl_base_1.0.safetensors">SDXL 1.0 (älter, nur aus Text, 7 GB)</option></select>
@@ -994,7 +995,7 @@ section:first-child > .sceneHead { margin-top: 0; }
 </dialog>
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
-  <p>Kopfkino <span id="version">0.15.6.0</span><span id="comfyVersion"></span></p>
+  <p>Kopfkino <span id="version">0.16.0.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -4153,10 +4154,11 @@ async function reuse(x) {
   showNotes("Einstellungen aus dem Bild übernommen. Für eine neue Variante den Haken bei „Startwert behalten“ entfernen.", ...notes);
 }
 
-const setups = loraStore("setups.json"), SETUP_FIELDS = ["style", "format", "size", "count", "width", "height"];
+const setups = loraStore("setups.json"), SETUP_FIELDS = ["style", "format", "size", "count", "width", "height"], PROMPT_FIELDS = ["scene", "scenes", "random"];
+let shownSetup = "";
 function showSetups(name = "") {
-  $("setup").replaceChildren(new Option("Keine Vorlage", ""), ...Object.keys(setups.all).sort((a, b) => a.localeCompare(b, "de", { numeric: true })).map(x => new Option(x, x)));
-  $("setup").value = Object.hasOwn(setups.all, name) ? name : "";
+  $("setup").replaceChildren(new Option("Kein Preset", ""), ...Object.keys(setups.all).sort((a, b) => a.localeCompare(b, "de", { numeric: true })).map(x => new Option(x, x)));
+  $("setup").value = shownSetup = Object.hasOwn(setups.all, name) ? name : "";
   $("setupDelete").hidden = !$("setup").value;
 }
 async function changeSetups(edit, name, done) {
@@ -4164,26 +4166,45 @@ async function changeSetups(edit, name, done) {
     await setups.change(edit);
     showSetups(name);
     $("setupInfo").textContent = done;
-  } catch { $("setupInfo").textContent = "Die Vorlage konnte nicht gespeichert werden. Läuft das Programm noch?"; }
+  } catch { $("setupInfo").textContent = "Das Preset konnte nicht gespeichert werden. Läuft das Programm noch?"; }
 }
 $("setup").onchange = async () => {
-  const x = setups.all[$("setup").value], notes = [];
+  const name = $("setup").value, x = setups.all[name], notes = [], same = y => y?.prompt && PROMPT_FIELDS.every(id => $(id).value.trim() === y.prompt[id]);
+  if (x?.prompt && PROMPT_FIELDS.some(id => $(id).value.trim()) && !Object.values(setups.all).some(same) && !confirm("Dein Text, deine Szenen und die Merkmale im Formular werden ersetzt. Weiter?")) return showSetups(shownSetup);
+  shownSetup = name;
   $("setupDelete").hidden = !x;
   $("setupInfo").textContent = "";
   if (!x) return;
+  $("setupPrompt").checked = !!x.prompt; // so saving it again keeps it that way
   await Promise.all([lorasReady, samplersReady]);
   applySettings(x, notes);
   for (const id of SETUP_FIELDS) $(id).value = x.form[id];
   showDefaults();
   showTrial(true);
-  $("setupInfo").textContent = ["Geladen. Prompt und Bilder bleiben, wie sie sind.", ...notes].join(" ");
+  if (x.seed) {
+    $("seed").value = x.seed;
+    $("seed").oninput();
+  }
+  if (x.prompt) {
+    imported = null;
+    for (const id of PROMPT_FIELDS) $(id).value = x.prompt[id];
+    $("english").checked = x.prompt.english;
+    if (x.prompt.scenes) $("scenesFold").open = true;
+    if (x.prompt.random) $("randomFold").open = true;
+    $("notes").hidden = true;
+    chooseList("");
+    clearRefined();
+  }
+  showCount();
+  $("setupInfo").textContent = [x.prompt ? "Geladen, mit Prompt." : "Geladen. Der Prompt bleibt, wie er ist.", ...notes].join(" ");
 };
 $("setupSave").onclick = async () => {
-  let name = prompt("Name der Vorlage:", $("setup").value)?.trim().replace(/\s+/g, " ");
+  let name = prompt("Name des Presets:", $("setup").value)?.trim().replace(/\s+/g, " ");
   if (!name) return;
   const x = { model: $("model").value, strong: $("like").value === "strong", negative: $("negative").value.trim(), loras: chosenLoras(),
     balance: rebalanced() ? { per_layer_weights: weights().map(i => i.value).join(","), multiplier: $("multiplier").value } : null,
-    sample: { cfg: $("cfg").value, steps: $("steps").value, sampler_name: $("sampler").value, scheduler: $("scheduler").value }, form: Object.fromEntries(SETUP_FIELDS.map(id => [id, $(id).value])) };
+    sample: { cfg: $("cfg").value, steps: $("steps").value, sampler_name: $("sampler").value, scheduler: $("scheduler").value }, form: Object.fromEntries(SETUP_FIELDS.map(id => [id, $(id).value])),
+    seed: $("keep").checked ? $("seed").value : "", prompt: $("setupPrompt").checked && PROMPT_FIELDS.some(id => $(id).value.trim()) ? { ...Object.fromEntries(PROMPT_FIELDS.map(id => [id, $(id).value.trim()])), english: $("english").checked } : null };
   await setups.load().catch(() => {}); // changeSetups reports it
   name = Object.keys(setups.all).find(y => y.toLowerCase() === name.toLowerCase()) ?? name;
   if (Object.hasOwn(setups.all, name) && !confirm(`„${name}“ gibt es schon. Überschreiben?`)) return;
@@ -4191,7 +4212,7 @@ $("setupSave").onclick = async () => {
 };
 $("setupDelete").onclick = async () => {
   const name = $("setup").value;
-  if (confirm(`Vorlage „${name}“ löschen? Die Felder bleiben, wie sie sind.`)) await changeSetups(all => { delete all[name]; }, "", "Gelöscht.");
+  if (confirm(`Preset „${name}“ löschen? Die Felder bleiben, wie sie sind.`)) await changeSetups(all => { delete all[name]; }, "", "Gelöscht.");
 };
 setups.load().then(() => showSetups()).catch(() => {}); // saving reports it
 
