@@ -2223,6 +2223,52 @@ def test_katalog_bild():
         assert "New picture: studio portrait photo" in text and "[3:4]" not in text and size["width"] < size["height"], size
         k.page.set_input_files("#photo", [])
         assert opened() == "", "gone with the picture"
+        k.page.click("#catalogClose")
+
+
+def test_katalog_bild_waehlen():
+    """The picture of a figure is chosen in the window of the scenes; a photo is refused."""
+    with kopfkino() as k:
+        page = k.page
+        k.create("Ein Mann")
+        name = list(k.pictures)[0]
+        k.pictures["foto.png"] = png(90, 90)
+        k.stored["/userdata/picture-trash.json"] = {"weg.png": True}
+        k.pictures["weg.png"] = k.pictures[name]
+        k.open()  # "Meine Bilder" was not open yet
+        page.select_option("#model", ZIMAGE)  # cannot edit pictures
+        page.click("#catalogOpen")
+        page.wait_for_selector(".sceneRow")
+        assert page.is_hidden("#catalogShown") and page.is_hidden("#catalogDrop")
+        page.fill("#catalogFind", "studio hell")
+        page.fill("#catalogWho", "Mia")
+        page.click("#catalogPick")
+        page.click("#pickerList [aria-label='foto.png']")
+        assert page.locator("#pickerList button").count() == 2, "nothing from the bin"
+        k.wait_text("#pickerInfo", "echte Person")
+        page.click("#pickerClose")
+        assert page.evaluate("document.querySelector('#photo').files.length") == 0 and k.value("#catalogWho") == "Mia"
+        page.click("#catalogPick")
+        page.click(f"#pickerList [aria-label='{name}']")
+        page.wait_for_selector("#catalogShown:not([hidden])")
+        assert k.value("#catalogWho").startswith("Exactly the same person as in the picture") and k.value("#catalogModel") == k.value("#model") != ZIMAGE
+        assert "ausgewählten Bild" in k.text("#catalogInfo") and "keine Bilder bearbeiten" in k.text("#catalogInfo") and k.text("#catalogPick") == "Ändern"
+        # Ticking a LoRA leaves the search alone
+        page.click("#catalog .pick summary")
+        page.check("#catalog .pickRow[data-name='stil.safetensors'] [type=checkbox]")
+        page.uncheck("#catalog .pickRow[data-name='stil.safetensors'] [type=checkbox]")
+        assert k.value("#catalogFind") == "studio hell"
+        page.click("#catalogTitle")
+        page.check(".sceneRow:has(b:text-is('Studio hell')) input")
+        before = len(k.jobs)
+        page.click("#catalogGo")
+        page.wait_for_function("!working && document.querySelector('#status').textContent.startsWith('Fertig')")
+        text = json.dumps(k.jobs[-1])
+        assert len(k.jobs) == before + 1 and "New picture: studio portrait photo" in text and "LoadImage" in kinds(k.jobs[-1])
+        page.click("#catalogOpen")
+        page.click("#catalogDrop")
+        page.wait_for_selector("#catalogShown", state="hidden")
+        assert k.value("#catalogWho") == "" and page.evaluate("document.querySelector('#photo').files.length") == 0
 
 
 def test_baukasten():

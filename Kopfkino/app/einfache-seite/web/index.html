@@ -344,7 +344,11 @@ dialog::backdrop { background: #0009; }
 #catalog { width: min(1200px, 96vw); max-width: none; height: 92vh; }
 #catalog[open] { display: flex; flex-direction: column; }
 #catalogTop { display: flex; flex-wrap: wrap; gap: 0 16px; }
-#catalogTop > div { flex: 1 1 240px; min-width: 0; }
+#catalogTop > div { flex: 1 1 200px; min-width: 0; }
+#catalogPicture { display: flex; gap: 8px; }
+#catalogPicture img { width: 40px; height: 40px; object-fit: cover; border-radius: 8px; }
+#catalogPick { flex: 1; min-width: 0; padding: 8px; }
+#catalogDrop { padding: 8px 12px; }
 #catalogTop label { margin: 12px 0 8px; }
 #catalogList { flex: 1; min-height: 0; margin-top: 16px; padding: 4px; overflow-y: auto; }
 .sceneHead { display: flex; gap: 12px; align-items: center; margin: 20px 0 8px; }
@@ -971,6 +975,7 @@ input:not([hidden]) + .pickTags { margin-top: 12px; }
   <h2 id="catalogTitle">Szenenkatalog</h2>
   <div id="catalogTop">
     <div><label for="catalogWho">Wer ist zu sehen?</label><input id="catalogWho" autocomplete="off" placeholder="Name deiner LoRA oder „eine Frau mit roten Haaren“"></div>
+    <div><span class="fieldName">Bild der Figur (optional)</span><div id="catalogPicture"><img id="catalogShown" alt="Bild der Figur" hidden><button type="button" id="catalogPick"></button><button type="button" id="catalogDrop" title="Bild entfernen" aria-label="Bild entfernen">✕</button></div></div>
     <div><label for="catalogModel">Modell</label><select id="catalogModel" autocomplete="off"></select></div>
     <div><span class="fieldName">LoRAs</span><details class="pick"><summary></summary><div><input type="search" autocomplete="off" aria-label="LoRAs suchen" placeholder="LoRA suchen (Name oder Tag)"><div class="choices pickTags" role="group" aria-label="LoRAs nach Tags filtern"></div><div class="pickRows"></div></div></details></div>
     <div><label for="catalogFind">Szene suchen</label><input type="search" id="catalogFind" autocomplete="off" placeholder="z. B. Strand"></div>
@@ -1045,7 +1050,7 @@ input:not([hidden]) + .pickTags { margin-top: 12px; }
 </dialog>
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
-  <p>Kopfkino <span id="version">0.20.2.0</span><span id="comfyVersion"></span></p>
+  <p>Kopfkino <span id="version">0.21.0.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -3379,16 +3384,41 @@ function fillWho() {
   const who = drawn ? FROM_PICTURE : figure ? callName(figure) : "";
   if ([sceneWho, ""].includes($("catalogWho").value.trim())) $("catalogWho").value = who;
   sceneWho = who;
-  $("catalogFind").value = "";
+  $("catalogShown").hidden = $("catalogDrop").hidden = !$("photo").files.length;
+  $("catalogShown").src = $("preview").src;
+  $("catalogPick").textContent = $("photo").files.length ? "Ändern" : "Aus „Meine Bilder“";
   $("catalogInfo").textContent = drawn ? `Die Figur kommt aus dem ausgewählten Bild.${figure ? ` „${shownName(figure)}“ ist noch angekreuzt und kann das Gesicht verändern.` : ""}` : "";
 }
 $("catalogOpen").onclick = async () => {
   await Promise.all([lorasReady, ownScenes.load().catch(() => {})]); // saving reports it
   fillWho();
   showPicks($("catalog"));
+  $("catalogFind").value = "";
   $("catalog").showModal();
   showCatalog();
   if (!sceneWho) $("catalogWho").focus();
+};
+// The figure of one of the own pictures. It goes into the form like one chosen there, so the same lock applies
+async function takeFigure(files) {
+  const model = $("model").value;
+  files ? $("photo").files = files : $("photo").value = "";
+  $("second").value = "";
+  await $("photo").onchange();
+  $("second").onchange();
+  if (files) $("catalogWho").value = ""; // the picture says who it is
+  showPicks($("catalog"));
+  fillWho();
+  if ($("model").value !== model) $("catalogInfo").textContent += ` „${shownModel(model)}“ kann keine Bilder bearbeiten, deshalb steht jetzt „${shownModel($("model").value)}“ da.`;
+}
+$("catalogPick").onclick = async () => {
+  try {
+    const name = await askPicture("Bild der Figur wählen", await ownPictures());
+    if (name) await takeFigure(await fileList(name));
+  } catch { $("catalogInfo").textContent = "Das Bild konnte nicht geladen werden. Läuft das Programm noch?"; }
+};
+$("catalogDrop").onclick = async () => {
+  await takeFigure(null);
+  $("catalogPick").focus();
 };
 $("catalogModel").onchange = () => {
   $("model").value = $("catalogModel").value;
@@ -6215,15 +6245,19 @@ async function openInTools(names) {
   $("toolFiles").files = data.files;
   chooseFiles(true);
 }
+// All names, and what askPicture needs to sort them
+async function ownPictures() {
+  if (!$("gallery").open) { // otherwise it has read them already
+    await Promise.allSettled([folders.load(), trash.load(), pageSettings.load()]);
+    folder = pageSettings.all.startFolder ?? folder;
+    readFolders();
+  }
+  return listPictures();
+}
 $("toolPick").onclick = async () => {
   $("toolPick").disabled = true;
   try {
-    if (!$("gallery").open) { // otherwise it has read them already
-      await Promise.allSettled([folders.load(), trash.load(), pageSettings.load()]);
-      folder = pageSettings.all.startFolder ?? folder;
-      readFolders();
-    }
-    const all = await listPictures(), names = await askPicture("Bilder auswählen", all, chosen().map(x => x.name).filter(x => all.includes(x)));
+    const all = await ownPictures(), names = await askPicture("Bilder auswählen", all, chosen().map(x => x.name).filter(x => all.includes(x)));
     if (names) await openInTools(names);
   } catch { toolInfo("Die Bilder konnten nicht geladen werden. Läuft das Programm noch?"); }
   $("toolPick").disabled = false;

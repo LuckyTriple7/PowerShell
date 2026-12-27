@@ -2,6 +2,11 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.21.0.0] - 2026-12-27
+### Bilder erstellen
+- Neu: In **Szenen** lässt sich unter **Bild der Figur** direkt ein Bild aus **Meine Bilder** wählen. Die Figur daraus kommt dann in alle angekreuzten Szenen.
+- Behoben: Beim Ankreuzen einer LoRA in **Szenen** wurde das Suchfeld geleert.
+
 ## [0.20.2.0] - 2026-12-27
 ### Bilder erstellen
 - Neu: Die LoRA-Auswahl in **Charaktere** und **Szenen** lässt sich nach Tags filtern, wie im Formular.
