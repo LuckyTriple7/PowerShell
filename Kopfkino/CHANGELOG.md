@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.15.5.0] - 2026-12-27
+### Bedienung
+- Geändert: **Szenenkatalog** und **Charakter erschaffen** sind jetzt oben in der Leiste, als **Szenen** und **Charaktere**, auch mit Alt+7 und Alt+8.
+
 ## [0.15.4.0] - 2026-12-27
 ### Bilder erstellen
 - Neu: Von selbst ausgefüllte Felder in **Charakter erschaffen** stehen in blauer Schrift da.

@@ -2021,6 +2021,31 @@ def test_baukasten():
         assert k.stored["/userdata/characters.json"] == {} and k.value("#maker-sex") == "Mann"
 
 
+def test_kopfleiste():
+    with kopfkino() as k:
+        page = k.page
+        assert page.eval_on_selector_all("#jump button", "all => all.map(x => x.textContent)")[-3:] == ["Meine Bilder", "Szenen", "Charaktere"]
+        for number, window in ((7, "catalog"), (8, "maker")):
+            page.keyboard.press(f"Alt+Digit{number}")
+            page.wait_for_selector(f"#{window}[open]")
+            page.click(f"#{window}Close")
+        page.keyboard.press("Alt+Digit6")
+        assert page.evaluate("document.querySelector('#gallery').open"), "the others still jump"
+        # Started far down, the new picture comes into view
+        page.set_viewport_size({"width": 1300, "height": 700})
+        page.evaluate("() => { document.body.style.minHeight = '4000px'; scrollTo({ top: 3000, behavior: 'instant' }); }")
+        page.click("#makerOpen")
+        page.wait_for_selector("#maker[open]")
+        page.fill("#makerCount", "1")
+        page.click("#makerGo")
+        page.wait_for_function("() => { const r = document.querySelector('#view').getBoundingClientRect(); return r.bottom > 200 && r.top < innerHeight - 200; }")
+        page.wait_for_function("!working")
+        for width in (1300, 390):
+            page.set_viewport_size({"width": width, "height": 800})
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), width
+        assert not k.errors, k.errors
+
+
 def test_herkunft():
     with kopfkino() as k:
         page = k.page
