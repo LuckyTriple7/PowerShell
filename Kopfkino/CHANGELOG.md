@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.13.2.0] - 2026-12-27
+### Bilder erstellen
+- Behoben: In der Szene **Aus dem Meer zum Handtuch** war die Person manchmal von hinten zu sehen. Sie kommt jetzt auf die Kamera zu.
+
 ## [0.13.1.0] - 2026-12-27
 ### Meine Bilder
 - Neu: Ist ein Bild angekreuzt, wählt **Alle** in der Leiste unten alle Bilder aus, die Filter und Ordner gerade zeigen.

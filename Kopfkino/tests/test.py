@@ -780,7 +780,8 @@ def test_leiste():
 
         def bar(width):
             k.page.set_viewport_size({"width": width, "height": 900})
-            k.page.wait_for_timeout(100)
+            k.page.wait_for_function("width => innerWidth === width", arg=width)
+            k.page.evaluate("new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))")  # the resize event comes with the next frame
             return k.page.evaluate("""() => { const bar = document.querySelector("#selection"), all = [...bar.children].filter(x => x.offsetParent), middle = all.map(x => { const r = x.getBoundingClientRect(); return Math.round((r.top + r.bottom) / 2); });
                 return [Math.max(...middle) - Math.min(...middle) < 4, parseFloat(getComputedStyle(bar).fontSize), all.at(-1).getBoundingClientRect().right <= bar.getBoundingClientRect().right + 1, document.documentElement.scrollWidth <= innerWidth]; }""")
         sizes = []
