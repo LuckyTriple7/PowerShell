@@ -2,6 +2,11 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.23.0.0] - 2026-12-27
+### LoRAs
+- Neu: Beim Stift neben einer LoRA lassen sich eigene **Trigger Words** eintragen, beliebig viele, je Zeile eines und getrennt vom Rufnamen. Sie stehen dann beim **i**, in **Charaktere** und in **Szenen** zum Anklicken bereit.
+- Geändert: Was Civitai findet, kommt zu den eigenen Trigger Words dazu und ersetzt sie nicht.
+
 ## [0.22.0.0] - 2026-12-27
 ### Bilder erstellen
 - Neu: Feld **Trigger Words** in **Charaktere** und **Szenen**. Was dort steht, kommt vor den Prompt. Bekannte Wörter der angekreuzten LoRAs stehen darunter und lassen sich anklicken. **Charaktere** merkt sie sich beim Speichern mit.

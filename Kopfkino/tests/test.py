@@ -90,7 +90,7 @@ def test_rufname():
         assert k.value("#catalogWho") == "k1m$& neu", "the word of the training, not the shown name"
         k.page.click("#catalogClose")
         k.page.click("#modelName")
-        assert k.page.is_hidden("#wordForm")
+        assert k.page.is_hidden("#wordForm") and k.page.is_hidden("#triggerForm")
 
 
 def test_trigger():
@@ -116,6 +116,52 @@ def test_trigger():
         assert k.value("#scene") == "st1l, Ein Baum"
         page.click(stil)
         assert page.is_hidden('.lora[data-name="stil.safetensors"] .words')
+
+
+def test_eigene_trigger():
+    """Own trigger words of a LoRA: several, beside its call name, and Civitai does not wipe them."""
+    with kopfkino() as k:
+        page, kept = k.page, lambda: k.stored.get("/userdata/lora-triggers.json", {})
+
+        def edit(name):
+            page.click(f'.lora[data-name="{name}"] .edit')
+            page.wait_for_selector("#tagEditor[open]")
+
+        def close():
+            page.click("#tagClose")
+            page.wait_for_selector("#tagEditor", state="hidden")
+        edit("zweite.safetensors")
+        assert "In der Datei steht schon" in k.text("#triggerHelp") and k.value("#triggerNew") == ""
+        close()
+        assert kept() == {}, "nothing typed: Civitai can still be asked"
+        edit("stil.safetensors")
+        page.fill("#wordNew", "mia")
+        page.fill("#triggerNew", " film   grain,\n\nred dress, long sleeves\nfilm grain")
+        page.click("#triggerForm button")
+        k.wait_text("#triggerInfo", "Gespeichert")
+        assert k.value("#triggerNew") == "film grain\nred dress, long sleeves" and kept() == {"stil.safetensors": ["film grain", "red dress, long sleeves"]}
+        # What is found comes on top, also of something not saved yet
+        page.fill("#triggerNew", "film grain\nred dress, long sleeves\nneu")
+        k.source["stil.safetensors"] = ({"url": "https://civitai.com/models/1", "title": "Stil", "sha256": "00", "words": ["st1l", "film grain"]}, 200)
+        page.click("#findSource")
+        k.wait_text("#linkInfo", "Gefunden")
+        assert k.value("#triggerNew").split("\n") == ["film grain", "red dress, long sleeves", "neu", "st1l"]
+        close()
+        assert kept()["stil.safetensors"] == ["film grain", "red dress, long sleeves", "neu", "st1l"]
+        assert page.locator('.lora[data-name="stil.safetensors"] .words button').all_text_contents() == ["mia", "film grain", "red dress, long sleeves", "neu", "st1l"]
+        # Both windows offer the call name and all trigger words
+        tick(k, "stil.safetensors")
+        page.click("#makerOpen")
+        page.wait_for_selector("#maker[open]")
+        assert page.locator("#maker .triggers button").all_text_contents() == ["+ mia", "+ film grain", "+ red dress, long sleeves", "+ neu", "+ st1l"]
+        page.click("#maker .triggers button:has-text('red dress')")
+        assert k.text("#makerText").startswith("red dress, long sleeves, Head")
+        page.click("#makerClose")
+        # Taken away for good
+        edit("stil.safetensors")
+        page.fill("#triggerNew", "")
+        close()
+        assert kept() == {"stil.safetensors": []}
 
 
 def test_uebersicht():

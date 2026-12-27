@@ -281,14 +281,16 @@ dialog::backdrop { background: #0009; }
 .card .name ~ :hover { color: var(--text); }
 .card .tags { margin: 4px 0 0; }
 #tagEditor h2 { overflow-wrap: anywhere; }
-#nameForm, #wordForm, #tagForm, #linkForm { display: grid; grid-template-columns: 1fr auto; gap: 0 8px; margin-bottom: 24px; }
-#wordForm[hidden], #adviceForm[hidden] { display: none; }
+#nameForm, #wordForm, #triggerForm, #tagForm, #linkForm { display: grid; grid-template-columns: 1fr auto; gap: 0 8px; margin-bottom: 24px; }
+#wordForm[hidden], #triggerForm[hidden], #adviceForm[hidden] { display: none; }
+#triggerNew { min-height: 88px; }
+#triggerForm button { align-self: start; }
 #adviceForm { margin-bottom: 24px; }
 #adviceForm h3 { margin: 0; font-size: 1em; }
 #adviceFields { display: grid; grid-template-columns: 1fr 1fr; gap: 0 8px; }
 #adviceTools { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 #adviceInfo { overflow-wrap: anywhere; }
-#tagForm label, #nameForm label, #nameInfo, #wordForm label, #wordHelp, #wordInfo, #linkForm label, #linkInfo, #findHelp, #hashBox { grid-column: 1 / -1; margin-top: 12px; }
+#tagForm label, #nameForm label, #nameInfo, #wordForm label, #wordHelp, #wordInfo, #triggerForm label, #triggerHelp, #triggerInfo, #linkForm label, #linkInfo, #findHelp, #hashBox { grid-column: 1 / -1; margin-top: 12px; }
 #sourceTools { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; margin-top: 8px; }
 #openSource { color: inherit; }
 #hash { user-select: all; overflow-wrap: anywhere; }
@@ -790,11 +792,18 @@ input:not([hidden]) + .pickTags { margin-top: 12px; }
     <p id="nameInfo" role="status"></p>
   </form>
   <form id="wordForm">
-    <label for="wordNew">Rufname aus dem Training (Trigger-Wort, optional)</label>
+    <label for="wordNew">Rufname aus dem Training (optional)</label>
     <input id="wordNew" maxlength="100" autocomplete="off" spellcheck="false" aria-describedby="wordHelp" placeholder="z. B. kinolook7 man">
     <button class="primary">Speichern</button>
     <p id="wordHelp"></p>
     <p id="wordInfo" role="status"></p>
+  </form>
+  <form id="triggerForm">
+    <label for="triggerNew">Trigger Words (optional, je Zeile eines)</label>
+    <textarea id="triggerNew" rows="3" autocomplete="off" spellcheck="false" aria-describedby="triggerHelp" placeholder="film grain&#10;soft light"></textarea>
+    <button class="primary">Speichern</button>
+    <p id="triggerHelp"></p>
+    <p id="triggerInfo" role="status"></p>
   </form>
   <p id="tagInfo" role="status"></p>
   <div id="tagChoices" class="choices"></div>
@@ -1053,7 +1062,7 @@ input:not([hidden]) + .pickTags { margin-top: 12px; }
 </dialog>
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
-  <p>Kopfkino <span id="version">0.22.0.0</span><span id="comfyVersion"></span></p>
+  <p>Kopfkino <span id="version">0.23.0.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -1932,6 +1941,15 @@ const saveWord = () => {
   $("wordInfo").textContent = "";
   return editsModel || saveField(loraWords, taggedLora, $("wordNew").value.trim().replace(/\s+/g, " "), "wordNew", "wordInfo");
 };
+const typedTriggers = () => [...new Set($("triggerNew").value.split("\n").map(x => x.replace(/\s+/g, " ").replace(/^[ ,]+|[ ,]+$/g, "")).filter(Boolean))];
+const saveTriggers = () => {
+  const words = typedTriggers();
+  $("triggerInfo").textContent = "";
+  // An empty list means that there are none, nothing at all that Civitai can still be asked
+  return editsModel || saveField(loraTriggers, taggedLora, words.length || loraTriggers.all[taggedLora] ? words : "", "triggerNew", "triggerInfo");
+};
+// What Civitai knows comes on top of what was typed
+const addTriggers = (lora, words) => loraTriggers.change(all => { all[lora] = [...new Set([...all[lora] ?? [], ...words])]; });
 // The LoRA only knows the word of its training, the prompt may use its name here. Already written words stay as they are
 function withWords(text, words) {
   for (const [spellings, word] of words) {
@@ -1941,12 +1959,12 @@ function withWords(text, words) {
   return text;
 }
 async function saveField(store, lora, value, field, info) {
-  if (value === (store.all[lora] ?? "")) return true;
+  if (JSON.stringify(value) === JSON.stringify(store.all[lora] ?? "")) return true;
   try {
     await store.save(lora, value);
     showNames();
-    $(field).value = value;
-    $(info).textContent = value ? "Gespeichert." : "Entfernt.";
+    $(field).value = [value].flat().join("\n");
+    $(info).textContent = value.length ? "Gespeichert." : "Entfernt.";
     return true;
   } catch {
     $(info).textContent = "Das konnte nicht gespeichert werden. Läuft das Programm noch?";
@@ -1982,6 +2000,8 @@ const modelOption = file => [...$("model").options].find(o => o.value === file);
 const showEditorTitle = () => {
   $("tagLora").textContent = editsModel ? modelOption(taggedLora).text : shownName(taggedLora);
   $("wordHelp").textContent = `Schreib im Prompt einfach „${shownName(taggedLora)}“. Ist die LoRA angekreuzt, setzt Kopfkino dafür den Rufnamen ein.`;
+  const word = fileWords.get(taggedLora);
+  $("triggerHelp").textContent = `${word ? `In der Datei steht schon „${word}“. ` : ""}Alle stehen danach zum Anklicken bereit: hier beim „i“ und in „Charaktere“ und „Szenen“.`;
 };
 // The same window for LoRAs and models
 let editsModel = false;
@@ -1991,10 +2011,11 @@ function openEditor(file, isModel) {
   showEditorTitle();
   $("nameNew").placeholder = isModel ? modelOption(file).dataset.label : plainName(file);
   $("nameNew").value = (isModel ? modelNames : loraNames).all[file] ?? "";
-  $("wordForm").hidden = isModel;
+  $("wordForm").hidden = $("triggerForm").hidden = isModel;
   $("wordNew").value = loraWords.all[file] ?? "";
+  $("triggerNew").value = (loraTriggers.all[file] ?? []).join("\n");
   $("linkUrl").value = (isModel ? modelLinks : loraLinks).all[file] ?? "";
-  $("tagNew").value = $("nameInfo").textContent = $("wordInfo").textContent = $("linkInfo").textContent = "";
+  $("tagNew").value = $("nameInfo").textContent = $("wordInfo").textContent = $("triggerInfo").textContent = $("linkInfo").textContent = "";
   $("fileInfo").textContent = "Datei: " + file;
   showHash((isModel ? modelHashes : loraHashes).all[file]);
   showSource();
@@ -2014,7 +2035,7 @@ const showModelLink = () => $("modelLink").replaceChildren(sourceLink(modelLinks
 const tagsOf = (name, store = loraTags) => store.all[name] ?? [];
 const allTags = (store = loraTags) => [...new Set(Object.values(store.all).flat())].sort((a, b) => a.localeCompare(b, "de"));
 
-// Words written in the file itself; loraTriggers has those from Civitai, an empty list means it knows none
+// Words written in the file itself; loraTriggers has the typed ones and those from Civitai
 const fileWords = new Map(), openWords = new Set();
 const wordsOf = name => [...new Set([loraWords.all[name], ...loraTriggers.all[name] ?? [], fileWords.get(name)].filter(Boolean))];
 // The "i" of a LoRA and below it the words it listens to, or "" if none are known
@@ -2074,7 +2095,7 @@ $("findWords").onclick = async () => {
   showWordSearch();
   const { done, found, failed, start } = await askAll(unasked(), () => false, $("wordSearchInfo"), async (name, answer, status) => {
     if (!(status === 200 && answer.words || status === 404 && answer.sha256)) return;
-    await loraTriggers.save(name, answer.words ?? []);
+    await addTriggers(name, answer.words ?? []);
     return !!answer.words?.length;
   });
   $("wordSearchInfo").textContent = [start, `Bei ${found} von ${done} LoRAs nennt Civitai Trigger Words.`, found && "Du findest sie neben der LoRA hinter dem „i“.", failed].filter(Boolean).join(" ");
@@ -2082,7 +2103,7 @@ $("findWords").onclick = async () => {
   showTags();
 };
 function editButton(file, isModel, label) {
-  const title = isModel ? "Name, Tags und Quelle ändern" : "Name, Rufname, Tags und Quelle ändern";
+  const title = isModel ? "Name, Tags und Quelle ändern" : "Name, Rufname, Trigger Words, Tags und Quelle ändern";
   const edit = Object.assign(document.createElement("button"), { type: "button", className: "edit", title, ariaLabel: `${title} von ${label}`, onclick: () => openEditor(file, isModel) });
   edit.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-5L16 4l4 4L9 19zM13 7l4 4"/></svg>';
   return edit;
@@ -2222,13 +2243,14 @@ $("findSource").onclick = async () => {
   info.textContent = "Lese die Datei und frage bei Civitai nach. Bei großen Modellen dauert das etwas …";
   let unsaved = "";
   const { status, answer } = await askSource(file, isModel), found = status === 200 ? answer : null, sum = answer.sha256;
-  if (found?.words && !isModel) await loraTriggers.save(file, found.words).then(showTags, () => { unsaved = " Die Trigger Words konnten nicht gespeichert werden."; });
+  if (found?.words && !isModel) await addTriggers(file, found.words).then(showTags, () => { unsaved = " Die Trigger Words konnten nicht gespeichert werden."; });
   if (sum) await (isModel ? modelHashes : loraHashes).save(file, sum).catch(() => { unsaved = " Die Prüfsumme konnte nicht gespeichert werden."; });
   if (found?.base) await fileBases.save(file, found.base).catch(() => {}); // the overview can ask again
   $("findSource").disabled = false;
   // Someone may have closed the window or opened it for another file meanwhile
   if (!$("tagEditor").open || file !== taggedLora || isModel !== editsModel) return;
   if (sum) showHash(sum);
+  if (found?.words && !isModel) $("triggerNew").value = [...new Set([...typedTriggers(), ...found.words])].join("\n");
   if (!found) {
     info.textContent = status === 404 ? "Civitai kennt diese Datei nicht. Vielleicht stammt sie von einer anderen Seite, zum Beispiel Hugging Face."
       : status === 405 ? RESTART_FIRST
@@ -2248,8 +2270,9 @@ $("findSource").onclick = async () => {
 };
 $("nameForm").onsubmit = e => { e.preventDefault(); saveName(); };
 $("wordForm").onsubmit = e => { e.preventDefault(); saveWord(); };
+$("triggerForm").onsubmit = e => { e.preventDefault(); saveTriggers(); };
 // Also saves what was typed but not saved yet
-$("tagClose").onclick = async () => { if ((await saveName()) & (await saveWord()) & (await saveLink()) & (await saveAdvice())) $("tagEditor").close(); };
+$("tagClose").onclick = async () => { if ((await saveName()) & (await saveWord()) & (await saveTriggers()) & (await saveLink()) & (await saveAdvice())) $("tagEditor").close(); };
 const modelAdvice = loraStore("model-advice.json"), adviceField = id => $("advice" + id[0].toUpperCase() + id.slice(1)); // model file: { steps, cfg, sampler, scheduler }
 const adviceText = x => [x.steps && x.steps + " Schritte", x.cfg && "CFG " + x.cfg, x.sampler, x.scheduler].filter(Boolean).join(", ");
 const typedAdvice = () => Object.fromEntries(EXACT.map(id => [id, adviceField(id).value]).filter(([id, x]) => x && !(id === "cfg" && $("adviceCfgBox").hidden)));
