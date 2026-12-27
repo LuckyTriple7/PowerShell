@@ -460,7 +460,7 @@ section:first-child > .sceneHead { margin-top: 0; }
   <div id="traits" class="choices" role="group" aria-label="Merkmal hinzufügen"></div>
   <textarea id="random" rows="3" aria-label="Zufällig abwechseln" aria-describedby="randomInfo" placeholder="Haare: blond, braun, rot"></textarea>
   <p id="randomInfo">Klick ein Merkmal an oder schreib selbst eines, pro Zeile. Jedes Bild bekommt aus jeder Zeile eine andere Möglichkeit. Lohnt sich ab zwei Varianten.</p>
-  <div id="wilding"><select id="wildList" aria-label="Wildcard-Liste" autocomplete="off" hidden></select><button type="button" id="wildGo" title="Listen mit Wörtern, zum Beispiel von Civitai, als .txt oder .zip">Wildcard-Datei laden</button><button type="button" id="wildDelete" hidden>Datei löschen</button><input type="file" id="wildFiles" accept=".txt,.zip" multiple hidden></div>
+  <div id="wilding"><select id="wildList" aria-label="Wildcard-Liste" autocomplete="off" hidden></select><button type="button" id="wildGo" title="Listen mit Wörtern, zum Beispiel von Civitai, als .txt oder .zip">Wildcard-Datei laden</button><button type="button" id="wildRename" hidden>Umbenennen</button><button type="button" id="wildDelete" hidden>Datei löschen</button><input type="file" id="wildFiles" accept=".txt,.zip" multiple hidden></div>
   <div id="wildBox" hidden>
     <div id="wildLines" role="group" aria-label="Zeilen dieser Liste"></div>
     <p id="wildMore"></p>
@@ -940,7 +940,7 @@ section:first-child > .sceneHead { margin-top: 0; }
 </dialog>
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
-  <p>Kopfkino <span id="version">0.14.0.0</span><span id="comfyVersion"></span></p>
+  <p>Kopfkino <span id="version">0.14.1.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -2722,9 +2722,10 @@ async function unzipTexts(file) {
   }
   return found;
 }
+// Comma and colon separate things in the field
+const listName = path => path.replaceAll("\\", "/").replace(/[,:\s]+/g, " ").replace(/_{2,}/g, "_").replace(/^[_ ]+|[_ ]+$/g, "");
 async function readWildcards(file) {
-  // Comma and colon separate things in the field
-  const tidy = path => path.replace(/\.\w+$/, "").replaceAll("\\", "/").replace(/[,:\s]+/g, " ").replace(/_{2,}/g, "_").replace(/^[_ ]+|[_ ]+$/g, ""), lists = {};
+  const tidy = path => listName(path.replace(/\.\w+$/, "")), lists = {};
   let texts;
   try { texts = /\.zip$/i.test(file.name) ? await unzipTexts(file) : file.size > WILD_LIMIT ? null : [[file.name, new Uint8Array(await file.arrayBuffer())]]; } catch { throw new Error(`„${file.name}“ lässt sich nicht lesen.`); }
   if (!texts) throw new Error(`„${file.name}“ ist zu groß. Erlaubt sind 5 MB Text.`);
@@ -2742,7 +2743,7 @@ function showWildcards(chosen = $("wildList").value) {
     return group;
   }));
   if ([...$("wildList").options].some(o => o.value === chosen)) $("wildList").value = chosen;
-  $("wildList").hidden = $("wildBox").hidden = $("wildDelete").hidden = !$("wildList").options.length;
+  $("wildList").hidden = $("wildBox").hidden = $("wildRename").hidden = $("wildDelete").hidden = !$("wildList").options.length;
   showWildLines();
 }
 // shortcut: only the first 300 lines of a list can be ticked, add a search when someone needs the others
@@ -2805,12 +2806,27 @@ $("wildFiles").onchange = async () => {
   } catch { $("wildInfo").textContent = "Das konnte nicht gespeichert werden. Läuft das Programm noch?"; return; }
   showWildcards(first || undefined);
   const count = news.reduce((sum, [, lists]) => sum + Object.keys(lists).length, 0);
-  $("wildInfo").textContent = [count && `${count === 1 ? "1 Liste" : count + " Listen"} geladen. Kreuz an, was dir gefällt.`, problem].filter(Boolean).join(" ");
+  $("wildInfo").textContent = [count && `${count === 1 ? "1 Liste" : count + " Listen"} geladen und dauerhaft gespeichert. Kreuz an, was dir gefällt.`, problem].filter(Boolean).join(" ");
 };
 $("wildAdd").onclick = () => {
   $("random").value = [$("random").value.trimEnd(), `__${$("wildList").value}__`].filter(Boolean).join("\n");
   showTraits();
   $("wildInfo").textContent = "Eingetragen. Jedes Bild bekommt eine andere Zeile aus dieser Liste.";
+};
+$("wildRename").onclick = async () => {
+  const { file, list } = wildcardLists().find(x => x.full === $("wildList").value), name = listName((prompt("Neuer Name", file) ?? "").replace(/[\\/]/g, "-").slice(0, 60)), info = $("wildInfo");
+  if (!name || name === file) return;
+  if (Object.keys(wildcards.all).some(x => x !== file && x.toLowerCase() === name.toLowerCase())) return void (info.textContent = `„${name}“ gibt es schon.`);
+  try {
+    // The list of a single text file is named like the file
+    await wildcards.change(all => {
+      all[name] = Object.fromEntries(Object.entries(all[file]).map(([key, lines]) => [key === file ? name : key, lines]));
+      delete all[file];
+    });
+  } catch { info.textContent = "Das konnte nicht gespeichert werden. Läuft das Programm noch?"; return; }
+  $("random").value = $("random").value.replaceAll(`__${file}__`, `__${name}__`).replaceAll(`__${file}/`, `__${name}/`);
+  showWildcards(list === file ? name : `${name}/${list}`);
+  info.textContent = `Heißt jetzt „${name}“.`;
 };
 $("wildDelete").onclick = async () => {
   const { file } = wildcardLists().find(x => x.full === $("wildList").value), count = Object.keys(wildcards.all[file]).length;

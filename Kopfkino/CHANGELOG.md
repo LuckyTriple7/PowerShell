@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.14.1.0] - 2026-12-27
+### Bilder erstellen
+- Neu: Geladene **Wildcard-Dateien** lassen sich umbenennen. Gespeichert bleiben sie wie bisher dauerhaft.
+
 ## [0.14.0.0] - 2026-12-27
 ### Bilder erstellen
 - Neu: **Wildcard-Listen** zeigen ihren Inhalt. Zeilen lassen sich ankreuzen und als Szenen eintragen, jede wird ein eigenes Bild.

@@ -351,10 +351,24 @@ def test_wildcards():
         page.click("#go")
         k.wait_text("#status", "„fehlt“ gibt es hier nicht")
         assert page.is_visible("#random"), "opened to show the line"
-        page.select_option("#wildList", "Welt/pack/orte")
+        page.fill("#random", "Hut: __Hüte alt__\n__Welt/pack/orte__")
+        for old, name, new in (("Hüte alt", " Kopf: / Bedeckung ", "Kopf - Bedeckung"), ("Welt/pack/orte", "Reise", "Reise/pack/orte")):
+            page.select_option("#wildList", old)
+            page.evaluate("name => { prompt = () => name; }", name)
+            page.click("#wildRename")
+            k.wait_text("#wildInfo", "Heißt jetzt")
+            assert k.value("#wildList") == new, k.value("#wildList")
+        assert k.value("#random") == "Hut: __Kopf - Bedeckung__\n__Reise/pack/orte__"
+        page.evaluate("prompt = () => 'kopf - bedeckung'")
+        page.click("#wildRename")
+        k.wait_text("#wildInfo", "gibt es schon")
+        k.open()
+        page.wait_for_selector("#wildList option", state="attached")
+        page.evaluate("document.querySelector('#randomFold').open = true")
+        page.select_option("#wildList", "Reise/pack/orte")
         page.click("#wildDelete")
         k.wait_text("#wildInfo", "Gelöscht")
-        assert list(k.stored["/userdata/wildcards.json"]) == ["Hüte alt"]
+        assert k.stored["/userdata/wildcards.json"] == {"Kopf - Bedeckung": {"Kopf - Bedeckung": ["Zylinder", "Mütze"]}}
 
 
 def test_wildcard_szenen():
