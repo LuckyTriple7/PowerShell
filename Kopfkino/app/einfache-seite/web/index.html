@@ -994,7 +994,7 @@ section:first-child > .sceneHead { margin-top: 0; }
 </dialog>
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
-  <p>Kopfkino <span id="version">0.15.5.0</span><span id="comfyVersion"></span></p>
+  <p>Kopfkino <span id="version">0.15.6.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -3321,7 +3321,7 @@ $("sceneDelete").onclick = async () => {
   await saveScene(all => { delete all[id]; });
 };
 // A new person from single choices. Each entry: [name, words for the model, marks]. What stays open is drawn for every picture anew.
-// Marks: "man"/"woman" suits only them, "coily"/"loose" only such hair, "rare" is never drawn by chance
+// Marks: "man"/"woman" suits only them, "coily"/"curly"/"loose" only such hair, "rare" is never drawn by chance
 const ORIGINS = {
   "Europäisch": [["Finnland", "Finnish", "north"], ["Skandinavien", "Swedish", "north"], ["Irland", "Irish", "north"], ["Deutschland", "German", "central"], ["Frankreich", "French", "central"], ["Polen", "Polish", "central"], ["Ukraine", "Ukrainian", "central"], ["Kroatien", "Croatian", "south"], ["Italien", "Italian", "south"], ["Spanien", "Spanish", "south"], ["Griechenland", "Greek", "south"]],
   "Latino": [["Mexiko", "Mexican", "latin"], ["Kolumbien", "Colombian", "latin"], ["Kuba", "Cuban", "latin"], ["Brasilien", "Brazilian", "latin"], ["Argentinien", "Argentinian", "south"]],
@@ -3341,6 +3341,8 @@ const TYPICAL = {
   "China": ["Hell", "Schwarz", "Glatt", "Dunkelbraun", "Mandelförmig"], "Japan": ["Hell", "Schwarz", "Glatt", "Dunkelbraun", "Mandelförmig"], "Korea": ["Hell", "Schwarz", "Glatt", "Dunkelbraun", "Mandelförmig"], "Vietnam": ["Hellbraun", "Schwarz", "Glatt", "Dunkelbraun", "Mandelförmig"], "Thailand": ["Hellbraun", "Schwarz", "Glatt", "Dunkelbraun", "Mandelförmig"], "Philippinen": ["Hellbraun", "Schwarz", "Glatt", "Dunkelbraun", "Mandelförmig"], "Indien": ["Braun", "Schwarz", "Wellig", "Dunkelbraun"],
   "Polynesien": ["Hellbraun", "Schwarz", "Wellig", "Dunkelbraun"], "Indigene Nordamerikas": ["Hellbraun", "Schwarz", "Glatt", "Dunkelbraun"], "Europäisch und afrikanisch": ["Hellbraun", "Schwarz", "Lockig", "Braun"], "Europäisch und asiatisch": ["Hell", "Dunkelbraun", "Glatt", "Dunkelbraun", "Mandelförmig"],
 };
+// The structure a haircut needs, if any
+const curlOf = cut => { const marks = MAKER_FIELDS.cut[1].find(x => x[0] === cut)?.[2] ?? ""; return marks.includes("curly") ? "Lockig" : marks.includes("coily") ? "Kraus" : ""; };
 const TYPICAL_FIELDS = ["skin", "hair", "curl", "eyes", "lids"], GRAYS = ["Grau meliert", "Grau", "Weiß"];
 // What people from there usually look like; only for what is left open
 const NATURE = {
@@ -3371,8 +3373,10 @@ const MAKER = {
     curl: ["Haarstruktur", [["Glatt", "straight"], ["Wellig", "wavy"], ["Lockig", "curly"], ["Kraus", "tightly coiled"]]],
     cut: ["Frisur", [
       ["Lang und offen", "long {hair} falling loosely past the shoulders", "woman loose"], ["Lang mit Pony", "long {hair} with full bangs across the forehead", "woman loose"], ["Schulterlang", "shoulder-length {hair} parted in the middle", "woman loose"], ["Bob", "a chin-length bob of {hair}", "woman loose"], ["Pixie, sehr kurz", "a short pixie cut of {hair}", "woman"],
+      ["Lange Locken", "long {hair} with full bouncy curls falling past the shoulders", "woman curly"], ["Kurze Locken", "short {hair} with full soft curls around the face", "woman curly"],
       ["Pferdeschwanz", "{hair} pulled back into a high ponytail", "woman"], ["Dutt", "{hair} tied into a neat bun at the back of the head", "woman"], ["Geflochtener Zopf", "{hair} in one long braid lying over the shoulder", "woman loose"], ["Lange Rastazöpfe", "long thin {color} box braids", "woman coily"], ["Großer Afro", "a large round afro of {hair}", "woman coily"],
       ["Kurz, Seiten rasiert", "short {hair} with closely faded sides", "man"], ["Seitenscheitel", "short {hair} combed into a neat side part", "man loose"], ["Nach hinten gekämmt", "medium-length {hair} combed back from the forehead", "man loose"], ["Kurz und verwuschelt", "short tousled {hair} falling slightly over the forehead", "man loose"], ["Mittellang", "chin-length {hair} tucked behind the ears", "man loose"], ["Lang", "long {hair} reaching the shoulders", "man loose"], ["Zusammengebunden", "long {hair} tied into a loose knot at the back of the head", "man loose"],
+      ["Locken, kurz", "short {hair} with full springy curls on top", "man curly"], ["Locken, mittellang", "chin-length {hair} with full loose curls framing the face", "man curly"],
       ["Raspelkurz", "very short buzz-cut {color} hair", "man"], ["Kurzer Afro", "a short rounded afro of {hair}", "man coily"], ["Dreadlocks", "shoulder-length {color} dreadlocks", "man coily"], ["Lichtes Haar", "thinning {hair} with a receding hairline", "man rare"], ["Glatze", "a clean-shaven bald head", "rare"]]],
     beard: ["Bart (nur Männer)", [["Kein Bart", "a completely clean-shaven face"], ["Dreitagebart", "short beard stubble"], ["Kurzer Vollbart", "a short neatly trimmed full beard"], ["Kinnbart", "a small goatee"], ["Schnurrbart", "a thick mustache"], ["Langer Vollbart", "a long thick full beard", "rare"]]],
   },
@@ -3422,7 +3426,7 @@ function drawPeople(count) {
     const [land, people, nature] = group[1].find(x => x[0] === wanted) ?? draw("origin", group[1]), usual = NATURE[nature], natural = id => x => !usual[id] || usual[id].includes(x[0]);
     const age = Number(makerField("age").value) || draw("age", [20, 30, 40, 50, 60].map(x => [x]))[0] + Math.floor(Math.random() * 10);
     const gray = age >= 60 ? ["Grau meliert", "Grau", "Weiß"] : age >= 45 ? [...usual.hair, "Grau meliert"] : usual.hair;
-    const skin = choose("skin", natural("skin")), hair = choose("hair", x => gray.includes(x[0])), curl = choose("curl", natural("curl")), cut = choose("cut", x => forSex(x) && !x[2].includes(curl[0] === "Kraus" ? "loose" : "coily"));
+    const skin = choose("skin", natural("skin")), hair = choose("hair", x => gray.includes(x[0])), needed = curlOf(makerField("cut").value), curl = choose("curl", needed ? x => x[0] === needed : natural("curl")), cut = choose("cut", x => forSex(x) && [curl[0], ""].includes(curlOf(x[0])) && !(curl[0] === "Kraus" && x[2].includes("loose")));
     const eyes = choose("eyes", natural("eyes")), lids = choose("lids", natural("lids")), brows = choose("brows", forSex), face = choose("face"), nose = choose("nose"), mouth = choose("mouth"), chin = choose("chin", x => !CHINS[face[0]] || CHINS[face[0]].includes(x[0]));
     const build = choose("build", forSex), height = choose("height"), beard = man && choose("beard"), shot = choose("shot"), look = choose("look"), dress = choose("dress"), ground = choose("ground");
     const whole = shot[0] === "Ganze Figur", [pose, camera] = SHOT_WORDS[shot[0]], marks = [...$("makerMarks").querySelectorAll("input")].flatMap((x, i) => x.checked ? [MARKS[i]] : []);
@@ -3482,20 +3486,25 @@ function drawAgain() {
 const touched = new Set(); // fields chosen by hand since the window was filled
 // One choice brings others that go with it; what was chosen by hand stays
 function fillFitting(id) {
-  const value = x => makerField(x).value, set = (x, to) => { if (touched.has(x)) return; makerField(x).value = to; makerField(x).classList.toggle("filled", !!to); }, origin = value("origin"), age = Number(value("age"));
+  const value = x => makerField(x).value, set = (x, to, always) => { if (touched.has(x) && !always) return; touched.delete(x); makerField(x).value = to; makerField(x).classList.toggle("filled", !!to); }, origin = value("origin"), age = Number(value("age"));
   const typical = Object.fromEntries(TYPICAL_FIELDS.map((x, i) => [x, TYPICAL[origin]?.[i] ?? ""])), marks = MAKER_FIELDS.cut[1].find(x => x[0] === value("cut"))?.[2] ?? "";
   const gray = age >= 75 ? "Weiß" : age >= 60 ? "Grau" : "", info = $("makerInfo");
   if (id === "origin") {
     typical.hair = gray || typical.hair;
+    if (touched.has("cut")) typical.curl = curlOf(value("cut")) || typical.curl;
     TYPICAL_FIELDS.forEach(x => set(x, typical[x]));
     const list = all => all.map(x => `${MAKER_FIELDS[x][0]} ${value(x).toLowerCase()}`).join(", "), filled = TYPICAL_FIELDS.filter(x => !touched.has(x) && value(x)), kept = TYPICAL_FIELDS.filter(x => touched.has(x));
     info.textContent = [filled.length && `Passend eingetragen, in Blau: ${list(filled)}. Du kannst alles ändern. Mit „Zufällig“ wechselt es bei jedem Lauf.`, kept.length && `Deine eigene Wahl bleibt: ${list(kept)}.`].filter(Boolean).join(" ");
   }
   if (id === "age" && age >= 18 && (gray ? !GRAYS.includes(value("hair")) : age < 45 && GRAYS.includes(value("hair")))) set("hair", gray || typical.hair);
-  if (id === "cut" && marks.includes("coily")) set("curl", "Kraus");
+  // Straight hair in curls cannot be, so here the last choice counts
+  if (id === "cut" && curlOf(value("cut"))) set("curl", curlOf(value("cut")), true);
   else if (id === "cut" && value("cut") === "Glatze") info.textContent = "Bei einer Glatze zählen Haarfarbe und Haarstruktur nicht.";
   // A haircut that does not go with the new hair, or a chin with the new face, is drawn anew
-  if (["origin", "curl"].includes(id) && value("curl") && marks.includes(value("curl") === "Kraus" ? "loose" : "coily")) set("cut", "");
+  if (["origin", "curl"].includes(id) && value("curl")) {
+    if (![value("curl"), ""].includes(curlOf(value("cut")))) set("cut", "", true);
+    else if (value("curl") === "Kraus" && marks.includes("loose")) set("cut", "");
+  }
   if (id === "face" && CHINS[value("face")] && !CHINS[value("face")].includes(value("chin"))) set("chin", "");
   if (id === "sex" && value("sex") === "Frau") {
     makerField("beard").value = "";

@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.15.6.0] - 2026-12-27
+### Bilder erstellen
+- Neu: Lockenfrisuren in **Charakter erschaffen**, für Frauen lang und kurz, für Männer kurz und mittellang. Die Haarstruktur stellt sich passend dazu ein.
+
 ## [0.15.5.0] - 2026-12-27
 ### Bedienung
 - Geändert: **Szenenkatalog** und **Charakter erschaffen** sind jetzt oben in der Leiste, als **Szenen** und **Charaktere**, auch mit Alt+7 und Alt+8.

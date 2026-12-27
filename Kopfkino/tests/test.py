@@ -2095,6 +2095,15 @@ def test_herkunft():
         pick("sex", "Frau")
         pick("cut", "Großer Afro")
         assert now("curl") == ["Kraus"]
+        # Curls and structure belong together, the last choice counts
+        pick("curl", "Glatt")
+        assert now("cut") == [""]
+        pick("cut", "Lange Locken")
+        assert now("curl") == ["Lockig"] and "curly" in k.text("#makerText") and "bouncy curls" in k.text("#makerText")
+        pick("origin", "Japan")
+        assert now("cut", "curl", "hair") == ["Lange Locken", "Lockig", "Schwarz"]
+        pick("curl", "")
+        assert page.evaluate("drawPeople(50).every(x => x.chosen.curl === 'Lockig')")
         page.click("#makerReset")
         pick("sex", "Mann")
         pick("beard", "Kinnbart")
@@ -2122,6 +2131,8 @@ def test_charakter_anpassen():
             return all.flatMap(({ text, chosen }) => { const read = readPerson(withExtra(text, 'eine Kette'));
                 return Object.entries({ ...chosen, extra: 'eine Kette' }).filter(([id, x]) => String(read[id]) !== String(x) && !(id === 'curl' && !/(straight|wavy|curly|coiled) [a-z -]+ hair/.test(text)) && !(id === 'hair' && chosen.cut === 'Glatze')).map(x => [x, read[x[0]], text]); }); }""")
         assert not wrong, wrong[:3]
+        odd = page.evaluate("""() => Array.from({ length: 20 }, () => drawPeople(50)).flat().filter(({ chosen: x }) => ![x.curl, ""].includes(curlOf(x.cut)) || x.curl === "Kraus" && MAKER_FIELDS.cut[1].find(y => y[0] === x.cut)[2].includes("loose")).map(x => x.note)""")
+        assert not odd, odd[:3]
         assert page.evaluate("[readPerson('Ein Baum'), readPerson(undefined)]") == [None, None]
         page.click("#makerOpen")
         page.wait_for_selector("#maker[open]")
