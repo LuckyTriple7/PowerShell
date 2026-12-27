@@ -698,7 +698,7 @@ section:first-child > .sceneHead { margin-top: 0; }
   <button type="button" id="runOpen" hidden>Diesen Trainingslauf laden</button>
   <p id="deleteInfo" role="alert" hidden></p>
   <div id="thumbs"></div>
-  <div id="selection" hidden><span id="selected" role="status"></span><select id="moveSelected" aria-label="In Ordner legen" autocomplete="off"></select><button type="button" id="trashSelected">In den Papierkorb</button><button type="button" id="deleteSelected" class="primary">Löschen</button><button type="button" id="sendSelected">Senden an …</button><button type="button" id="jpgSelected" title="Als JPG im Ordner „Downloads“ speichern">Als JPG</button><button type="button" id="toolsSelected" title="Größer machen, zuschneiden, Collage und mehr">Tools</button><button type="button" id="copySelected">Kopieren nach …</button><button type="button" id="shareSelected" hidden>Link erstellen</button><button type="button" id="duoSelected" title="Beide Bilder groß nebeneinander" hidden>Vergleichen</button><button type="button" id="pairSelected" title="Zwei Figuren in ein neues Bild setzen. Das zuerst angehakte ist Bild 1" hidden>Beide als Vorlage nehmen</button><button type="button" id="trainSelected">Als Trainingsbilder speichern</button><button type="button" id="unselect">Auswahl aufheben</button></div>
+  <div id="selection" hidden><span id="selected" role="status"></span><button type="button" id="selectAll" title="Alle Bilder auswählen, die gerade angezeigt werden"></button><select id="moveSelected" aria-label="In Ordner legen" autocomplete="off"></select><button type="button" id="trashSelected">In den Papierkorb</button><button type="button" id="deleteSelected" class="primary">Löschen</button><button type="button" id="sendSelected">Senden an …</button><button type="button" id="jpgSelected" title="Als JPG im Ordner „Downloads“ speichern">Als JPG</button><button type="button" id="toolsSelected" title="Größer machen, zuschneiden, Collage und mehr">Tools</button><button type="button" id="copySelected">Kopieren nach …</button><button type="button" id="shareSelected" hidden>Link erstellen</button><button type="button" id="duoSelected" title="Beide Bilder groß nebeneinander" hidden>Vergleichen</button><button type="button" id="pairSelected" title="Zwei Figuren in ein neues Bild setzen. Das zuerst angehakte ist Bild 1" hidden>Beide als Vorlage nehmen</button><button type="button" id="trainSelected" title="Als Trainingsbilder für eine LoRA speichern">Als Trainingsbilder</button><button type="button" id="unselect">Auswahl aufheben</button></div>
 </details>
 </section>
 <dialog id="browser" aria-labelledby="browserTitle">
@@ -925,7 +925,7 @@ section:first-child > .sceneHead { margin-top: 0; }
 </dialog>
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
-  <p>Kopfkino <span id="version">0.13.0.0</span><span id="comfyVersion"></span></p>
+  <p>Kopfkino <span id="version">0.13.1.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -3747,7 +3747,7 @@ $("newer").onclick = () => showPicture(neighbour(current, -1));
 $("older").onclick = () => showPicture(neighbour(current, 1));
 $("delete").onclick = () => removePictures([pictures[current]]);
 
-const ticked = () => [...$("thumbs").querySelectorAll(":checked")];
+const ticked = () => [...$("thumbs").querySelectorAll(":checked")], tickable = () => [...$("thumbs").querySelectorAll(":scope > div:not([hidden]) [type=checkbox]")];
 let tickOrder = []; // names, the one ticked first in front
 function showSelection() {
   const names = ticked().map(x => x.closest("div").dataset.name), count = names.length;
@@ -3755,6 +3755,9 @@ function showSelection() {
   $("pairSelected").hidden = $("duoSelected").hidden = count !== 2;
   $("selection").hidden = !count;
   $("selected").textContent = `${count} ausgewählt`;
+  const shown = tickable().length;
+  $("selectAll").textContent = `Alle ${shown}`;
+  $("selectAll").hidden = count === shown;
   fitSelection();
 }
 // In a window too narrow even for the smallest size it wraps, at the normal size
@@ -3770,6 +3773,7 @@ function fitSelection() {
 }
 window.addEventListener("resize", fitSelection);
 $("deleteSelected").onclick = () => removePictures(ticked().map(x => x.closest("div").dataset.name));
+$("selectAll").onclick = () => { for (const x of tickable()) x.checked = true; showSelection(); $("unselect").focus(); };
 $("unselect").onclick = () => { for (const x of ticked()) x.checked = false; showSelection(); };
 
 // Opens the share window of Windows
@@ -5095,8 +5099,9 @@ function filterPictures() {
     nameBin(box.querySelector(".bin"), box.dataset.name);
     // Nothing invisible may be deleted or sent
     const tick = box.querySelector(":checked");
-    if (box.hidden && tick) { tick.checked = false; showSelection(); }
+    if (box.hidden && tick) tick.checked = false;
   }
+  if (!$("selection").hidden) showSelection();
   countPictures();
   if ($("viewer").open) showSteps();
 }

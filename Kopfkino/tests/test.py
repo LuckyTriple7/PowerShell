@@ -745,6 +745,27 @@ def test_kopieren():
         assert k.page.is_hidden("#viewerInfo") and k.page.is_enabled("#copyShown")
 
 
+def test_alle_auswaehlen():
+    with kopfkino() as k:
+        for text in ("Ein Baum", "Ein Haus am Meer", "Ein Boot am Meer"):
+            k.create(text)
+        tree, house, boat = k.pictures
+        k.gallery()
+        ticks = "[...document.querySelectorAll('#thumbs :checked')].map(x => x.closest('div').dataset.name)"
+        k.page.fill("#byText", "meer")
+        k.wait_text("#galleryInfo", "2 von 3")
+        k.page.check(f'#thumbs > div[data-name="{boat}"] input')
+        assert k.text("#selectAll") == "Alle 2"
+        k.page.click("#selectAll")
+        assert k.page.evaluate(ticks) == [boat, house] and k.text("#selected") == "2 ausgewählt" and k.page.is_hidden("#selectAll"), "nothing that is not shown"
+        k.page.fill("#byText", "")
+        k.wait_text("#galleryInfo", "3 Bilder")
+        assert k.text("#selectAll") == "Alle 3"
+        k.page.fill("#byText", "baum")
+        k.wait_text("#galleryInfo", "1 von 3")
+        assert k.page.evaluate(ticks) == [] and k.page.is_hidden("#selection")
+
+
 def test_leiste():
     with kopfkino() as k:
         k.create("Ein Baum")
@@ -754,6 +775,8 @@ def test_leiste():
         for name in k.pictures:
             k.page.hover(f'#thumbs > div[data-name="{name}"]')
             k.page.check(f'#thumbs > div[data-name="{name}"] [type=checkbox]')
+
+        k.page.evaluate("() => { Object.assign(document.querySelector('#selectAll'), { hidden: false, textContent: 'Alle 494' }); }")
 
         def bar(width):
             k.page.set_viewport_size({"width": width, "height": 900})

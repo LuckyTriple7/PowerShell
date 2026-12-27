@@ -1,6 +1,6 @@
 # Kopfkino
 
-Aktuelle Version: **0.13.0.0**. Änderungen stehen in [`CHANGELOG.md`](CHANGELOG.md).
+Aktuelle Version: **0.13.1.0**. Änderungen stehen in [`CHANGELOG.md`](CHANGELOG.md).
 
 Bilder mit KI auf dem eigenen Windows-Rechner erstellen, ohne Konto und ohne Cloud. Kopfkino ist eine einfache deutsche Oberfläche für [ComfyUI](https://github.com/Comfy-Org/ComfyUI). Der Installer richtet alles ein: ComfyUI, die Bildmodelle, die Seite und ein Desktop-Symbol.
 
@@ -131,13 +131,13 @@ Kopfkino öffnet sich in einem eigenen Fenster ohne Adressleiste (Chrome oder Ed
 - **Bilder hinzufügen:** Kopiert PNG-, JPG- und WebP-Dateien von der Festplatte nach **Meine Bilder**, in den gerade geöffneten Ordner. Die Originale bleiben, wo sie sind. Bilder aus Kopfkino behalten Prompt und Einstellungen. Alle anderen gelten als Foto, auch KI-Bilder von anderen Seiten.
 - **Kopieren nach …:** Legt ein geöffnetes oder mehrere angehakte Bilder aus **Meine Bilder** in einen Ordner deiner Wahl, immer unverschlüsselt und mit Prompt in der Datei. Vorhandene Dateien werden nicht überschrieben. Direkt auf dem Desktop oder in „Dokumente“ erlaubt der Browser das nicht, in einem Unterordner dort schon.
 - **Zwei Figuren in ein Bild (Krea 2, FLUX und Qwen Image 2.1):** In **Meine Bilder** zwei Bilder anhaken und auf **Beide als Vorlage nehmen** klicken, das zuerst angehakte ist Bild 1. Einzeln geht es im geöffneten Bild mit **Bild bearbeiten** und **Als zweites Bild nehmen**. Im Text steht, was beide tun, zum Beispiel „Beide gehen Hand in Hand durch den Wald“. Das geht nur mit Bildern, die hier aus Text entstanden sind, nicht mit Fotos.
-- **Meine Bilder:** Filtern nach Modell, LoRA, Datum, Text, Trainingsbildern und Favoriten, senden, löschen (Papierkorb von Windows), Einstellungen ins Formular übernehmen, ganze Bilder bearbeiten und einzelne Bereiche ändern.
+- **Meine Bilder:** Filtern nach Modell, LoRA, Datum, Text, Trainingsbildern und Favoriten, senden, löschen (Papierkorb von Windows), Einstellungen ins Formular übernehmen, ganze Bilder bearbeiten und einzelne Bereiche ändern. Ist ein Bild angekreuzt, nimmt **Alle** in der Leiste unten auch die übrigen dazu, die der Filter gerade zeigt.
 - **Bereich ändern:** Die Stelle anmalen oder ein Wort eingeben, zum Beispiel „Jacke“, und auf **Markieren** klicken. Danach beschreiben, was dort zu sehen sein soll. Bei freigestellten Bildern muss das Original noch in **Meine Bilder** liegen.
 - **Papierkorb in Meine Bilder:** Der Mülleimer auf einem Bild blendet es sofort aus, ohne Rückfrage. Die Datei bleibt im Bilderordner. Unter **Papierkorb** holt der Pfeil ein Bild zurück, der Mülleimer löscht es nach einer Rückfrage endgültig, **Papierkorb leeren** alle zusammen. Gelöschte Dateien liegen dann noch im Papierkorb von Windows.
 - **Kommentar:** Im geöffneten Bild lässt sich eine eigene Notiz eintragen. Sie steht in der Bilddatei, bei verschlüsselten Bildern ebenfalls verschlüsselt, und die Suche in **Meine Bilder** findet sie. Das geht nur bei PNG-Bildern. Wer die Originaldatei weitergibt, gibt den Kommentar mit, in JPG-Kopien und Trainingsbildern steht er nicht.
 - **Unpassende LoRA entfernen:** Nennt ein älteres Bild eine LoRA, die für ein anderes Modell gemacht ist, steht im geöffneten Bild „ohne Wirkung“ dabei. Der Knopf darunter nimmt den Eintrag aus der Bilddatei. Das Bild selbst, der Prompt und alle anderen Angaben bleiben gleich.
 - **Ordner in Meine Bilder:** **Neuer Ordner** anklicken, Bilder ankreuzen und unten **In Ordner legen** wählen. Ist ein Ordner geöffnet, legt **Neuer Unterordner** weitere darin an, und **Ordner verschieben** steckt ihn in einen anderen. Ein Ordner zeigt auch die Bilder seiner Unterordner, **Ohne Unterordner** nur die noch nicht einsortierten. Ein Doppelklick auf einen Ordner legt ihn als Start fest: Er wird blau, und **Meine Bilder** öffnet sich immer damit. Im geöffneten Bild geht es über die Auswahl neben **Favorit**. Die Ordner gibt es nur in Kopfkino, auf der Festplatte bleiben alle Bilder zusammen im Bilderordner. Wird ein Ordner gelöscht, bleiben seine Bilder erhalten, bei einem Unterordner liegen sie danach im Ordner darüber. Gespeichert ist die Zuordnung in `ComfyUI\user\default\picture-folders.json`, nicht in den Bildern.
-- **Trainingsbilder für eine eigene LoRA:** Unter **Meine Bilder** Bilder ankreuzen und **Als Trainingsbilder speichern** wählen. Kopfkino legt Kopien und zu jedem Bild eine Textdatei unter `Training` im Bilderordner ab, ohne den gespeicherten Prompt in der Bilddatei. Daneben liegt alles als ZIP-Datei. Das Training selbst übernimmt ein anderes Programm oder ein Dienst im Internet, siehe [Aus einem Bild eine eigene LoRA](#aus-einem-bild-eine-eigene-lora).
+- **Trainingsbilder für eine eigene LoRA:** Unter **Meine Bilder** Bilder ankreuzen und **Als Trainingsbilder** wählen. Kopfkino legt Kopien und zu jedem Bild eine Textdatei unter `Training` im Bilderordner ab, ohne den gespeicherten Prompt in der Bilddatei. Daneben liegt alles als ZIP-Datei. Das Training selbst übernimmt ein anderes Programm oder ein Dienst im Internet, siehe [Aus einem Bild eine eigene LoRA](#aus-einem-bild-eine-eigene-lora).
 
 Die Leiste oben bleibt beim Scrollen stehen und springt zu den Bereichen. Mit der Tastatur geht es auch:
 
@@ -236,7 +236,7 @@ Wer einen eigenen [SkySend](https://github.com/Skyfay/SkySend)-Server hat, kann 
 
 ### Fotos echter Personen
 
-Bei hochgeladenen Fotos sind LoRAs, Rebalance und umgebaute Modelle gesperrt, weil die Person echt sein könnte. **Bereich ändern** und **Als Trainingsbilder speichern** gehen nur bei Bildern, die nachweislich ganz aus Text entstanden sind. Werden solche Bilder in Kopfkino bearbeitet, bleiben sie frei (ab Version 0.6.12.0). Bearbeite Fotos anderer Menschen nur mit deren Einverständnis.
+Bei hochgeladenen Fotos sind LoRAs, Rebalance und umgebaute Modelle gesperrt, weil die Person echt sein könnte. **Bereich ändern** und **Als Trainingsbilder** gehen nur bei Bildern, die nachweislich ganz aus Text entstanden sind. Werden solche Bilder in Kopfkino bearbeitet, bleiben sie frei (ab Version 0.6.12.0). Bearbeite Fotos anderer Menschen nur mit deren Einverständnis.
 
 ## Aktualisieren und entfernen
 

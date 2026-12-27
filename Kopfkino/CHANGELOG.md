@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.13.1.0] - 2026-12-27
+### Meine Bilder
+- Neu: Ist ein Bild angekreuzt, wählt **Alle** in der Leiste unten alle Bilder aus, die Filter und Ordner gerade zeigen.
+
 ## [0.13.0.0] - 2026-12-27
 ### Meine Bilder
 - Neu: **Unterordner**. In einem geöffneten Ordner legt **Neuer Unterordner** weitere an, **Ordner verschieben** steckt einen vorhandenen Ordner in einen anderen. Ein Ordner zeigt auch die Bilder seiner Unterordner.
