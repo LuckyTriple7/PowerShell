@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.25.2.0] - 2026-12-27
+### Bilder erstellen
+- Neu: Bildgröße **Klein (0,5 Megapixel)**. Voreingestellt bleibt **Normal**.
+
 ## [0.25.1.0] - 2026-12-27
 ### Meine Bilder
 - Geändert: **Explorer** steht jetzt oben in der Leiste neben **Meine Bilder** und geht auch, wenn **Meine Bilder** zugeklappt ist. Taste **Alt+9**.

@@ -1,6 +1,6 @@
 # Kopfkino
 
-Aktuelle Version: **0.25.1.0**. Änderungen stehen in [`CHANGELOG.md`](CHANGELOG.md).
+Aktuelle Version: **0.25.2.0**. Änderungen stehen in [`CHANGELOG.md`](CHANGELOG.md).
 
 Bilder mit KI auf dem eigenen Windows-Rechner erstellen, ohne Konto und ohne Cloud. Kopfkino ist eine einfache deutsche Oberfläche für [ComfyUI](https://github.com/Comfy-Org/ComfyUI). Der Installer richtet alles ein: ComfyUI, die Bildmodelle, die Seite und ein Desktop-Symbol.
 
@@ -285,7 +285,7 @@ Bei hochgeladenen Fotos sind LoRAs, Rebalance und umgebaute Modelle gesperrt, we
 |---|---|
 | „ComfyUI konnte nicht entpackt werden“ | `winget install 7zip.7zip`, dann `Install.cmd` noch einmal starten |
 | Fehlermeldung zu CUDA oder zum Treiber | NVIDIA-Treiber aktualisieren |
-| „Speicher voll“ oder sehr langsam | Bildgröße „Normal“ wählen, andere Programme schließen, **Speicher freigeben** anklicken |
+| „Speicher voll“ oder sehr langsam | Bildgröße „Normal“ oder „Klein“ wählen, andere Programme schließen, **Speicher freigeben** anklicken |
 | „Der Modellordner aus kopfkino.ini fehlt“ | Laufwerk anschließen oder den Pfad in `kopfkino.ini` korrigieren |
 | „Für deine verschlüsselten Bilder fehlt der Schlüssel“ | **Schlüssel eingeben** anklicken und den Wiederherstellungsschlüssel eintippen |
 | Seite sieht nach einer Aktualisierung alt aus | Strg+Umschalt+R drücken |

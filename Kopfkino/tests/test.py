@@ -67,6 +67,12 @@ def test_bild():
         g, = k.create()
         assert g["sample"]["inputs"]["seed"] == 18446744073709551615, g["sample"]["inputs"]["seed"]
         assert g["latent"]["inputs"]["width"] > g["latent"]["inputs"]["height"]
+        k.page.select_option("#size", "0.5")
+        k.page.select_option("#format", "9:16")
+        g, = k.create()
+        assert g["latent"]["inputs"] == {"width": 544, "height": 960, "batch_size": 1}
+        k.clear()
+        assert k.value("#size") == "1"
 
 
 def test_rufname():
@@ -1859,7 +1865,8 @@ def test_trainingslauf():
         page.click("#again")
         assert page.is_disabled("#again") and page.locator("#variants [data-waiting]").count() == 1
         page.click("#variants button >> nth=1")
-        assert "in a cafe" in k.text("#caption") and page.is_enabled("#again")
+        k.wait_text("#caption", "in a cafe")  # comes once the picture is decoded
+        assert page.is_enabled("#again")
         page.click("#again")
         page.click("#variants button >> nth=2")
         page.wait_for_function("!working")
@@ -1943,7 +1950,7 @@ def test_groesser():
         k.page.wait_for_selector("#toolFiles", state="visible")
         assert k.page.evaluate("document.activeElement.parentElement.id") == "toolsFold"
         assert k.value("#factor") == "2" and k.value("#size") == "1"
-        w, h = k.page.evaluate("Object.values(fit(1, 1, Number(document.querySelector('#size').options[1].value)))")
+        w, h = k.page.evaluate("Object.values(fit(1, 1, Number(document.querySelector('#size').options[2].value)))")
         assert abs(w * h / 2 ** 20 - 1.5) < .05 and w % 16 == h % 16 == 0, (w, h)
         for way, factor, kind in [("fast", "2", "ImageScaleBy"), ("fast", "4", "ImageUpscaleWithModel"), ("fast", "1.5", "ImageScaleBy"), ("good", "2", "SeedVR2Conditioning")]:
             before = len(k.jobs)

@@ -664,7 +664,7 @@ input:not([hidden]) + .pickTags { margin-top: 12px; }
     <select id="format"><option value="">Automatisch: quadratisch</option><option value="1:1">Quadratisch 1:1</option><option value="3:4">Hochformat 3:4</option><option value="2:3">Hochformat 2:3</option><option value="9:16">Hochformat 9:16 (Handy)</option><option value="4:3">Querformat 4:3</option><option value="3:2">Querformat 3:2</option><option value="16:9">Querformat 16:9 (Bildschirm)</option></select>
   </div>
   <label for="size">Bildgröße</label>
-  <select id="size"><option value="1">Normal (1 Megapixel)</option><option value="1.5">1,5 Megapixel</option><option value="2">Groß (2 Megapixel)</option><option value="2.5">2,5 Megapixel</option><option value="3">3 Megapixel</option><option value="3.5">3,5 Megapixel</option><option value="4">Sehr groß (4 Megapixel)</option></select>
+  <select id="size"><option value="0.5">Klein (0,5 Megapixel)</option><option value="1" selected>Normal (1 Megapixel)</option><option value="1.5">1,5 Megapixel</option><option value="2">Groß (2 Megapixel)</option><option value="2.5">2,5 Megapixel</option><option value="3">3 Megapixel</option><option value="3.5">3,5 Megapixel</option><option value="4">Sehr groß (4 Megapixel)</option></select>
   <label for="count">Anzahl Varianten (bei Szenen: je Szene)</label>
   <select id="count"><option value="1">1 Bild</option><option value="2">2 Varianten</option><option value="3">3 Varianten</option><option value="4">4 Varianten</option><option value="6">6 Varianten</option><option value="8">8 Varianten</option></select>
   <div id="lorabox">
@@ -1109,7 +1109,7 @@ input:not([hidden]) + .pickTags { margin-top: 12px; }
 </section></template>
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
-  <p>Kopfkino <span id="version">0.25.1.0</span><span id="comfyVersion"></span></p>
+  <p>Kopfkino <span id="version">0.25.2.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -1141,7 +1141,7 @@ input:not([hidden]) + .pickTags { margin-top: 12px; }
     <dt>Ordner, Verschlüsselung und Passwort</dt><dd>Stehen in den Einstellungen, das ist das Zahnrad oben rechts.</dd>
     <dt>Welche LoRA passt zu welchem Modell?</dt><dd>Neben „Modell“ auf „Modelle und LoRAs ansehen“ klicken.</dd>
     <dt>Neues Modell oder neue LoRA fehlt in der Liste</dt><dd>Datei in den passenden Unterordner des Modellordners legen, dann „Zurücksetzen“ anklicken.</dd>
-    <dt>„Speicher voll“ oder sehr langsam</dt><dd>Bildgröße „Normal“ wählen, andere Programme schließen, „Speicher freigeben“ anklicken.</dd>
+    <dt>„Speicher voll“ oder sehr langsam</dt><dd>Bildgröße „Normal“ oder „Klein“ wählen, andere Programme schließen, „Speicher freigeben“ anklicken.</dd>
     <dt>Bilder weitergeben</dt><dd>In jeder PNG-Datei stehen Prompt, Modell und LoRAs.</dd>
   </dl>
   <p id="helpLinks"><a href="https://github.com/LuckyTriple7/PowerShell/blob/dev/Kopfkino/README.md" target="_blank" rel="noopener noreferrer">Ganze Anleitung</a> <a href="https://github.com/LuckyTriple7/PowerShell/blob/dev/Kopfkino/CHANGELOG.md" target="_blank" rel="noopener noreferrer">Was ist neu?</a></p>
