@@ -1,6 +1,6 @@
 # Kopfkino
 
-Aktuelle Version: **0.16.1.0**. Änderungen stehen in [`CHANGELOG.md`](CHANGELOG.md).
+Aktuelle Version: **0.17.0.0**. Änderungen stehen in [`CHANGELOG.md`](CHANGELOG.md).
 
 Bilder mit KI auf dem eigenen Windows-Rechner erstellen, ohne Konto und ohne Cloud. Kopfkino ist eine einfache deutsche Oberfläche für [ComfyUI](https://github.com/Comfy-Org/ComfyUI). Der Installer richtet alles ein: ComfyUI, die Bildmodelle, die Seite und ein Desktop-Symbol.
 
@@ -12,7 +12,7 @@ Bilder mit KI auf dem eigenen Windows-Rechner erstellen, ohne Konto und ohne Clo
 | Grafikkarte | NVIDIA mit mindestens 8 GB Speicher, Treiber 580 oder neuer |
 | Arbeitsspeicher | 32 GB empfohlen |
 | Freier Platz | etwa 25 GB, mit allen Modellen etwa 64 GB |
-| Internet | nur für die Installation (etwa 15 GB Download) sowie für **Quelle suchen**, **Trigger Words suchen** und **Nach neuer Version suchen** |
+| Internet | nur für die Installation (etwa 15 GB Download) sowie für **Quelle suchen**, **Von der Modellseite laden**, **Trigger Words suchen** und **Nach neuer Version suchen** |
 
 ## Installation
 
@@ -115,6 +115,7 @@ Kopfkino öffnet sich in einem eigenen Fenster ohne Adressleiste (Chrome oder Ed
 - **Was passt zu welchem Modell:** Das „i“ neben **Rechenverfahren** und **Scheduler** öffnet eine Tabelle für das gewählte Modell: was gut passt, was länger dauert und was du besser nicht nimmst.
 - **Werte vergleichen:** Unter **Genaue Werte** Schritte, Rechenverfahren oder Scheduler wählen. Kopfkino macht je Wert ein Bild, sonst bleibt alles gleich. Den besten Wert übernimmt der Knopf **… als Standard merken** unter dem Bild.
 - **Presets:** Ganz oben auf **Speichern** klicken und einen Namen eingeben. Gemerkt werden Prompt, Szenen, Merkmale zum Abwechseln, Modell, LoRAs mit Stärke, Stil, Bildformat, Anzahl und genaue Werte. Der Startwert gehört nur dazu, wenn bei **Startwert behalten** ein Haken ist. Bilder gehören nicht dazu. Ohne den Haken bei **Prompt und Szenen mitspeichern** gilt das Preset für jeden Prompt. Auch aus einem fertigen Bild geht es: in **Meine Bilder** auf **Einstellungen ins Formular übernehmen** klicken und dann speichern.
+- **Empfohlene Werte eines Modells:** Neben **Modell** auf den Stift klicken. Unten stehen Sampler, Scheduler und Schritte zum Eintragen, bei manchen Modellen auch CFG. **Von der Modellseite laden** liest sie aus der Beschreibung bei Civitai oder Hugging Face und zeigt die Textstelle dazu. Nicht jede Seite nennt solche Werte. Steht dort ein Bereich wie 20 bis 30 Schritte, nimmt Kopfkino die Mitte. **Übernehmen** setzt die Werte ins Formular.
 - **Eigener Standard je Modell:** Unter **Genaue Werte** merkt sich der Stern neben Schritten, CFG, Rechenverfahren und Scheduler den eingestellten Wert für das gewählte Modell. Ab dann beginnt das Modell immer damit. Noch ein Klick stellt die Vorgabe von Kopfkino wieder her.
 - **LoRAs:** Dateien in den Unterordner `loras` des Modellordners kopieren und auf **Zurücksetzen** klicken. Name, Tags und Link zur Quelle sind frei wählbar. Braucht eine LoRA einen Rufnamen (Trigger-Wort), lässt er sich beim Stift eintragen: Im Prompt genügt dann ihr Name aus der Liste, Kopfkino setzt dafür den Rufnamen ein. Neben LoRAs mit bekannten Trigger Words steht ein **i**: Es zeigt sie an, ein Klick auf ein Wort setzt es in den Prompt. Kopfkino liest sie aus der Datei, wenn sie dort eindeutig stehen. **Trigger Words suchen** fragt bei Civitai nach, auch dabei wird nur die Prüfsumme übertragen. **Quelle suchen** fragt auf Klick bei Civitai nach der passenden Seite, übertragen wird nur die Prüfsumme der Datei. Sie wird angezeigt und gespeichert, auch wenn Civitai nichts findet. Das geht auch bei Modellen. Verschiedene Stärken lassen sich direkt vergleichen. Die Liste ist durchsuchbar und lässt sich zuklappen.
 - **Zwei Figuren in einem Bild:** Unter den LoRAs zwei Figuren wählen und im Prompt ihre Namen verwenden, zum Beispiel „Anna und Ben laufen Hand in Hand durch den Wald“. Zwei LoRAs auf einmal geben sonst oft beiden dasselbe Gesicht. Kopfkino macht deshalb von jeder Figur einmal ein Einzelbild und setzt beide danach ohne LoRA zusammen. Prompt und Modell sind frei wählbar, am ähnlichsten werden die Figuren mit Krea 2. Haben die LoRAs mit Figuren einen eigenen Tag, lässt sich die Auswahl im Zahnrad darauf begrenzen.

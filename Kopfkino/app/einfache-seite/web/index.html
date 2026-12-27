@@ -131,7 +131,7 @@ img { display: block; max-width: 100%; border-radius: 4px; }
 form:has(#secondBox[hidden], #second:disabled) .picked:has(> #secondShown) { display: none; }
 #restore { display: block; margin-top: 12px; }
 #restore[hidden] { display: none; }
-#refineInfo, #listInfo, #wildInfo, #freeInfo, #setupInfo, #trialInfo, #wordSearchInfo, #notifyInfo, #compareInfo, #painterInfo, #scenesInfo, #randomInfo, #poseInfo, #secondInfo, #defaultInfo, #toolInfo, #bodyInfo, #bodyPickInfo, #settings p, #origin, #modelInfo, #loraInfo, #loraOther, #filterInfo, #importInfo, #galleryInfo, #tagInfo, #fileInfo, #modelFilterInfo { font-size: 13px; color: var(--second); overflow-wrap: anywhere; }
+#refineInfo, #listInfo, #wildInfo, #freeInfo, #setupInfo, #trialInfo, #wordSearchInfo, #notifyInfo, #compareInfo, #painterInfo, #scenesInfo, #randomInfo, #poseInfo, #secondInfo, #defaultInfo, #toolInfo, #adviceInfo, #bodyInfo, #bodyPickInfo, #settings p, #origin, #modelInfo, #loraInfo, #loraOther, #filterInfo, #importInfo, #galleryInfo, #tagInfo, #fileInfo, #modelFilterInfo { font-size: 13px; color: var(--second); overflow-wrap: anywhere; }
 #notes { margin: 12px 0 0; padding: 12px 12px 12px 32px; background: var(--raised); border-radius: 8px; overflow-wrap: anywhere; }
 #notes .info { min-height: 24px; padding: 4px; line-height: 0; vertical-align: middle; background: none; color: var(--second); }
 #notes .info:hover { color: var(--text); }
@@ -282,7 +282,12 @@ dialog::backdrop { background: #0009; }
 .card .tags { margin: 4px 0 0; }
 #tagEditor h2 { overflow-wrap: anywhere; }
 #nameForm, #wordForm, #tagForm, #linkForm { display: grid; grid-template-columns: 1fr auto; gap: 0 8px; margin-bottom: 24px; }
-#wordForm[hidden] { display: none; }
+#wordForm[hidden], #adviceForm[hidden] { display: none; }
+#adviceForm { margin-bottom: 24px; }
+#adviceForm h3 { margin: 0; font-size: 1em; }
+#adviceFields { display: grid; grid-template-columns: 1fr 1fr; gap: 0 8px; }
+#adviceTools { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+#adviceInfo { overflow-wrap: anywhere; }
 #tagForm label, #nameForm label, #nameInfo, #wordForm label, #wordHelp, #wordInfo, #linkForm label, #linkInfo, #findHelp, #hashBox { grid-column: 1 / -1; margin-top: 12px; }
 #sourceTools { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; margin-top: 8px; }
 #openSource { color: inherit; }
@@ -785,6 +790,17 @@ section:first-child > .sceneHead { margin-top: 0; }
     <p id="linkInfo" role="status"></p>
     <p id="hashBox" hidden>Prüfsumme (SHA256), ein Klick markiert sie ganz:<br><code id="hash"></code></p>
   </form>
+  <form id="adviceForm">
+    <h3>Empfohlene Werte</h3>
+    <div id="adviceFields">
+      <div><label for="adviceSampler">Sampler</label><select id="adviceSampler" autocomplete="off"></select></div>
+      <div><label for="adviceScheduler">Scheduler</label><select id="adviceScheduler" autocomplete="off"></select></div>
+      <div><label for="adviceSteps">Schritte (Steps)</label><input type="number" id="adviceSteps" min="1" max="100" autocomplete="off"></div>
+      <div id="adviceCfgBox"><label for="adviceCfg">CFG</label><input type="number" id="adviceCfg" min="1" max="30" step="any" autocomplete="off"></div>
+    </div>
+    <div id="adviceTools"><button class="primary">Speichern</button><button type="button" id="adviceUse" title="Setzt die Werte im Formular ein und wählt das Modell">Übernehmen</button><button type="button" id="adviceLoad" title="Liest die Beschreibung bei Civitai oder Hugging Face">Von der Modellseite laden</button></div>
+    <p id="adviceInfo" role="status"></p>
+  </form>
   <button type="button" id="tagClose">Fertig</button>
 </dialog>
 <dialog id="viewer" aria-label="Bild mit Angaben">
@@ -995,7 +1011,7 @@ section:first-child > .sceneHead { margin-top: 0; }
 </dialog>
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
-  <p>Kopfkino <span id="version">0.16.1.0</span><span id="comfyVersion"></span></p>
+  <p>Kopfkino <span id="version">0.17.0.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -1810,7 +1826,7 @@ async function listLoras() {
       $("loras").append(row);
     }
     showFamily();
-    await Promise.allSettled([loraTags.load(), modelTags.load(), loraLinks.load(), loraNames.load(), loraWords.load(), loraTriggers.load(), loraFigures.load(), pageSettings.load(), modelNames.load(), modelLinks.load(), loraHashes.load(), modelHashes.load(), loraAliases.load(), modelAliases.load(), fileBases.load(), modelDefaults.load()]); // the editor reports it, the LoRAs work without tags
+    await Promise.allSettled([modelAdvice.load(), loraTags.load(), modelTags.load(), loraLinks.load(), loraNames.load(), loraWords.load(), loraTriggers.load(), loraFigures.load(), pageSettings.load(), modelNames.load(), modelLinks.load(), loraHashes.load(), modelHashes.load(), loraAliases.load(), modelAliases.load(), fileBases.load(), modelDefaults.load()]); // the editor reports it, the LoRAs work without tags
     await samplersReady;
     for (const id of EXACT) if ($(id).value === factoryDefault(id)) preset(id); // what was typed or restored meanwhile stays
     showDefaults();
@@ -1939,6 +1955,7 @@ function openEditor(file, isModel) {
   $("fileInfo").textContent = "Datei: " + file;
   showHash((isModel ? modelHashes : loraHashes).all[file]);
   showSource();
+  showAdvice();
   showChoices();
   $("tagEditor").showModal();
 }
@@ -2187,7 +2204,110 @@ $("findSource").onclick = async () => {
 $("nameForm").onsubmit = e => { e.preventDefault(); saveName(); };
 $("wordForm").onsubmit = e => { e.preventDefault(); saveWord(); };
 // Also saves what was typed but not saved yet
-$("tagClose").onclick = async () => { if ((await saveName()) & (await saveWord()) & (await saveLink())) $("tagEditor").close(); };
+$("tagClose").onclick = async () => { if ((await saveName()) & (await saveWord()) & (await saveLink()) & (await saveAdvice())) $("tagEditor").close(); };
+const modelAdvice = loraStore("model-advice.json"), adviceField = id => $("advice" + id[0].toUpperCase() + id.slice(1)); // model file: { steps, cfg, sampler, scheduler }
+const adviceText = x => [x.steps && x.steps + " Schritte", x.cfg && "CFG " + x.cfg, x.sampler, x.scheduler].filter(Boolean).join(", ");
+const typedAdvice = () => Object.fromEntries(EXACT.map(id => [id, adviceField(id).value]).filter(([id, x]) => x && !(id === "cfg" && $("adviceCfgBox").hidden)));
+function showAdvice() {
+  const saved = modelAdvice.all[taggedLora] ?? {};
+  $("adviceForm").hidden = !editsModel;
+  $("adviceInfo").textContent = "";
+  if (!editsModel) return;
+  $("adviceCfgBox").hidden = $("adviceCfg").disabled = !FAMILIES[familyOf(taggedLora)]?.cfg;
+  for (const id of ["sampler", "scheduler"]) adviceField(id).replaceChildren(new Option("Keine Angabe", ""), ...[...$(id).options].map(o => new Option(o.text, o.value)));
+  for (const id of EXACT) adviceField(id).value = saved[id] ?? "";
+}
+async function saveAdvice() {
+  if (!editsModel) return true;
+  if (!$("adviceForm").reportValidity()) return false;
+  const values = typedAdvice(), old = modelAdvice.all[taggedLora] ?? {}, any = Object.keys(values).length;
+  if (EXACT.every(id => (values[id] ?? "") === (old[id] ?? ""))) return true;
+  try {
+    await modelAdvice.save(taggedLora, any && values);
+    $("adviceInfo").textContent = any ? "Gespeichert." : "Entfernt.";
+    return true;
+  } catch {
+    $("adviceInfo").textContent = "Das konnte nicht gespeichert werden. Läuft das Programm noch?";
+    return false;
+  }
+}
+// The values a model page recommends, read from its text. They stand close together there, so the passage with the most of them counts
+function findAdvice(text, samplers, schedulers) {
+  const parts = text.replace(/\([^()\n]*\)/g, " ").split(/\n|(?<=[.!?])\s+(?=\D)/).map(x => x.replace(/\s+/g, " ").trim()).filter(Boolean);
+  const number = "(\\d{1,3}(?:[.,]\\d+)?)(?![\\d.,]*\\d)(?:\\s*(?:[-–—~/]|to|bis)\\s*(\\d{1,3}(?:[.,]\\d+)?))?";
+  const middle = (m, round) => { const [a, b] = [m[1], m[2] ?? m[1]].map(x => parseFloat(x.replace(",", "."))), x = b < a ? a : (a + b) / 2; return String(round ? Math.floor(x) : x); };
+  const names = (part, list) => list.map(name => ({ name, at: part.search(new RegExp(`(?<![a-z0-9_+])${name.replace(/_/g, "[ _-]?")}(?![a-z0-9_+])`)) })).filter(x => x.at >= 0).sort((a, b) => a.at - b.at || b.name.length - a.name.length)[0]?.name;
+  const found = parts.map(part => {
+    if (part.length > 300 || /hi-?h?i?res|upscal|denois|detailer|refiner|(?:2nd|second) pass|\b(?:don['’]?t|do not|never|avoid)\b/i.test(part)) return {};
+    const p = part.toLowerCase().replace(/eular/g, "euler").replace(/dpm ?\+\+/g, "dpmpp").replace(/\beuler[ _]a(?:ncestral)?\b/g, "euler_ancestral");
+    const steps = p.match(new RegExp(`(?<![a-z])steps?["\\s:=≥≈~]*${number}`)) ?? p.match(new RegExp(`(?<![\\d.,])${number}\\s*\\+?\\s*(?:sampling |inference )?steps?\\b`));
+    const cfg = p.match(new RegExp(`\\bcfg(?:[ _-]?scale)?(?:[\\s:=≈~]|of|is|at|around|about)*${number}`)), sampler = names(p, samplers);
+    // "simple", "normal" and "beta" are everyday words too
+    const scheduler = (sampler || /schedul/.test(p)) && names(p, schedulers);
+    return Object.fromEntries(Object.entries({ steps: steps && middle(steps, true), cfg: cfg && middle(cfg), sampler, scheduler }).filter(([, x]) => x && x !== "0"));
+  });
+  let best = {}, quote = "";
+  found.forEach((first, i) => {
+    if (!Object.keys(first).length) return;
+    const all = { ...first }, used = [parts[i]];
+    for (let j = i + 1; j < Math.min(i + 7, parts.length); j++) {
+      const next = Object.keys(found[j]);
+      if (next.some(id => id in all)) break; // the next recommendation, for another version
+      if (next.length) { Object.assign(all, found[j]); used.push(parts[j]); }
+    }
+    if (Object.keys(all).length > Object.keys(best).length) { best = all; quote = used.join(" · "); }
+  });
+  return { values: best, quote: quote.slice(0, 240) };
+}
+// The texts of the page behind a link, the one of the chosen version first. Only Civitai and Hugging Face let another page read them
+async function pageTexts(address) {
+  const url = new URL(address), read = async (from, as) => {
+    const r = await fetch(from, { credentials: "omit", referrerPolicy: "no-referrer", signal: AbortSignal.timeout(20000) });
+    if (!r.ok) throw new Error(r.status === 404 ? "Die Seite gibt es nicht mehr, oder sie ist nur mit Anmeldung lesbar." : "Die Seite antwortet gerade nicht. Versuche es später noch einmal.");
+    return r[as]();
+  };
+  const plain = html => new DOMParser().parseFromString((html ?? "").replace(/<br\s*\/?>|<\/(?:p|li|h\d|div|tr|pre)>/gi, "\n"), "text/html").body.textContent;
+  const civitai = /(^|\.)civitai\.(com|red|green)$/.test(url.hostname) && url.pathname.match(/^\/models\/(\d+)/), face = url.hostname === "huggingface.co" && url.pathname.match(/^\/([\w.-]+\/[\w.-]+)/);
+  if (civitai) {
+    const page = await read("https://civitai.com/api/v1/models/" + civitai[1], "json"), wanted = url.searchParams.get("modelVersionId");
+    return [(page.modelVersions?.find(x => String(x.id) === wanted) ?? page.modelVersions?.[0])?.description, page.description].map(plain);
+  }
+  if (face) return [plain(await read(`https://huggingface.co/${face[1]}/raw/main/README.md`, "text"))];
+  throw new Error("Das geht nur mit Links zu Civitai und Hugging Face. Trag die Werte von Hand ein.");
+}
+$("adviceLoad").onclick = async () => {
+  const file = taggedLora, info = $("adviceInfo"), here = () => $("tagEditor").open && file === taggedLora && editsModel;
+  $("adviceLoad").disabled = true;
+  try {
+    if (!$("linkUrl").value.trim()) {
+      info.textContent = "Suche zuerst die Modellseite. Bei großen Modellen dauert das etwas …";
+      await $("findSource").onclick();
+      if (!here()) return;
+    }
+    const address = webAddress($("linkUrl").value.trim());
+    if (!address) return void (info.textContent = "Dafür braucht es oben den Link zur Modellseite.");
+    info.textContent = "Lese die Modellseite …";
+    const texts = await pageTexts(address), options = id => [...$(id).options].map(o => o.value);
+    if (!here()) return;
+    const { values, quote } = texts.map(text => findAdvice(text, options("sampler"), options("scheduler"))).reduce((a, b) => Object.keys(b.values).length > Object.keys(a.values).length ? b : a);
+    if (!quote) return void (info.textContent = "Auf der Modellseite stehen keine Werte, die Kopfkino erkennt. Schau dort selbst nach und trag sie ein.");
+    for (const id of EXACT) if (values[id]) adviceField(id).value = values[id];
+    info.textContent = `Eingetragen, noch nicht gespeichert. Auf der Seite steht: „${quote}“`;
+  } catch (err) {
+    if (here()) info.textContent = err.name === "Error" ? err.message : "Die Modellseite ist nicht erreichbar. Prüfe die Internetverbindung.";
+  } finally { $("adviceLoad").disabled = false; }
+};
+$("adviceUse").onclick = async () => {
+  const file = taggedLora, values = typedAdvice();
+  if (!Object.keys(values).length) return void ($("adviceInfo").textContent = "Trag zuerst Werte ein oder lade sie von der Modellseite.");
+  if (!await saveAdvice()) return;
+  if ($("model").value !== file) useFile(file, true);
+  if ($("model").value !== file) return void ($("adviceInfo").textContent = "Das Modell geht mit dem Foto im Formular nicht.");
+  for (const id of EXACT) if (values[id]) $(id).value = values[id];
+  showDefaults();
+  $("adviceInfo").textContent = `Im Formular steht jetzt: ${adviceText(values)}. Soll dieses Modell immer so beginnen, klick dort unter „Genaue Werte“ auf die Sterne.`;
+};
+$("adviceForm").onsubmit = e => { e.preventDefault(); saveAdvice(); };
 
 // Arrows go in tenths, but only while a field is in use: as a fixed step, the browser would refuse a typed 0.65
 for (const type of ["pointerdown", "focusin"]) document.addEventListener(type, e => { if (e.target.matches('[type=number][step="any"]')) e.target.step = "0.1"; });

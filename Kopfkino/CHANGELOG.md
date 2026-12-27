@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.17.0.0] - 2026-12-27
+### Modelle
+- Neu: Empfohlene Werte je Modell. Beim Stift neben **Modell** lassen sich Sampler, Scheduler, Schritte und CFG eintragen oder von der Modellseite bei Civitai und Hugging Face laden. **Übernehmen** setzt sie ins Formular.
+
 ## [0.16.1.0] - 2026-12-27
 ### Bilder erstellen
 - Neu: Zwischengrößen. **Bildgröße** geht jetzt von 1 bis 4 Megapixel in halben Schritten, **Größer machen** von 1,5- bis 4-fach.

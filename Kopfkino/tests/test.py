@@ -1321,6 +1321,55 @@ def test_nebeneinander():
         assert page.is_hidden("#duoSelected")
 
 
+def test_empfehlung():
+    with kopfkino() as k:
+        page, saved = k.page, lambda: k.stored.get("/userdata/model-advice.json")
+        page.click("#modelName")
+        assert page.is_visible("#adviceForm") and page.is_hidden("#adviceCfg"), "Krea 2 has no CFG"
+        page.click("#adviceUse")
+        k.wait_text("#adviceInfo", "Trag zuerst Werte ein")
+        k.source[KREA] = ({"url": "https://civitai.com/models/7?modelVersionId=2", "title": "Krea", "sha256": "00", "words": []}, 200)
+        k.pages["civitai.com/api/v1/models/7"] = {"description": "<p>Euler, Karras, 40 steps</p>", "modelVersions": [{"id": 1, "description": "<p>30 steps</p>"},
+            {"id": 2, "description": "<p>Upscale: 3 steps, Euler</p><ul><li>Sampler: ER SDE</li><li>Scheduler: Beta</li><li>Steps: 8–12 (fast)</li><li>CFG scale: 1</li></ul><p>Steps: 50</p><img src=x onerror=alert(1)>"}]}
+        page.click("#adviceLoad")  # without a link it looks for the page first
+        k.wait_text("#adviceInfo", "Eingetragen")
+        assert [k.value("#advice" + x) for x in ("Sampler", "Scheduler", "Steps")] == ["er_sde", "beta", "10"] and "Sampler: ER SDE" in k.text("#adviceInfo")
+        assert not saved() and k.value("#steps") == "8", "only looked up so far"
+        page.click("#adviceUse")
+        k.wait_text("#adviceInfo", "10 Schritte, er_sde, beta")
+        assert saved() == {KREA: {"steps": "10", "sampler": "er_sde", "scheduler": "beta"}}
+        assert [k.value("#" + x) for x in ("sampler", "scheduler", "steps")] == ["er_sde", "beta", "10"]
+        page.fill("#adviceSteps", "0")
+        page.click("#tagClose")
+        assert page.is_visible("#adviceForm"), "a wrong value keeps the window open"
+        page.fill("#adviceSteps", "9")
+        page.click("#tagClose")
+        page.wait_for_selector("#tagEditor", state="hidden")
+        assert saved()[KREA]["steps"] == "9"
+        page.click("#modelName")
+        assert k.value("#adviceSteps") == "9"
+        for link, says in [("https://huggingface.co/a/b/tree/main", "keine Werte"), ("https://huggingface.co/a/weg", "nicht mehr"), ("https://example.com/x", "nur mit Links")]:
+            k.pages["huggingface.co/a/b/raw/main/README.md"] = "# Model\nA simple model with normal steps."
+            page.fill("#linkUrl", link)
+            page.click("#adviceLoad")
+            k.wait_text("#adviceInfo", says)
+        page.fill("#adviceSteps", "")
+        page.select_option("#adviceSampler", "")
+        page.select_option("#adviceScheduler", "")
+        page.click("#adviceForm .primary")
+        k.wait_text("#adviceInfo", "Entfernt")
+        assert saved() == {}
+        page.click("#tagClose")
+        page.wait_for_selector("#tagEditor", state="hidden")
+        # Another model than the chosen one, with CFG
+        sdxl = page.evaluate("[...document.querySelector('#model').options].map(o => o.value).find(x => familyOf(x) === 'SDXL')")
+        page.evaluate("file => openEditor(file, true)", sdxl)
+        page.fill("#adviceCfg", "5.5")
+        page.click("#adviceUse")
+        k.wait_text("#adviceInfo", "CFG 5.5")
+        assert k.value("#model") == sdxl and k.value("#cfg") == "5.5"
+
+
 def test_standard():
     """The star beside a value makes it the default of the chosen model only, also after a reload."""
     with kopfkino() as k:

@@ -54,6 +54,7 @@ class Kopfkino:
         self.vault = {"on": False, "ready": False, "has_key": False, "encrypted": 0, "total": 3, "missing": False, "password": False,
                       "job": {"running": False, "encrypt": True, "done": 0, "total": 0, "failed": 0, "error": ""}}
         self.password = ""
+        self.pages = {}  # what other websites answer: address without query -> text or data
         self.source = {}  # what Civitai says about a file: (answer, status)
         self.found = png(white=True)  # what searching a picture or a preview gives
         self.running = False  # jobs never finish while this is set
@@ -66,6 +67,9 @@ class Kopfkino:
             route.fulfill(status=status, json=data)
         if url.scheme == "blob":
             return route.continue_()
+        if url.hostname in ("civitai.com", "huggingface.co"):
+            page = self.pages.get(url.hostname + path)
+            return route.fulfill(status=200 if page else 404, body=page if isinstance(page, str) else json.dumps(page), headers={"access-control-allow-origin": "*"})
         if path == "/extensions/einfache-seite/index.html":
             return route.fulfill(path=APP / "web" / "index.html", content_type="text/html; charset=utf-8")
         if path == "/einfache-seite/families":
