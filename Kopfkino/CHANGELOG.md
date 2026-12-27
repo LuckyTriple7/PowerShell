@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.15.0.2] - 2026-12-27
+### Bilder erstellen
+- Geändert: Beim Bart in **Charakter erschaffen** heißt „Glatt rasiert“ jetzt „Kein Bart“.
+
 ## [0.15.0.1] - 2026-12-27
 ### Bilder erstellen
 - Behoben: Bei **Charakter erschaffen** war die Größe beim Porträt gesperrt. Sie lässt sich jetzt immer auswählen und stellt den Ausschnitt auf „Ganze Figur“.

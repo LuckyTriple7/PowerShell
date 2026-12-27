@@ -1933,6 +1933,8 @@ def test_baukasten():
             assert "Japan" not in note and "Nigeria" not in note or re.search("dark brown|black|gray|salt|white", text.split(" has ")[1]), text
         assert len({x["text"] for x in drawn(50)}) == 50
         # What is chosen counts in every picture
+        pick(sex="Mann", beard="Kein Bart")
+        assert all("completely clean-shaven face" in x["text"] and not re.search("full beard|stubble|goatee|mustache", x["text"]) for x in drawn(100))
         pick(sex="Frau", origin="Afrikanisch", hair="Rot", cut="Bob", height="Groß")
         assert k.value("#maker-shot") == "Ganze Figur" and "Ganze Figur" in k.text("#makerInfo"), "a portrait does not show the height"
         assert page.is_disabled("#maker-beard") and "Glatze" in k.text("#maker-cut") and "Raspelkurz" not in k.text("#maker-cut")
