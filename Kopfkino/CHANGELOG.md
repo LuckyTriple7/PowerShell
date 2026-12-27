@@ -2,6 +2,11 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.20.0.0] - 2026-12-27
+### Bilder erstellen
+- Neu: LoRAs lassen sich direkt in den Fenstern **Charaktere** und **Szenen** ankreuzen, mit Stärke. In **Szenen** steht jetzt auch das Modell. Beides gilt auch im Formular.
+- Gespeicherte Charaktere merken sich die LoRAs mit.
+
 ## [0.19.0.0] - 2026-12-27
 ### Bilder erstellen
 - Neu: **Listen-Editor**. Unter **Eigene Liste → Editor öffnen** lassen sich Kleidung, Frisuren, Länder, Szenen und alle anderen Einträge in einem Formular ergänzen, ändern und löschen, ohne die Datei von Hand zu bearbeiten. Bei Kleidung zeigt er, was im Prompt steht.

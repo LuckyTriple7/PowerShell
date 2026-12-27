@@ -2434,6 +2434,78 @@ def test_herkunft():
         assert not k.errors, k.errors
 
 
+def test_loras_im_fenster():
+    """Model and LoRAs can be chosen in both windows and are the same as in the form."""
+    with kopfkino() as k:
+        page = k.page
+        page.evaluate("loraWords.all['zweite.safetensors'] = 'mia'")
+
+        def pick(window, name):
+            return page.locator(f"#{window} .pickRow", has=page.locator(f"label:has-text('{name}')"))
+
+        def summary(window):
+            return k.text(f"#{window} .pick summary")
+        page.click("#makerOpen")
+        page.wait_for_selector("#maker[open]")
+        assert summary("maker") == "Keine ausgewählt"
+        page.click("#maker .pick summary")
+        assert pick("maker", "zweite").locator("[type=checkbox]").is_disabled() and "bleibt hier aus" in pick("maker", "zweite").text_content(), "the person of a LoRA"
+        assert pick("maker", "alt").count() == 0, "another model"
+        pick("maker", "stil").locator("[type=checkbox]").check()
+        pick("maker", "stil").locator("[type=number]").fill("0.7")
+        pick("maker", "stil").locator("[type=number]").press("Tab")
+        assert summary("maker") == "stil (0,7)" and page.evaluate("chosenLoras()") == [{"name": "stil.safetensors", "strength": 0.7}]
+        pick("maker", "stil").locator("[type=number]").fill("9")
+        page.keyboard.press("Tab")
+        assert summary("maker") == "stil (0,7)", "too strong"
+        # Escape closes the list first, a click beside it too
+        page.keyboard.press("Escape")
+        assert page.is_visible("#maker") and not page.is_visible("#maker .pickRow")
+        page.click("#maker .pick summary")
+        page.click("#makerTitle")
+        assert not page.is_visible("#maker .pickRow")
+        page.evaluate("prompt = () => 'Mit Stil'")
+        page.click("#makerSave")
+        k.wait_text("#makerInfo", "gespeichert")
+        assert k.stored["/userdata/characters.json"]["Mit Stil"]["loras"] == [{"name": "stil.safetensors", "strength": 0.7}]
+        page.fill("#makerCount", "1")
+        page.click("#makerGo")
+        page.wait_for_function("!working && document.querySelector('#status').textContent.startsWith('Fertig')")
+        assert model_chain(k.jobs[-1])[:1] == ["stil.safetensors"], model_chain(k.jobs[-1])
+        # The scenes: a person that is ticked is the one to be seen
+        page.click("#catalogOpen")
+        page.wait_for_selector(".sceneRow")
+        assert summary("catalog") == "stil (0,7)" and k.value("#catalogWho") == "" and k.value("#catalogModel") == KREA
+        page.click("#catalog .pick summary")
+        pick("catalog", "stil").locator("[type=checkbox]").uncheck()
+        pick("catalog", "zweite").locator("[type=checkbox]").check()
+        assert k.value("#catalogWho") == "mia" and summary("catalog") == "zweite (1)"
+        page.click("#catalogTitle")
+        page.check(".sceneRow:has(b:text-is('Kletterhalle')) input")
+        page.click("#catalogGo")
+        page.wait_for_function("!working && document.querySelector('#status').textContent.startsWith('Fertig')")
+        assert "zweite.safetensors" in model_chain(k.jobs[-1]) and "stil.safetensors" not in model_chain(k.jobs[-1])
+        # Another model has other LoRAs
+        page.click("#catalogOpen")
+        page.select_option("#catalogModel", SDXL)
+        assert k.value("#model") == SDXL and summary("catalog") == "Keine ausgewählt" and k.value("#catalogWho") == ""
+        page.click("#catalog .pick summary")
+        assert page.locator("#catalog .pickRow").count() == 1 and pick("catalog", "alt").count() == 1
+        page.click("#catalogClose")
+        # The kept character brings its LoRAs back
+        page.click("#makerOpen")
+        page.select_option("#makerSaved", "Mit Stil")
+        assert summary("maker") == "stil (0,7)" and k.value("#model") == KREA
+        page.click("#makerClose")
+        # A photo that may show a real person: no LoRAs here either
+        assert is_locked(k, png())
+        for window in ("catalog", "maker"):
+            page.click(f"#{window}Open")
+            page.click(f"#{window} .pick summary")
+            assert page.locator(f"#{window} .pickRow").count() == 0 and "gesperrt" in k.text(f"#{window} .pickRows")
+            page.click(f"#{window}Close")
+
+
 def test_charakter_anpassen():
     with kopfkino() as k:
         page = k.page

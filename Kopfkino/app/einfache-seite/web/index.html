@@ -344,7 +344,7 @@ dialog::backdrop { background: #0009; }
 #catalog { width: min(1200px, 96vw); max-width: none; height: 92vh; }
 #catalog[open] { display: flex; flex-direction: column; }
 #catalogTop { display: flex; flex-wrap: wrap; gap: 0 16px; }
-#catalogTop > div { flex: 1 1 280px; }
+#catalogTop > div { flex: 1 1 240px; min-width: 0; }
 #catalogTop label { margin: 12px 0 8px; }
 #catalogList { flex: 1; min-height: 0; margin-top: 16px; padding: 4px; overflow-y: auto; }
 .sceneHead { display: flex; gap: 12px; align-items: center; margin: 20px 0 8px; }
@@ -368,8 +368,18 @@ section:first-child > .sceneHead { margin-top: 0; }
 .ownList p:empty { display: none; }
 .ownList div { display: flex; flex-wrap: wrap; gap: 8px; }
 #makerTop { display: flex; flex-wrap: wrap; gap: 0 16px; }
-#makerTop > div { flex: 1 1 320px; min-width: 0; }
-#makerTop label { margin: 12px 0 4px; }
+#makerTop > div { flex: 1 1 300px; min-width: 0; }
+#makerTop label, #makerTop .fieldName { margin: 12px 0 4px; }
+/* LoRAs in a window: closed like a select, open above what is below */
+.fieldName { display: block; margin: 12px 0 8px; font-weight: 500; }
+.pick { position: relative; }
+.pick > summary { width: 100%; min-height: 40px; margin: 0; padding: 9px 12px; overflow: hidden; font-weight: 400; white-space: nowrap; text-overflow: ellipsis; background: var(--field); border: 1px solid var(--edge); border-radius: 8px; }
+.pick > div { position: absolute; z-index: 2; top: calc(100% + 4px); right: 0; width: max(100%, min(400px, 80vw)); padding: 12px; background: var(--page); border: 1px solid var(--edge); border-radius: 8px; box-shadow: 0 8px 24px #0003; }
+.pickRows { max-height: 320px; overflow-y: auto; }
+.pickRow { display: grid; grid-template-columns: minmax(0, 1fr) 72px; gap: 16px; align-items: center; padding: 6px 4px; }
+#catalogTop .pickRow label, #makerTop .pickRow label { margin: 0; overflow-wrap: anywhere; }
+.pickRow small { display: block; color: var(--second); }
+.pickRow input[type=number] { min-height: 36px; }
 #makerKept { display: flex; gap: 8px; }
 #makerKept select { flex: 1; min-width: 0; }
 #makerFields { flex: 1; min-height: 120px; padding: 4px; overflow-y: auto; }
@@ -959,6 +969,8 @@ section:first-child > .sceneHead { margin-top: 0; }
   <h2 id="catalogTitle">Szenenkatalog</h2>
   <div id="catalogTop">
     <div><label for="catalogWho">Wer ist zu sehen?</label><input id="catalogWho" autocomplete="off" placeholder="Name deiner LoRA oder „eine Frau mit roten Haaren“"></div>
+    <div><label for="catalogModel">Modell</label><select id="catalogModel" autocomplete="off"></select></div>
+    <div><span class="fieldName">LoRAs</span><details class="pick"><summary></summary><div><input type="search" autocomplete="off" aria-label="LoRAs suchen" placeholder="LoRA suchen (Name oder Tag)"><div class="pickRows"></div></div></details></div>
     <div><label for="catalogFind">Szene suchen</label><input type="search" id="catalogFind" autocomplete="off" placeholder="z. B. Strand"></div>
   </div>
   <details class="ownList" data-list="szenen.json">
@@ -975,8 +987,9 @@ section:first-child > .sceneHead { margin-top: 0; }
 <dialog id="maker" aria-labelledby="makerTitle">
   <h2 id="makerTitle">Charakter erschaffen</h2>
   <div id="makerTop">
-    <div><label for="makerSaved">Gespeicherte Auswahl</label><div id="makerKept"><select id="makerSaved" autocomplete="off"></select><button type="button" id="makerSave" title="Merkt sich alle Merkmale, das Modell und die Läufe unter einem Namen">Speichern</button><button type="button" id="makerDelete" hidden>Löschen</button></div></div>
+    <div><label for="makerSaved">Gespeicherte Auswahl</label><div id="makerKept"><select id="makerSaved" autocomplete="off"></select><button type="button" id="makerSave" title="Merkt sich alle Merkmale, das Modell, die LoRAs und die Läufe unter einem Namen">Speichern</button><button type="button" id="makerDelete" hidden>Löschen</button></div></div>
     <div><label for="makerModel">Modell</label><select id="makerModel" autocomplete="off"></select></div>
+    <div><span class="fieldName">LoRAs</span><details class="pick"><summary></summary><div><input type="search" autocomplete="off" aria-label="LoRAs suchen" placeholder="LoRA suchen (Name oder Tag)"><div class="pickRows"></div></div></details></div>
   </div>
   <details class="ownList" data-list="charaktere.json">
     <summary>Eigene Liste</summary>
@@ -1030,7 +1043,7 @@ section:first-child > .sceneHead { margin-top: 0; }
 </dialog>
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
-  <p>Kopfkino <span id="version">0.19.0.0</span><span id="comfyVersion"></span></p>
+  <p>Kopfkino <span id="version">0.20.0.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -3294,6 +3307,48 @@ function showMarks() {
   $("catalogGo").disabled = $("catalogUse").disabled = $("catalogNone").disabled = !count;
   for (const box of $("catalogList").querySelectorAll("section")) box.querySelector(".sceneHead button").textContent = box.querySelector("input:not(:checked)") ? "Alle" : "Keine";
 }
+// Model and LoRAs in the windows. The form keeps them, so they are the same everywhere
+function showPicks(dialog) {
+  const model = dialog.querySelector("#makerModel, #catalogModel"), box = dialog.querySelector(".pick"), [search, list] = box.lastElementChild.children, rows = locked ? [] : loraRows().filter(fits);
+  const off = row => dialog === $("maker") && isFigure(row.dataset.name), ticked = row => !off(row) && row.querySelector("[type=checkbox]").checked;
+  const sum = () => { box.firstElementChild.textContent = rows.filter(ticked).map(row => `${shownName(row.dataset.name)} (${row.querySelector("[type=number]").value.replace(".", ",")})`).join(", ") || "Keine ausgewählt"; };
+  model.replaceChildren(...[...$("model").options].map(o => Object.assign(new Option(o.text, o.value), { disabled: o.disabled })));
+  model.value = $("model").value;
+  search.hidden = rows.length < 9;
+  search.value = "";
+  list.replaceChildren(...rows.sort((a, b) => ticked(b) - ticked(a)).map(row => {
+    const name = row.dataset.name, line = document.createElement("div"), label = document.createElement("label"), words = document.createElement("span"), kept = row.querySelector("[type=number]");
+    const tick = Object.assign(document.createElement("input"), { type: "checkbox", autocomplete: "off", checked: ticked(row), disabled: off(row) });
+    const strength = Object.assign(document.createElement("input"), { type: "number", min: -5, max: 5, step: "any", required: true, autocomplete: "off", value: kept.value, disabled: !tick.checked, ariaLabel: "Stärke von " + shownName(name) });
+    const info = off(row) ? "Person, bleibt hier aus" : wordsOf(name).length ? "Trigger Words: " + wordsOf(name).join(", ") : "";
+    tick.onchange = strength.onchange = () => {
+      if (!strength.checkValidity()) strength.value = kept.value;
+      strength.disabled = !tick.checked;
+      setLora(row, tick.checked, strength.value);
+      sum();
+      if (dialog === $("catalog")) fillWho();
+    };
+    line.className = "pickRow";
+    line.dataset.find = [name, shownName(name), ...tagsOf(name)].join(" ").toLowerCase();
+    label.className = "check";
+    words.append(shownName(name), ...info ? [Object.assign(document.createElement("small"), { textContent: info })] : []);
+    label.append(tick, words);
+    line.append(label, strength);
+    return line;
+  }));
+  if (!rows.length) list.textContent = locked ? "Bei dem Foto im Formular sind LoRAs gesperrt." : "Für dieses Modell ist keine LoRA im Ordner.";
+  search.oninput = () => { for (const line of list.children) line.hidden = !search.value.toLowerCase().split(/\s+/).every(word => line.dataset.find.includes(word)); };
+  sum();
+}
+for (const box of document.querySelectorAll(".pick")) {
+  box.closest("dialog").addEventListener("pointerdown", e => { if (!box.contains(e.target)) box.open = false; });
+  box.closest("dialog").addEventListener("keydown", e => {
+    if (e.key !== "Escape" || !box.open) return;
+    e.preventDefault(); // only the list, not the window
+    box.open = false;
+    box.firstElementChild.focus();
+  });
+}
 // The person whose LoRA is ticked, or undefined
 function tickedFigure() {
   const chosen = chosenLoras().map(x => x.name);
@@ -3301,18 +3356,28 @@ function tickedFigure() {
 }
 const callName = lora => wordsOf(lora)[0] ?? shownName(lora);
 const FROM_PICTURE = "Exactly the same person as in the picture, with the same face and hair, in a new pose and place. New picture:";
-$("catalogOpen").onclick = async () => {
-  await ownScenes.load().catch(() => {}); // saving reports it
-  // The figure of the chosen picture or the person whose LoRA is ticked, unless something else was typed
+// The figure of the chosen picture or the person whose LoRA is ticked, unless something else was typed
+function fillWho() {
   const figure = tickedFigure(), drawn = $("photo").files.length > 0 && !locked && !$("photobox").hidden && !$("second").files.length;
   const who = drawn ? FROM_PICTURE : figure ? callName(figure) : "";
   if ([sceneWho, ""].includes($("catalogWho").value.trim())) $("catalogWho").value = who;
   sceneWho = who;
   $("catalogFind").value = "";
   $("catalogInfo").textContent = drawn ? `Die Figur kommt aus dem ausgewählten Bild.${figure ? ` „${shownName(figure)}“ ist noch angekreuzt und kann das Gesicht verändern.` : ""}` : "";
+}
+$("catalogOpen").onclick = async () => {
+  await Promise.all([lorasReady, ownScenes.load().catch(() => {})]); // saving reports it
+  fillWho();
+  showPicks($("catalog"));
   $("catalog").showModal();
   showCatalog();
-  if (!who) $("catalogWho").focus();
+  if (!sceneWho) $("catalogWho").focus();
+};
+$("catalogModel").onchange = () => {
+  $("model").value = $("catalogModel").value;
+  $("model").onchange();
+  showPicks($("catalog"));
+  fillWho(); // its LoRA may not fit any more
 };
 $("catalogFind").oninput = showCatalog;
 $("catalogNone").onclick = () => { sceneMarks.clear(); showCatalog(); };
@@ -3602,6 +3667,15 @@ $("makerSaved").onchange = () => {
   keepSeed("");
   if (known && !known.disabled) { $("makerModel").value = x.model; $("makerModel").onchange(); }
   else $("makerInfo").textContent = "Das gespeicherte Modell geht gerade nicht, es bleibt beim eingestellten.";
+  if (x.loras && !locked) { // older ones have none and change nothing
+    const rows = loraRows().filter(row => fits(row) && !isFigure(row.dataset.name)), left = x.loras.filter(l => !rows.some(row => row.dataset.name === l.name)).map(l => `„${shownName(l.name)}“`);
+    for (const row of rows) {
+      const kept = x.loras.find(l => l.name === row.dataset.name);
+      setLora(row, !!kept, kept?.strength);
+    }
+    showPicks($("maker"));
+    if (left.length) $("makerInfo").textContent += ` Nicht mehr verfügbar oder nicht passend: ${left.join(", ")}.`;
+  }
   rememberMaker();
   drawAgain();
 };
@@ -3609,7 +3683,7 @@ $("makerSave").onclick = async () => {
   if (!$("makerForm").reportValidity()) return;
   let name = prompt("Name für diese Auswahl:", $("makerSaved").value)?.trim().replace(/\s+/g, " ");
   if (!name) return;
-  const x = { ...makerChoice(), model: $("model").value };
+  const x = { ...makerChoice(), model: $("model").value, loras: chosenLoras().filter(l => !isFigure(l.name)) };
   await characters.load().catch(() => {}); // changeCharacters reports it
   name = Object.keys(characters.all).find(y => y.toLowerCase() === name.toLowerCase()) ?? name;
   if (Object.hasOwn(characters.all, name) && !confirm(`„${name}“ gibt es schon. Überschreiben?`)) return;
@@ -3623,6 +3697,7 @@ $("makerDelete").onclick = async () => {
 $("makerModel").onchange = () => {
   $("model").value = $("makerModel").value;
   $("model").onchange();
+  showPicks($("maker"));
   showMakerInfo();
 };
 function showMakerInfo() {
@@ -3644,8 +3719,7 @@ async function openMaker(values, seed = "") {
   setMaker(values);
   keepSeed(seed);
   showCharacters(seed ? "" : $("makerSaved").value);
-  $("makerModel").replaceChildren(...[...$("model").options].map(o => Object.assign(new Option(o.text, o.value), { disabled: o.disabled })));
-  $("makerModel").value = $("model").value;
+  showPicks($("maker"));
   showMakerInfo();
   if (!$("maker").open) $("maker").showModal();
   drawAgain();
