@@ -1,6 +1,6 @@
 # Kopfkino
 
-Aktuelle Version: **0.17.3.0**. Änderungen stehen in [`CHANGELOG.md`](CHANGELOG.md).
+Aktuelle Version: **0.18.0.0**. Änderungen stehen in [`CHANGELOG.md`](CHANGELOG.md).
 
 Bilder mit KI auf dem eigenen Windows-Rechner erstellen, ohne Konto und ohne Cloud. Kopfkino ist eine einfache deutsche Oberfläche für [ComfyUI](https://github.com/Comfy-Org/ComfyUI). Der Installer richtet alles ein: ComfyUI, die Bildmodelle, die Seite und ein Desktop-Symbol.
 
@@ -203,6 +203,16 @@ Kostenpflichtig: 1000 Schritte kosten etwa 3 $ (Stand Dezember 2026). Die LoRA f
 
 LoRAs von anderen Diensten gehören ohne Umwandeln in den Ordner `loras`. Meldet das Textfenster „lora key not loaded“, passt die Datei nicht zum Modell.
 
+### Länder, Merkmale und Szenen selbst bearbeiten (optional)
+
+Was in **Charaktere** und **Szenen** zur Auswahl steht, ist je eine Textdatei: `charaktere.json` mit Ländern, Hauttönen, Frisuren, Kleidung und allen anderen Merkmalen, `szenen.json` mit dem Szenenkatalog. Das Original bleibt dabei immer unverändert, geladen wird eine geänderte Kopie:
+
+1. Im Fenster **Charaktere** oder **Szenen** auf **Eigene Liste** klicken, dann auf **Kopie des Originals speichern**.
+2. Die Kopie mit dem Editor von Windows oder einem anderen Texteditor öffnen. Ganz oben steht, was die Angaben bedeuten. Für einen neuen Eintrag eine Zeile in derselben Gruppe kopieren und ändern. Zwischen zwei Zeilen steht ein Komma, nach der letzten keins.
+3. **Eigene Liste laden** anklicken und die geänderte Datei auswählen. Steckt ein Fehler darin, sagt Kopfkino, wo, und lässt alles beim Alten.
+
+Kopfkino merkt sich die geladene Liste, auch nach einem Neustart und nach dem Aktualisieren. Nach weiteren Änderungen an der Datei muss sie noch einmal geladen werden. Eine eigene Liste ersetzt das Original ganz: Neue Einträge einer späteren Version stehen nur im Original. **Zurück zum Original** schaltet wieder um.
+
 ### Bilder verschlüsseln (optional)
 
 Ausgeschaltet, bis man es einschaltet. Verschlüsselte Bilder kann nur Kopfkino öffnen, mit demselben Windows-Konto am selben PC. Zusätzliche Programme sind nicht nötig, verschlüsselt wird mit Windows (AES-256).
@@ -245,7 +255,7 @@ Bei hochgeladenen Fotos sind LoRAs, Rebalance und umgebaute Modelle gesperrt, we
 ## Aktualisieren und entfernen
 
 - **Nach neuer Version suchen:** Der Knopf in der Hilfe (Fragezeichen oben rechts) fragt bei GitHub nach neuen Versionen von Kopfkino und ComfyUI. Von allein sucht Kopfkino nicht, und installiert wird dabei nichts.
-- **Aktualisieren:** Neue Version herunterladen, Kopfkino schließen, `Install.cmd` starten und denselben Ordner angeben. Bilder, Modelle, Listen, Favoriten, `kopfkino.ini` und der Schlüssel bleiben erhalten.
+- **Aktualisieren:** Neue Version herunterladen, Kopfkino schließen, `Install.cmd` starten und denselben Ordner angeben. Bilder, Modelle, Listen, Favoriten, `kopfkino.ini`, der Schlüssel und eigene Listen bleiben erhalten.
 - **Vorhandenes ComfyUI:** Wird der Ordner einer portablen ComfyUI-Installation angegeben (mit `ComfyUI` und `python_embeded` darin), benutzt der Installer sie weiter. Getestet ist ComfyUI 0.50.0.
 - **Entfernen:** Verschlüsselte Bilder zuerst im Zahnrad entschlüsseln. Eigene Bilder aus `Bilder` sichern, dann den Installationsordner und das Desktop-Symbol löschen, dazu einen eigenen Modell- oder Bilderordner, falls eingestellt. Mehr legt der Installer nicht an.
 

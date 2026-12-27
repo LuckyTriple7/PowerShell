@@ -77,6 +77,8 @@ class Kopfkino:
             self.errors.append(f"address without /api: {request.method} {path}")  # ComfyUI is going to remove these
         if path == "/extensions/einfache-seite/index.html":
             return route.fulfill(path=APP / "web" / "index.html", headers={"content-type": "text/html; charset=utf-8", "content-security-policy": OFFLINE})
+        if path in ("/extensions/einfache-seite/szenen.json", "/extensions/einfache-seite/charaktere.json"):
+            return route.fulfill(path=APP / "web" / path.rsplit("/", 1)[1], content_type="application/json")
         if path == "/einfache-seite/families":
             return reply({"loras": {k: [v, True, "dat1" if k == "zweite.safetensors" else ""] for k, v in LORAS.items() if k not in self.missing},
                           "models": {k: [v, False, ""] for k, v in FAMILIES.items() if k not in self.missing}})
@@ -137,6 +139,8 @@ class Kopfkino:
             if request.method == "POST":
                 self.stored[path] = request.post_data_json
                 return reply({})
+            if request.method == "DELETE":
+                return route.fulfill(status=204 if self.stored.pop(path, None) else 404)
             return reply(self.stored.get(path, {}), 200 if path in self.stored else 404)
         if path == "/upload/image":
             body = request.post_data_buffer

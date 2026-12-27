@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.18.0.0] - 2026-12-27
+### Bilder erstellen
+- Neu: Länder, Merkmale und Szenen stehen in eigenen Dateien. In den Fenstern **Charaktere** und **Szenen** lässt sich unter **Eigene Liste** eine Kopie speichern, mit einem Texteditor ändern und wieder laden. Das Original bleibt unverändert, und bei einem Fehler zeigt Kopfkino die Stelle.
+
 ## [0.17.3.0] - 2026-12-27
 ### Bilder erstellen
 - Neu: Gruppe **Nordamerikanisch** in **Charakter erschaffen** mit USA und Kanada. Afroamerikanisch und Indigene Nordamerikas stehen jetzt auch dort. Bei **Latino** sind Chile, Dominikanische Republik, Peru, Puerto Rico und Venezuela dazugekommen.

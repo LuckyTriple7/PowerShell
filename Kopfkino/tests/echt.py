@@ -238,6 +238,13 @@ def main():
         assert ask("/api/einfache-seite/unlock", {"password": "falsch"})[0] == 400 and ask("/api/queue")[0] == 423
         assert ask("/api/einfache-seite/unlock", {"password": "geheim1"})[0] == 200 and good("/api/view?type=output&filename=" + old) == plain
         assert b"Kopfkino ist gesperrt" not in good("/extensions/einfache-seite/index.html")
+        assert good("/extensions/einfache-seite/szenen.json")["Hinweis"] and ask.headers["Cache-Control"] == "no-cache"
+        # A list of the user is kept as it was written, and can be removed again
+        assert ask("/api/userdata/eigene-szenen.json")[0] == 404 and good("/api/userdata/eigene-szenen.json?overwrite=true", '{ "ä":\n 1 }'.encode())
+        assert good("/api/userdata/eigene-szenen.json") == {"ä": 1}
+        with urllib.request.urlopen(urllib.request.Request(f"http://127.0.0.1:{PORT}/api/userdata/eigene-szenen.json", method="DELETE"), timeout=30) as r:
+            assert r.status == 204
+        assert ask("/api/userdata/eigene-szenen.json")[0] == 404
 
         # The key for the waiting orders is one of its own, and comes only with an unlocked program
         answer = good("/api/einfache-seite/key")

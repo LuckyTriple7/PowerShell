@@ -1917,6 +1917,74 @@ def test_eigene_ergebnisse():
         k.errors.clear()
 
 
+def test_eigene_listen():
+    """A changed copy of the scenes or the features is loaded, the original stays."""
+    with kopfkino() as k:
+        page = k.page
+        windows = {"szenen.json": "catalog", "charaktere.json": "maker"}
+        text = {name: (APP / "web" / name).read_text(encoding="utf-8") for name in windows}
+
+        def button(name, words):
+            return page.locator(f"[data-list='{name}'] button:text-is('{words}')")
+
+        def load(name, content, works):
+            """Loads it in the window and returns what the page says."""
+            if not page.is_visible(f"#{windows[name]}"):
+                page.keyboard.press("Escape")
+                page.click(f"#{windows[name]}Open")
+            if not button(name, "Eigene Liste laden").is_visible():
+                page.click(f"[data-list='{name}'] summary")
+            page.evaluate("window.before = true")
+            page.set_input_files(f"[data-list='{name}'] input", {"name": "a.json", "mimeType": "application/json", "buffer": content.encode()})
+            if not works:
+                k.wait_text(f"[data-list='{name}'] [role=status]", "nichts geändert")
+                return k.text(f"[data-list='{name}'] [role=status]")
+            page.wait_for_function("!window.before && document.readyState === 'complete'")
+            k.ready()
+            assert page.is_visible(f"#{windows[name]}") and "geladen" in k.text(f"[data-list='{name}'] summary"), "back in the window"
+        scene, land = '{ "Titel": "Straßencafé", ', '{ "Name": "Albanien", '
+        new = '{ "Titel": "Mein Garten", "Format": "3:2", "Text": "sitting in a garden" },\n    '
+        malta = '{ "Name": "Malta", "Englisch": "Maltese", "Aussehen": "Südeuropa", "Hautton": "Oliv" },\n        '
+        assert scene in text["szenen.json"] and land in text["charaktere.json"]
+        page.click("#catalogOpen")
+        page.click("[data-list='szenen.json'] summary")
+        assert button("szenen.json", "Zurück zum Original").is_hidden()
+        with page.expect_download() as got:
+            button("szenen.json", "Kopie des Originals speichern").click()
+        assert got.value.suggested_filename == "meine-szenen.json" and Path(got.value.path()).read_text(encoding="utf-8") == text["szenen.json"]
+        # A mistake: the page says where, and nothing is stored
+        line = text["szenen.json"][:text["szenen.json"].index(scene)].count("\n") + 1
+        for name, old, changed, said in (
+                ("szenen.json", scene, '{ "Titel": "Straßencafé" ', f"in Zeile {line}."), ("szenen.json", 'é", ', 'é, ', "Schreibfehler"), ("szenen.json", None, "[1, 2,]", "Schreibfehler"),
+                ("szenen.json", scene, new + new + scene, "„Mein Garten“ gibt es zweimal"), ("szenen.json", scene, new.replace("3:2", "5:2") + scene, "Format „5:2“"),
+                ("szenen.json", None, text["charaktere.json"], "Aufbau"), ("szenen.json", None, "{}", "keine Szene"),
+                ("charaktere.json", land, malta.replace("Südeuropa", "Mond") + land, "Aussehen „Mond“"), ("charaktere.json", land, malta.replace("Oliv", "Lila") + land, "„Lila“ gibt es bei Hautton nicht"),
+                ("charaktere.json", '"Nase"', '"Nasen"', "„Nase“ fehlt"), ("charaktere.json", None, text["szenen.json"], "Aufbau")):
+            found = load(name, text[name].replace(old, changed, 1) if old else changed, False)
+            assert found.startswith("a.json: ") and said in found, (said, found)
+        assert not [x for x in k.stored if "eigene-" in x]
+        # Without one it is there at once, and stays
+        load("szenen.json", "\ufeff" + text["szenen.json"].replace(scene, new + scene), True)
+        load("charaktere.json", text["charaktere.json"].replace(land, malta + land), True)
+        k.open()
+        assert page.is_hidden("#dataHint") and page.evaluate("CATALOG['Mein Garten'].text") == "sitting in a garden" and page.evaluate("Object.keys(CATALOG).length") == 98
+        page.click("#makerOpen")
+        page.select_option("#maker-origin", "Malta")
+        assert "Maltese" in k.text("#makerText") and k.value("#maker-skin") == "Oliv" and k.value("#maker-hair") == ""
+        # One that no longer fits a later version: the page still works
+        k.stored["/userdata/eigene-szenen.json"] = {"Porträt": [{"Titel": "x"}]}
+        k.open()
+        assert "eigene Liste für Szenen" in k.text("#dataHint") and page.evaluate("Object.keys(CATALOG).length") == 97
+        page.click("#makerOpen")
+        page.click("[data-list='charaktere.json'] summary")
+        page.evaluate("window.before = true")
+        button("charaktere.json", "Zurück zum Original").click()
+        page.wait_for_function("!window.before && document.readyState === 'complete'")
+        k.ready()
+        assert "/userdata/eigene-charaktere.json" not in k.stored and page.evaluate("ORIGINS['Europäisch'].length") == 33
+        assert not k.errors, k.errors
+
+
 def test_katalog():
     with kopfkino() as k:
         known = k.page.evaluate("Object.values(CATALOG)")

@@ -1,0 +1,301 @@
+{
+  "Hinweis": [
+    "Diese Liste ändern: in Kopfkino eine Kopie speichern, die Kopie bearbeiten und dort unter Eigene Liste wieder laden.",
+    "Neues Land: eine Zeile in derselben Gruppe kopieren und ändern. Zwischen zwei Zeilen steht ein Komma, nach der letzten keins.",
+    "Englisch: die Wörter für das Bildmodell. Hautton, Haarfarbe und so weiter: was beim Auswählen eingetragen wird. Was fehlt, bleibt auf Zufällig.",
+    "Aussehen: woraus Kopfkino würfelt, was auf Zufällig steht. Die Listen dazu stehen weiter unten unter Aussehen.",
+    "Merkmale: links der Name in der Auswahl, rechts die englischen Wörter. {hair} steht für Haarstruktur und Haarfarbe, {color} nur für die Farbe.",
+    "Zusatz nach den Wörtern: man oder woman = nur für Männer oder Frauen, loose, curly oder coily = nur für glattes bis lockiges, lockiges oder krauses Haar, rare = wird nie gewürfelt.",
+    "Kleidung: zuerst das Oberteil, dann alles darunter, das nur bei ganzer Figur zu sehen ist. Körperbau: an dritter Stelle die Wörter für ein Porträt.",
+    "Vorhandene Namen nicht umbenennen: Gespeicherte Charaktere und die Seite suchen danach."
+  ],
+  "Herkunft": {
+    "Europäisch": {
+      "egal woher": { "Hautton": "Hell" },
+      "Länder": [
+        { "Name": "Albanien", "Englisch": "Albanian", "Aussehen": "Südeuropa", "Hautton": "Hell", "Haarfarbe": "Dunkelbraun", "Haarstruktur": "Wellig", "Augenfarbe": "Braun" },
+        { "Name": "Belgien", "Englisch": "Belgian", "Aussehen": "Mitteleuropa", "Hautton": "Hell", "Haarfarbe": "Dunkelblond", "Haarstruktur": "Glatt", "Augenfarbe": "Blau" },
+        { "Name": "Bosnien", "Englisch": "Bosnian", "Aussehen": "Südeuropa", "Hautton": "Hell", "Haarfarbe": "Dunkelbraun", "Haarstruktur": "Glatt", "Augenfarbe": "Braun" },
+        { "Name": "Bulgarien", "Englisch": "Bulgarian", "Aussehen": "Südeuropa", "Hautton": "Hell", "Haarfarbe": "Dunkelbraun", "Haarstruktur": "Glatt", "Augenfarbe": "Braun" },
+        { "Name": "Dänemark", "Englisch": "Danish", "Aussehen": "Nordeuropa", "Hautton": "Hell", "Haarfarbe": "Blond", "Haarstruktur": "Glatt", "Augenfarbe": "Blau" },
+        { "Name": "Deutschland", "Englisch": "German", "Aussehen": "Mitteleuropa", "Hautton": "Hell", "Haarfarbe": "Dunkelblond", "Haarstruktur": "Glatt", "Augenfarbe": "Blau" },
+        { "Name": "Estland", "Englisch": "Estonian", "Aussehen": "Nordeuropa", "Hautton": "Sehr hell", "Haarfarbe": "Blond", "Haarstruktur": "Glatt", "Augenfarbe": "Blau" },
+        { "Name": "Finnland", "Englisch": "Finnish", "Aussehen": "Nordeuropa", "Hautton": "Sehr hell", "Haarfarbe": "Blond", "Haarstruktur": "Glatt", "Augenfarbe": "Blau" },
+        { "Name": "Frankreich", "Englisch": "French", "Aussehen": "Mitteleuropa", "Hautton": "Hell", "Haarfarbe": "Braun", "Haarstruktur": "Wellig", "Augenfarbe": "Braun" },
+        { "Name": "Griechenland", "Englisch": "Greek", "Aussehen": "Südeuropa", "Hautton": "Oliv", "Haarfarbe": "Dunkelbraun", "Haarstruktur": "Lockig", "Augenfarbe": "Braun" },
+        { "Name": "Großbritannien", "Englisch": "British", "Aussehen": "Mitteleuropa", "Hautton": "Sehr hell", "Haarfarbe": "Hellbraun", "Haarstruktur": "Glatt", "Augenfarbe": "Blau" },
+        { "Name": "Irland", "Englisch": "Irish", "Aussehen": "Nordeuropa", "Hautton": "Sehr hell", "Haarfarbe": "Hellbraun", "Haarstruktur": "Wellig", "Augenfarbe": "Blau" },
+        { "Name": "Island", "Englisch": "Icelandic", "Aussehen": "Nordeuropa", "Hautton": "Sehr hell", "Haarfarbe": "Blond", "Haarstruktur": "Glatt", "Augenfarbe": "Blau" },
+        { "Name": "Italien", "Englisch": "Italian", "Aussehen": "Südeuropa", "Hautton": "Oliv", "Haarfarbe": "Dunkelbraun", "Haarstruktur": "Wellig", "Augenfarbe": "Braun" },
+        { "Name": "Kroatien", "Englisch": "Croatian", "Aussehen": "Südeuropa", "Hautton": "Hell", "Haarfarbe": "Dunkelbraun", "Haarstruktur": "Glatt", "Augenfarbe": "Braun" },
+        { "Name": "Lettland", "Englisch": "Latvian", "Aussehen": "Nordeuropa", "Hautton": "Hell", "Haarfarbe": "Dunkelblond", "Haarstruktur": "Glatt", "Augenfarbe": "Blau" },
+        { "Name": "Litauen", "Englisch": "Lithuanian", "Aussehen": "Nordeuropa", "Hautton": "Hell", "Haarfarbe": "Dunkelblond", "Haarstruktur": "Glatt", "Augenfarbe": "Blau" },
+        { "Name": "Niederlande", "Englisch": "Dutch", "Aussehen": "Mitteleuropa", "Hautton": "Hell", "Haarfarbe": "Blond", "Haarstruktur": "Glatt", "Augenfarbe": "Blau" },
+        { "Name": "Norwegen", "Englisch": "Norwegian", "Aussehen": "Nordeuropa", "Hautton": "Hell", "Haarfarbe": "Blond", "Haarstruktur": "Glatt", "Augenfarbe": "Blau" },
+        { "Name": "Österreich", "Englisch": "Austrian", "Aussehen": "Mitteleuropa", "Hautton": "Hell", "Haarfarbe": "Dunkelblond", "Haarstruktur": "Glatt", "Augenfarbe": "Blau" },
+        { "Name": "Polen", "Englisch": "Polish", "Aussehen": "Mitteleuropa", "Hautton": "Hell", "Haarfarbe": "Dunkelblond", "Haarstruktur": "Glatt", "Augenfarbe": "Blau" },
+        { "Name": "Portugal", "Englisch": "Portuguese", "Aussehen": "Südeuropa", "Hautton": "Oliv", "Haarfarbe": "Dunkelbraun", "Haarstruktur": "Wellig", "Augenfarbe": "Braun" },
+        { "Name": "Rumänien", "Englisch": "Romanian", "Aussehen": "Südeuropa", "Hautton": "Hell", "Haarfarbe": "Dunkelbraun", "Haarstruktur": "Glatt", "Augenfarbe": "Braun" },
+        { "Name": "Russland", "Englisch": "Russian", "Aussehen": "Mitteleuropa", "Hautton": "Hell", "Haarfarbe": "Dunkelblond", "Haarstruktur": "Glatt", "Augenfarbe": "Blau" },
+        { "Name": "Schweiz", "Englisch": "Swiss", "Aussehen": "Mitteleuropa", "Hautton": "Hell", "Haarfarbe": "Braun", "Haarstruktur": "Glatt", "Augenfarbe": "Blau" },
+        { "Name": "Serbien", "Englisch": "Serbian", "Aussehen": "Südeuropa", "Hautton": "Hell", "Haarfarbe": "Dunkelbraun", "Haarstruktur": "Glatt", "Augenfarbe": "Braun" },
+        { "Name": "Skandinavien", "Englisch": "Swedish", "Aussehen": "Nordeuropa", "Hautton": "Hell", "Haarfarbe": "Blond", "Haarstruktur": "Glatt", "Augenfarbe": "Blau" },
+        { "Name": "Slowakei", "Englisch": "Slovak", "Aussehen": "Mitteleuropa", "Hautton": "Hell", "Haarfarbe": "Hellbraun", "Haarstruktur": "Glatt", "Augenfarbe": "Blau" },
+        { "Name": "Slowenien", "Englisch": "Slovenian", "Aussehen": "Mitteleuropa", "Hautton": "Hell", "Haarfarbe": "Braun", "Haarstruktur": "Glatt", "Augenfarbe": "Blau" },
+        { "Name": "Spanien", "Englisch": "Spanish", "Aussehen": "Südeuropa", "Hautton": "Oliv", "Haarfarbe": "Dunkelbraun", "Haarstruktur": "Wellig", "Augenfarbe": "Braun" },
+        { "Name": "Tschechien", "Englisch": "Czech", "Aussehen": "Mitteleuropa", "Hautton": "Hell", "Haarfarbe": "Dunkelblond", "Haarstruktur": "Glatt", "Augenfarbe": "Blau" },
+        { "Name": "Ukraine", "Englisch": "Ukrainian", "Aussehen": "Mitteleuropa", "Hautton": "Hell", "Haarfarbe": "Hellbraun", "Haarstruktur": "Glatt", "Augenfarbe": "Blau" },
+        { "Name": "Ungarn", "Englisch": "Hungarian", "Aussehen": "Mitteleuropa", "Hautton": "Hell", "Haarfarbe": "Braun", "Haarstruktur": "Glatt", "Augenfarbe": "Braun" }
+      ]
+    },
+    "Nordamerikanisch": {
+      "egal woher": {},
+      "Länder": [
+        { "Name": "USA", "Englisch": "American", "Aussehen": "Mitteleuropa", "Hautton": "Hell" },
+        { "Name": "Kanada", "Englisch": "Canadian", "Aussehen": "Mitteleuropa", "Hautton": "Hell" },
+        { "Name": "Afroamerikanisch", "Englisch": "African American", "Aussehen": "Afrika", "Hautton": "Braun", "Haarfarbe": "Schwarz", "Haarstruktur": "Kraus", "Augenfarbe": "Dunkelbraun" },
+        { "Name": "Indigene Nordamerikas", "Englisch": "Native American", "Aussehen": "Südostasien", "Hautton": "Hellbraun", "Haarfarbe": "Schwarz", "Haarstruktur": "Glatt", "Augenfarbe": "Dunkelbraun" }
+      ]
+    },
+    "Latino": {
+      "egal woher": { "Hautton": "Hellbraun", "Haarfarbe": "Dunkelbraun", "Augenfarbe": "Dunkelbraun" },
+      "Länder": [
+        { "Name": "Argentinien", "Englisch": "Argentinian", "Aussehen": "Südeuropa", "Hautton": "Hell", "Haarfarbe": "Dunkelbraun", "Haarstruktur": "Wellig", "Augenfarbe": "Braun" },
+        { "Name": "Brasilien", "Englisch": "Brazilian", "Aussehen": "Lateinamerika", "Hautton": "Hellbraun", "Haarfarbe": "Dunkelbraun", "Haarstruktur": "Wellig", "Augenfarbe": "Braun" },
+        { "Name": "Chile", "Englisch": "Chilean", "Aussehen": "Lateinamerika", "Hautton": "Oliv", "Haarfarbe": "Dunkelbraun", "Haarstruktur": "Glatt", "Augenfarbe": "Braun" },
+        { "Name": "Dominikanische Republik", "Englisch": "Dominican", "Aussehen": "Lateinamerika", "Hautton": "Hellbraun", "Haarfarbe": "Schwarz", "Haarstruktur": "Lockig", "Augenfarbe": "Dunkelbraun" },
+        { "Name": "Kolumbien", "Englisch": "Colombian", "Aussehen": "Lateinamerika", "Hautton": "Hellbraun", "Haarfarbe": "Dunkelbraun", "Haarstruktur": "Wellig", "Augenfarbe": "Dunkelbraun" },
+        { "Name": "Kuba", "Englisch": "Cuban", "Aussehen": "Lateinamerika", "Hautton": "Hellbraun", "Haarfarbe": "Schwarz", "Haarstruktur": "Lockig", "Augenfarbe": "Dunkelbraun" },
+        { "Name": "Mexiko", "Englisch": "Mexican", "Aussehen": "Lateinamerika", "Hautton": "Hellbraun", "Haarfarbe": "Schwarz", "Haarstruktur": "Glatt", "Augenfarbe": "Dunkelbraun" },
+        { "Name": "Peru", "Englisch": "Peruvian", "Aussehen": "Lateinamerika", "Hautton": "Hellbraun", "Haarfarbe": "Schwarz", "Haarstruktur": "Glatt", "Augenfarbe": "Dunkelbraun" },
+        { "Name": "Puerto Rico", "Englisch": "Puerto Rican", "Aussehen": "Lateinamerika", "Hautton": "Hellbraun", "Haarfarbe": "Dunkelbraun", "Haarstruktur": "Wellig", "Augenfarbe": "Dunkelbraun" },
+        { "Name": "Venezuela", "Englisch": "Venezuelan", "Aussehen": "Lateinamerika", "Hautton": "Hellbraun", "Haarfarbe": "Dunkelbraun", "Haarstruktur": "Wellig", "Augenfarbe": "Dunkelbraun" }
+      ]
+    },
+    "Afrikanisch": {
+      "egal woher": { "Haarfarbe": "Schwarz", "Haarstruktur": "Kraus", "Augenfarbe": "Dunkelbraun" },
+      "Länder": [
+        { "Name": "Nigeria", "Englisch": "Nigerian", "Aussehen": "Afrika", "Hautton": "Dunkelbraun", "Haarfarbe": "Schwarz", "Haarstruktur": "Kraus", "Augenfarbe": "Dunkelbraun" },
+        { "Name": "Senegal", "Englisch": "Senegalese", "Aussehen": "Afrika", "Hautton": "Sehr dunkel", "Haarfarbe": "Schwarz", "Haarstruktur": "Kraus", "Augenfarbe": "Dunkelbraun" },
+        { "Name": "Kenia", "Englisch": "Kenyan", "Aussehen": "Afrika", "Hautton": "Dunkelbraun", "Haarfarbe": "Schwarz", "Haarstruktur": "Kraus", "Augenfarbe": "Dunkelbraun" },
+        { "Name": "Äthiopien", "Englisch": "Ethiopian", "Aussehen": "Ostafrika", "Hautton": "Braun", "Haarfarbe": "Schwarz", "Haarstruktur": "Lockig", "Augenfarbe": "Dunkelbraun" },
+        { "Name": "Afroamerikanisch", "Englisch": "African American", "Aussehen": "Afrika", "Hautton": "Braun", "Haarfarbe": "Schwarz", "Haarstruktur": "Kraus", "Augenfarbe": "Dunkelbraun" }
+      ]
+    },
+    "Naher Osten und Nordafrika": {
+      "egal woher": { "Hautton": "Oliv", "Haarfarbe": "Schwarz", "Augenfarbe": "Dunkelbraun" },
+      "Länder": [
+        { "Name": "Türkei", "Englisch": "Turkish", "Aussehen": "Orient", "Hautton": "Oliv", "Haarfarbe": "Dunkelbraun", "Haarstruktur": "Wellig", "Augenfarbe": "Braun" },
+        { "Name": "Libanon", "Englisch": "Lebanese", "Aussehen": "Orient", "Hautton": "Oliv", "Haarfarbe": "Dunkelbraun", "Haarstruktur": "Wellig", "Augenfarbe": "Braun" },
+        { "Name": "Iran", "Englisch": "Persian", "Aussehen": "Orient", "Hautton": "Oliv", "Haarfarbe": "Schwarz", "Haarstruktur": "Wellig", "Augenfarbe": "Dunkelbraun" },
+        { "Name": "Ägypten", "Englisch": "Egyptian", "Aussehen": "Orient", "Hautton": "Hellbraun", "Haarfarbe": "Schwarz", "Haarstruktur": "Lockig", "Augenfarbe": "Dunkelbraun" },
+        { "Name": "Marokko", "Englisch": "Moroccan", "Aussehen": "Orient", "Hautton": "Oliv", "Haarfarbe": "Schwarz", "Haarstruktur": "Lockig", "Augenfarbe": "Dunkelbraun" }
+      ]
+    },
+    "Asiatisch": {
+      "egal woher": { "Haarfarbe": "Schwarz", "Haarstruktur": "Glatt", "Augenfarbe": "Dunkelbraun", "Augenform": "Mandelförmig" },
+      "Länder": [
+        { "Name": "China", "Englisch": "Chinese", "Aussehen": "Ostasien", "Hautton": "Hell", "Haarfarbe": "Schwarz", "Haarstruktur": "Glatt", "Augenfarbe": "Dunkelbraun", "Augenform": "Mandelförmig" },
+        { "Name": "Japan", "Englisch": "Japanese", "Aussehen": "Ostasien", "Hautton": "Hell", "Haarfarbe": "Schwarz", "Haarstruktur": "Glatt", "Augenfarbe": "Dunkelbraun", "Augenform": "Mandelförmig" },
+        { "Name": "Korea", "Englisch": "Korean", "Aussehen": "Ostasien", "Hautton": "Hell", "Haarfarbe": "Schwarz", "Haarstruktur": "Glatt", "Augenfarbe": "Dunkelbraun", "Augenform": "Mandelförmig" },
+        { "Name": "Vietnam", "Englisch": "Vietnamese", "Aussehen": "Ostasien", "Hautton": "Hellbraun", "Haarfarbe": "Schwarz", "Haarstruktur": "Glatt", "Augenfarbe": "Dunkelbraun", "Augenform": "Mandelförmig" },
+        { "Name": "Thailand", "Englisch": "Thai", "Aussehen": "Südostasien", "Hautton": "Hellbraun", "Haarfarbe": "Schwarz", "Haarstruktur": "Glatt", "Augenfarbe": "Dunkelbraun", "Augenform": "Mandelförmig" },
+        { "Name": "Philippinen", "Englisch": "Filipino", "Aussehen": "Südostasien", "Hautton": "Hellbraun", "Haarfarbe": "Schwarz", "Haarstruktur": "Glatt", "Augenfarbe": "Dunkelbraun", "Augenform": "Mandelförmig" },
+        { "Name": "Indien", "Englisch": "Indian", "Aussehen": "Indien", "Hautton": "Braun", "Haarfarbe": "Schwarz", "Haarstruktur": "Wellig", "Augenfarbe": "Dunkelbraun" }
+      ]
+    },
+    "Weitere": {
+      "Länder": [
+        { "Name": "Polynesien", "Englisch": "Polynesian", "Aussehen": "Südostasien", "Hautton": "Hellbraun", "Haarfarbe": "Schwarz", "Haarstruktur": "Wellig", "Augenfarbe": "Dunkelbraun" },
+        { "Name": "Europäisch und afrikanisch", "Englisch": "{who} of mixed European and African descent", "Aussehen": "Ostafrika", "Hautton": "Hellbraun", "Haarfarbe": "Schwarz", "Haarstruktur": "Lockig", "Augenfarbe": "Braun" },
+        { "Name": "Europäisch und asiatisch", "Englisch": "{who} of mixed European and East Asian descent", "Aussehen": "Ostasien", "Hautton": "Hell", "Haarfarbe": "Dunkelbraun", "Haarstruktur": "Glatt", "Augenfarbe": "Dunkelbraun", "Augenform": "Mandelförmig" }
+      ]
+    }
+  },
+  "Aussehen": {
+    "Nordeuropa": { "Hautton": ["Sehr hell", "Hell"], "Haarfarbe": ["Hellblond", "Blond", "Dunkelblond", "Rot", "Hellbraun"], "Augenfarbe": ["Blau", "Grau", "Grün"], "Haarstruktur": ["Glatt", "Wellig"] },
+    "Mitteleuropa": { "Hautton": ["Sehr hell", "Hell"], "Haarfarbe": ["Blond", "Dunkelblond", "Hellbraun", "Braun", "Dunkelbraun"], "Augenfarbe": ["Blau", "Grau", "Grün", "Haselnuss", "Braun"], "Haarstruktur": ["Glatt", "Wellig"] },
+    "Südeuropa": { "Hautton": ["Hell", "Oliv"], "Haarfarbe": ["Braun", "Dunkelbraun", "Schwarz"], "Augenfarbe": ["Braun", "Dunkelbraun", "Haselnuss", "Grün"], "Haarstruktur": ["Glatt", "Wellig", "Lockig"] },
+    "Lateinamerika": { "Hautton": ["Oliv", "Hellbraun"], "Haarfarbe": ["Braun", "Dunkelbraun", "Schwarz"], "Augenfarbe": ["Braun", "Dunkelbraun", "Haselnuss"], "Haarstruktur": ["Glatt", "Wellig", "Lockig"] },
+    "Orient": { "Hautton": ["Oliv", "Hellbraun"], "Haarfarbe": ["Dunkelbraun", "Schwarz"], "Augenfarbe": ["Braun", "Dunkelbraun", "Haselnuss"], "Haarstruktur": ["Glatt", "Wellig", "Lockig"] },
+    "Afrika": { "Hautton": ["Braun", "Dunkelbraun", "Sehr dunkel"], "Haarfarbe": ["Schwarz"], "Augenfarbe": ["Dunkelbraun", "Braun"], "Haarstruktur": ["Kraus"] },
+    "Ostafrika": { "Hautton": ["Hellbraun", "Braun"], "Haarfarbe": ["Schwarz", "Dunkelbraun"], "Augenfarbe": ["Dunkelbraun", "Braun", "Haselnuss"], "Haarstruktur": ["Lockig", "Kraus"] },
+    "Indien": { "Hautton": ["Hellbraun", "Braun"], "Haarfarbe": ["Schwarz", "Dunkelbraun"], "Augenfarbe": ["Dunkelbraun", "Braun"], "Haarstruktur": ["Glatt", "Wellig"] },
+    "Ostasien": { "Hautton": ["Hell"], "Haarfarbe": ["Schwarz", "Dunkelbraun"], "Augenfarbe": ["Dunkelbraun", "Braun"], "Haarstruktur": ["Glatt"], "Augenform": ["Mandelförmig", "Schmal", "Ohne Lidfalte"] },
+    "Südostasien": { "Hautton": ["Hellbraun", "Oliv"], "Haarfarbe": ["Schwarz", "Dunkelbraun"], "Augenfarbe": ["Dunkelbraun", "Braun"], "Haarstruktur": ["Glatt", "Wellig"], "Augenform": ["Mandelförmig", "Schmal", "Groß und rund"] }
+  },
+  "Merkmale": {
+    "Hautton": {
+      "Sehr hell": "very fair porcelain skin",
+      "Hell": "fair skin",
+      "Oliv": "olive skin",
+      "Hellbraun": "light brown skin",
+      "Braun": "warm brown skin",
+      "Dunkelbraun": "deep brown skin",
+      "Sehr dunkel": "very dark ebony skin"
+    },
+    "Körperbau": {
+      "Schlank": ["a slim build", "", "a slender neck and slim shoulders"],
+      "Durchschnittlich": ["an average build", "", "an average build"],
+      "Sportlich": ["an athletic lean build with toned arms and shoulders", "", "an athletic neck and toned shoulders"],
+      "Muskulös": ["a muscular build with broad shoulders and strong arms", "", "a strong neck and broad muscular shoulders"],
+      "Kräftig": ["a stocky broad build", "", "a thick neck and broad heavy shoulders"],
+      "Kurvig": ["a curvy build with full hips", "woman", "soft rounded shoulders"],
+      "Mollig": ["a chubby soft build with a round belly", "", "a soft full neck and round chubby shoulders"],
+      "Sehr dünn": ["a very thin bony build", "rare", "a thin neck and visible collarbones"],
+      "Sehr dick": ["a very heavy large build", "rare", "a heavy double chin and very wide shoulders"]
+    },
+    "Größe": {
+      "Klein": "short in height",
+      "Mittelgroß": "of average height",
+      "Groß": "tall with long legs"
+    },
+    "Haarfarbe": {
+      "Hellblond": "light blond",
+      "Blond": "golden blond",
+      "Dunkelblond": "dark blond",
+      "Rot": "natural copper red",
+      "Hellbraun": "light brown",
+      "Braun": "chestnut brown",
+      "Dunkelbraun": "dark brown",
+      "Schwarz": "black",
+      "Grau meliert": "salt-and-pepper",
+      "Grau": "silver gray",
+      "Weiß": "white",
+      "Platinblond": "bleached platinum blond",
+      "Rosa": "pastel pink",
+      "Blau": "deep blue"
+    },
+    "Haarstruktur": {
+      "Glatt": "straight",
+      "Wellig": "wavy",
+      "Lockig": "curly",
+      "Kraus": "tightly coiled"
+    },
+    "Frisur": {
+      "Lang und offen": ["long {hair} falling loosely past the shoulders", "woman loose"],
+      "Lang mit Pony": ["long {hair} with full bangs across the forehead", "woman loose"],
+      "Schulterlang": ["shoulder-length {hair} parted in the middle", "woman loose"],
+      "Bob": ["a chin-length bob of {hair}", "woman loose"],
+      "Pixie, sehr kurz": ["a short pixie cut of {hair}", "woman"],
+      "Lange Locken": ["long {hair} with full bouncy curls falling past the shoulders", "woman curly"],
+      "Kurze Locken": ["short {hair} with full soft curls around the face", "woman curly"],
+      "Pferdeschwanz": ["{hair} pulled back into a high ponytail", "woman"],
+      "Dutt": ["{hair} tied into a neat bun at the back of the head", "woman"],
+      "Geflochtener Zopf": ["{hair} in one long braid lying over the shoulder", "woman loose"],
+      "Lange Rastazöpfe": ["long thin {color} box braids", "woman coily"],
+      "Großer Afro": ["a large round afro of {hair}", "woman coily"],
+      "Kurz, Seiten rasiert": ["short {hair} with closely faded sides", "man"],
+      "Seitenscheitel": ["short {hair} combed into a neat side part", "man loose"],
+      "Nach hinten gekämmt": ["medium-length {hair} combed back from the forehead", "man loose"],
+      "Kurz und verwuschelt": ["short tousled {hair} falling slightly over the forehead", "man loose"],
+      "Mittellang": ["chin-length {hair} tucked behind the ears", "man loose"],
+      "Lang": ["long {hair} reaching the shoulders", "man loose"],
+      "Zusammengebunden": ["long {hair} tied into a loose knot at the back of the head", "man loose"],
+      "Locken, kurz": ["short {hair} with full springy curls on top", "man curly"],
+      "Locken, mittellang": ["chin-length {hair} with full loose curls framing the face", "man curly"],
+      "Raspelkurz": ["very short buzz-cut {color} hair", "man"],
+      "Kurzer Afro": ["a short rounded afro of {hair}", "man coily"],
+      "Dreadlocks": ["shoulder-length {color} dreadlocks", "man coily"],
+      "Lichtes Haar": ["thinning {hair} with a receding hairline", "man rare"],
+      "Glatze": ["a clean-shaven bald head", "rare"]
+    },
+    "Bart": {
+      "Kein Bart": "a completely clean-shaven face",
+      "Dreitagebart": "short beard stubble",
+      "Kurzer Vollbart": "a short neatly trimmed full beard",
+      "Kinnbart": "a small goatee",
+      "Schnurrbart": "a thick mustache",
+      "Langer Vollbart": ["a long thick full beard", "rare"]
+    },
+    "Augenfarbe": {
+      "Blau": "blue",
+      "Hellblau": "bright light blue",
+      "Grau": "gray",
+      "Grün": "green",
+      "Haselnuss": "hazel",
+      "Bernstein": "amber",
+      "Braun": "warm brown",
+      "Dunkelbraun": "dark brown"
+    },
+    "Augenform": {
+      "Mandelförmig": "almond-shaped {color} eyes",
+      "Groß und rund": "large round {color} eyes",
+      "Tief liegend": "deep-set {color} eyes",
+      "Schmal": "narrow {color} eyes",
+      "Leichte Schlupflider": "slightly hooded {color} eyes",
+      "Ohne Lidfalte": ["{color} eyes with smooth monolids", "rare"]
+    },
+    "Augenbrauen": {
+      "Dicht und gerade": "thick straight eyebrows",
+      "Sanft geschwungen": "softly arched eyebrows",
+      "Schmal": "thin neat eyebrows",
+      "Buschig": ["bushy eyebrows", "man"]
+    },
+    "Gesichtsform": {
+      "Oval": "an oval face",
+      "Rund": "a round face with full cheeks",
+      "Eckig": "a square face",
+      "Herzförmig": "a heart-shaped face",
+      "Länglich": "a long narrow face",
+      "Hohe Wangenknochen": "an angular face with high cheekbones"
+    },
+    "Nase": {
+      "Gerade": "a straight nose",
+      "Klein, Stupsnase": "a small upturned nose",
+      "Breit": "a broad nose",
+      "Markant mit Höcker": "a prominent nose with a slight bump",
+      "Schmal": "a narrow nose",
+      "Rundlich": "a softly rounded nose"
+    },
+    "Mund": {
+      "Schmale Lippen": "thin lips",
+      "Mittlere Lippen": "medium lips with a clear cupid's bow",
+      "Volle Lippen": "full lips",
+      "Breiter Mund": "a wide mouth"
+    },
+    "Kinn": {
+      "Weich, rund": "a soft rounded chin",
+      "Markant": "a strong defined jaw",
+      "Spitz": "a delicate pointed chin",
+      "Mit Grübchen": "a cleft chin"
+    },
+    "Ausdruck": {
+      "Leichtes Lächeln": "a slight closed-mouth smile",
+      "Neutral": "a calm neutral expression",
+      "Lachend": "a warm open laugh",
+      "Ernst": "a serious focused expression",
+      "Selbstbewusst": "a confident expression and a slightly raised chin"
+    },
+    "Kleidung": {
+      "Weißes T-Shirt, Jeans": ["a plain white cotton T-shirt", "blue jeans and white sneakers"],
+      "Graues T-Shirt, Jeans": ["a plain gray cotton T-shirt", "blue jeans and white sneakers"],
+      "Schwarzes T-Shirt, Jeans": ["a plain black cotton T-shirt", "dark blue jeans and black sneakers"],
+      "Enge Sportkleidung, zeigt den Körperbau": ["a fitted gray athletic T-shirt", "fitted black running shorts and gray running shoes"],
+      "Hemd, dunkle Hose": ["a light blue cotton shirt with the top button open", "dark gray trousers and brown leather shoes"],
+      "Rollkragenpullover, dunkle Hose": ["a dark green fine-knit turtleneck sweater", "black trousers and black leather boots"],
+      "Blazer, dunkle Hose": ["a charcoal gray wool blazer over a white T-shirt", "charcoal gray trousers and black leather shoes"],
+      "Unterwäsche": ["", "rare", { "man": ["no shirt", "only plain gray cotton boxer briefs, bare-chested and barefoot,"], "woman": ["a plain gray cotton bra", "only a plain gray cotton bra and matching briefs, barefoot,"] }]
+    },
+    "Hintergrund": {
+      "Hellgrau": "light gray",
+      "Weiß": "white",
+      "Beige": "warm beige",
+      "Dunkelgrau": "dark gray"
+    }
+  },
+  "Kinn passend zur Gesichtsform": {
+    "Rund": ["Weich, rund", "Mit Grübchen"],
+    "Eckig": ["Markant", "Mit Grübchen"],
+    "Herzförmig": ["Spitz", "Weich, rund"]
+  },
+  "Besonderheiten": {
+    "Sommersprossen": "freckles across the nose and cheeks",
+    "Grübchen": "dimples in both cheeks",
+    "Muttermal": "a small dark mole on the left cheek",
+    "Narbe": "a small pale scar through the right eyebrow",
+    "Brille": "glasses with a thin black metal frame",
+    "Ohrringe": "small silver hoop earrings",
+    "Nasenring": "a small silver nose ring"
+  }
+}
