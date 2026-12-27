@@ -1,6 +1,6 @@
 # Kopfkino
 
-Aktuelle Version: **0.23.0.0**. Änderungen stehen in [`CHANGELOG.md`](CHANGELOG.md).
+Aktuelle Version: **0.24.0.0**. Änderungen stehen in [`CHANGELOG.md`](CHANGELOG.md).
 
 Bilder mit KI auf dem eigenen Windows-Rechner erstellen, ohne Konto und ohne Cloud. Kopfkino ist eine einfache deutsche Oberfläche für [ComfyUI](https://github.com/Comfy-Org/ComfyUI). Der Installer richtet alles ein: ComfyUI, die Bildmodelle, die Seite und ein Desktop-Symbol.
 
@@ -155,7 +155,17 @@ Die Leiste oben bleibt beim Scrollen stehen und springt zu den Bereichen. Mit de
 | **Alt+8** | Charakter erschaffen |
 | **Strg+Enter** | Bild erstellen (im Formular) |
 | **Alt+R** | Zurücksetzen, leert das ganze Formular |
-| **←**, **→**, **Entf** | im geöffneten Bild: neueres, älteres, löschen |
+| **←**, **→** | im geöffneten Bild: neueres, älteres |
+| **Entf** | geöffnetes Bild oder angehakte Bilder in den Papierkorb von **Meine Bilder**, ohne Rückfrage |
+| **Umschalt+Entf** | dieselben Bilder löschen (Papierkorb von Windows) |
+| **Strg+Z** | zuletzt Weggelegtes zurückholen |
+| **O**, **S**, **J**, **T**, **K**, **L** | geöffnetes Bild oder angehakte Bilder: Ordner, Senden, JPG, Tools, Kopieren, Link erstellen |
+| **F**, **E**, **B**, **A** | im geöffneten Bild: Favorit, Einstellungen ins Formular, Bild bearbeiten, Bereich ändern |
+| **P**, **H**, **C** | im geöffneten Bild: Person freistellen, Haltung übernehmen, Charakter anpassen |
+| **2**, **4** | im geöffneten Bild: 2× oder 4× größer machen |
+| **Strg+A**, **V**, **Esc** | bei angehakten Bildern: alle auswählen, zwei vergleichen, Auswahl aufheben |
+
+Steht der Cursor in einem Textfeld, schreiben die Buchstaben ganz normal. Im Papierkorb von **Meine Bilder** löscht **Entf** nach einer Rückfrage. Welche Taste zu einem Knopf gehört, steht auch im Hinweis, wenn die Maus darauf zeigt.
 
 Das Zahnrad oben rechts öffnet die Einstellungen: Ordner, Verschlüsselung und Passwort. Das Fragezeichen öffnet die Hilfe mit Version, Tastenkürzeln und Tipps. Daneben lässt sich zwischen heller und dunkler Ansicht wechseln. Ohne Auswahl gilt die Einstellung von Windows.
 

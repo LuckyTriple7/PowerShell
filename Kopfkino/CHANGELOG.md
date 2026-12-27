@@ -2,6 +2,12 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.24.0.0] - 2026-12-27
+### Meine Bilder
+- Neu: Tasten für fast alle Knöpfe, im geöffneten Bild und bei angehakten Bildern. Sie stehen in der Hilfe und im Hinweis am Knopf.
+- Neu: **In den Papierkorb** auch im geöffneten Bild. **Strg+Z** holt zuletzt Weggelegtes zurück.
+- Geändert: **Entf** legt das geöffnete Bild ohne Rückfrage in den Papierkorb von **Meine Bilder** und zeigt das nächste. Löschen geht jetzt mit **Umschalt+Entf**.
+
 ## [0.23.0.0] - 2026-12-27
 ### LoRAs
 - Neu: Beim Stift neben einer LoRA lassen sich eigene **Trigger Words** eintragen, beliebig viele, je Zeile eines und getrennt vom Rufnamen. Sie stehen dann beim **i**, in **Charaktere** und in **Szenen** zum Anklicken bereit.

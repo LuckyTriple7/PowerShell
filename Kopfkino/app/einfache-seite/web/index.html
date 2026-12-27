@@ -772,7 +772,7 @@ input:not([hidden]) + .pickTags { margin-top: 12px; }
   <button type="button" id="runOpen" hidden>Diesen Trainingslauf laden</button>
   <p id="deleteInfo" role="alert" hidden></p>
   <div id="thumbs"></div>
-  <div id="selection" hidden><span id="selected" role="status"></span><button type="button" id="selectAll" title="Alle Bilder auswählen, die gerade angezeigt werden"></button><select id="moveSelected" aria-label="In Ordner legen" autocomplete="off"></select><button type="button" id="trashSelected">In den Papierkorb</button><button type="button" id="deleteSelected" class="primary">Löschen</button><button type="button" id="sendSelected">Senden an …</button><button type="button" id="jpgSelected" title="Als JPG im Ordner „Downloads“ speichern">Als JPG</button><button type="button" id="toolsSelected" title="Größer machen, zuschneiden, Collage und mehr">Tools</button><button type="button" id="copySelected">Kopieren nach …</button><button type="button" id="shareSelected" hidden>Link erstellen</button><button type="button" id="duoSelected" title="Beide Bilder groß nebeneinander" hidden>Vergleichen</button><button type="button" id="pairSelected" title="Zwei Figuren in ein neues Bild setzen. Das zuerst angehakte ist Bild 1" hidden>Beide als Vorlage nehmen</button><button type="button" id="trainSelected" title="Als Trainingsbilder für eine LoRA speichern">Als Trainingsbilder</button><button type="button" id="unselect">Auswahl aufheben</button></div>
+  <div id="selection" hidden><span id="selected" role="status"></span><button type="button" id="selectAll" title="Alle Bilder auswählen, die gerade angezeigt werden (Taste Strg+A)"></button><select id="moveSelected" data-key="O" aria-label="In Ordner legen" autocomplete="off"></select><button type="button" id="trashSelected">In den Papierkorb</button><button type="button" id="deleteSelected" class="primary">Löschen</button><button type="button" id="sendSelected" data-key="S">Senden an …</button><button type="button" id="jpgSelected" data-key="J" title="Als JPG im Ordner „Downloads“ speichern">Als JPG</button><button type="button" id="toolsSelected" data-key="T" title="Größer machen, zuschneiden, Collage und mehr">Tools</button><button type="button" id="copySelected" data-key="K">Kopieren nach …</button><button type="button" id="shareSelected" data-key="L" hidden>Link erstellen</button><button type="button" id="duoSelected" data-key="V" title="Beide Bilder groß nebeneinander" hidden>Vergleichen</button><button type="button" id="pairSelected" title="Zwei Figuren in ein neues Bild setzen. Das zuerst angehakte ist Bild 1" hidden>Beide als Vorlage nehmen</button><button type="button" id="trainSelected" title="Als Trainingsbilder für eine LoRA speichern">Als Trainingsbilder</button><button type="button" id="unselect" title="Taste Esc">Auswahl aufheben</button></div>
 </details>
 </section>
 <dialog id="browser" aria-labelledby="browserTitle">
@@ -835,10 +835,10 @@ input:not([hidden]) + .pickTags { margin-top: 12px; }
   <button type="button" id="tagClose">Fertig</button>
 </dialog>
 <dialog id="viewer" aria-label="Bild mit Angaben">
-  <nav><button type="button" id="newer">← Neueres</button><button type="button" id="older">Älteres →</button><button type="button" id="star" class="star" aria-pressed="false">Favorit</button><select id="moveShown" aria-label="Ordner dieses Bildes" autocomplete="off"></select><button type="button" id="send">Senden an …</button><button type="button" id="toJpg">Als JPG speichern</button><button type="button" id="toTools" title="Zuschneiden, umwandeln, Hintergrund entfernen und mehr">Tools</button><button type="button" id="copyShown">Kopieren nach …</button><button type="button" id="share" hidden>Link erstellen</button><button type="button" id="delete">Löschen</button><button type="button" id="close">Schließen</button></nav>
+  <nav><button type="button" id="newer">← Neueres</button><button type="button" id="older">Älteres →</button><button type="button" id="star" data-key="F" class="star" aria-pressed="false">Favorit</button><select id="moveShown" data-key="O" aria-label="Ordner dieses Bildes" autocomplete="off"></select><button type="button" id="send" data-key="S">Senden an …</button><button type="button" id="toJpg" data-key="J">Als JPG speichern</button><button type="button" id="toTools" data-key="T" title="Zuschneiden, umwandeln, Hintergrund entfernen und mehr">Tools</button><button type="button" id="copyShown" data-key="K">Kopieren nach …</button><button type="button" id="share" data-key="L" hidden>Link erstellen</button><button type="button" id="trashShown"></button><button type="button" id="delete">Löschen</button><button type="button" id="close">Schließen</button></nav>
   <p id="viewerInfo" role="alert" hidden></p>
   <a id="bigView" target="_blank"><img id="shown" alt=""></a>
-  <div id="reuseBox" hidden><button type="button" id="reuse" class="primary">Einstellungen ins Formular übernehmen</button><button type="button" id="toMaker" title="Öffnet den Baukasten mit allen Merkmalen dieser Person">Charakter anpassen</button><button type="button" id="editWhole">Bild bearbeiten</button><button type="button" id="toSecond" title="Zusammen mit dem Bild im Formular zu einem neuen Bild machen">Als zweites Bild nehmen</button><button type="button" id="cutOut" title="Nur die Person behalten, der Hintergrund wird hellgrau">Person freistellen</button><button type="button" id="repaint">Bereich ändern</button><button type="button" id="toSeries" title="Viele verschiedene Bilder dieser Figur machen, zum Trainieren einer LoRA">Trainingsbilder für LoRA machen</button><button type="button" id="toPose" title="Ein neues Bild mit derselben Körperhaltung machen">Haltung übernehmen</button><div id="enlarge"><button type="button" data-factor="2">2× größer machen</button><button type="button" data-factor="4">4× größer machen</button></div><div id="commentBox"><label for="comment">Kommentar</label><textarea id="comment" maxlength="2000" autocomplete="off" aria-describedby="commentInfo"></textarea><p id="commentInfo" role="status"></p></div></div>
+  <div id="reuseBox" hidden><button type="button" id="reuse" data-key="E" class="primary">Einstellungen ins Formular übernehmen</button><button type="button" id="toMaker" data-key="C" title="Öffnet den Baukasten mit allen Merkmalen dieser Person">Charakter anpassen</button><button type="button" id="editWhole" data-key="B">Bild bearbeiten</button><button type="button" id="toSecond" title="Zusammen mit dem Bild im Formular zu einem neuen Bild machen">Als zweites Bild nehmen</button><button type="button" id="cutOut" data-key="P" title="Nur die Person behalten, der Hintergrund wird hellgrau">Person freistellen</button><button type="button" id="repaint" data-key="A">Bereich ändern</button><button type="button" id="toSeries" title="Viele verschiedene Bilder dieser Figur machen, zum Trainieren einer LoRA">Trainingsbilder für LoRA machen</button><button type="button" id="toPose" data-key="H" title="Ein neues Bild mit derselben Körperhaltung machen">Haltung übernehmen</button><div id="enlarge"><button type="button" data-factor="2" data-key="2">2× größer machen</button><button type="button" data-factor="4" data-key="4">4× größer machen</button></div><div id="commentBox"><label for="comment">Kommentar</label><textarea id="comment" maxlength="2000" autocomplete="off" aria-describedby="commentInfo"></textarea><p id="commentInfo" role="status"></p></div></div>
   <dl id="facts" class="facts"></dl>
 </dialog>
 <dialog id="duo" aria-label="Zwei Bilder nebeneinander">
@@ -1062,7 +1062,7 @@ input:not([hidden]) + .pickTags { margin-top: 12px; }
 </dialog>
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
-  <p>Kopfkino <span id="version">0.23.0.0</span><span id="comfyVersion"></span></p>
+  <p>Kopfkino <span id="version">0.24.0.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -1078,7 +1078,13 @@ input:not([hidden]) + .pickTags { margin-top: 12px; }
     <dt>Alt+R</dt><dd>Zurücksetzen, leert das ganze Formular</dd>
     <dt>Strg+Enter</dt><dd>Bild erstellen, wenn der Cursor im Formular steht</dd>
     <dt>← und →</dt><dd>Zwischen den gerade erstellten Bildern wechseln, wenn der Cursor in keinem Feld steht. Im geöffneten Bild: neueres und älteres. Geht auch in der Großansicht</dd>
-    <dt>Entf</dt><dd>Im geöffneten Bild: löschen</dd>
+    <dt>Entf</dt><dd>Geöffnetes Bild oder angehakte Bilder in den Papierkorb von „Meine Bilder“, ohne Rückfrage</dd>
+    <dt>Umschalt+Entf</dt><dd>Dieselben Bilder löschen, sie kommen in den Papierkorb von Windows</dd>
+    <dt>Strg+Z</dt><dd>Zuletzt Weggelegtes zurückholen, wenn „Meine Bilder“ offen ist</dd>
+    <dt>O, S, J, T, K, L</dt><dd>Geöffnetes Bild oder angehakte Bilder: in einen Ordner legen, senden, als JPG speichern, Tools, kopieren, Link erstellen</dd>
+    <dt>F, E, B, A, P, H, C</dt><dd>Im geöffneten Bild: Favorit, Einstellungen ins Formular, Bild bearbeiten, Bereich ändern, Person freistellen, Haltung übernehmen, Charakter anpassen</dd>
+    <dt>2 und 4</dt><dd>Im geöffneten Bild: 2× oder 4× größer machen</dd>
+    <dt>Strg+A, V, Esc</dt><dd>Wenn Bilder angehakt sind: alle angezeigten auswählen, zwei vergleichen, Auswahl aufheben</dd>
     <dt>Strg+Umschalt+R</dt><dd>Seite neu laden, nach jeder Aktualisierung nötig</dd>
   </dl>
   <h3>Gut zu wissen</h3>
@@ -4432,6 +4438,7 @@ async function showPicture(i) {
   $("facts").replaceChildren();
   $("reuseBox").hidden = $("viewerInfo").hidden = true;
   showStar();
+  showBin($("trashShown"), $("delete"), isTrashed(name));
   if (!$("viewer").open) $("viewer").showModal();
   let rows, person = null, settings = null, cut = null, read = false, comment = null;
   try {
@@ -4766,7 +4773,7 @@ async function removePictures(names) {
 const trash = loraStore("picture-trash.json"), isTrashed = name => Object.hasOwn(trash.all, name);
 let trashQueue = Promise.resolve();
 function trashPictures(names, on, hideInfo = true) {
-  const info = $("deleteInfo");
+  const info = $($("viewer").open ? "viewerInfo" : "deleteInfo");
   return trashQueue = trashQueue.then(async () => {
     let done = true;
     try {
@@ -4781,10 +4788,48 @@ function trashPictures(names, on, hideInfo = true) {
     return done;
   });
 }
-$("trashSelected").onclick = () => trashPictures(ticked().map(x => x.closest("div").dataset.name), folder !== "trash");
+// What was put away by hand, the last one at the end; a picture replaced by a new one is not among them
+const binned = [];
+async function putAway(names) {
+  const done = await trashPictures(names, true);
+  if (done) binned.push(names);
+  return done;
+}
+async function takeBack() {
+  let names = [];
+  while (binned.length && !names.length) names = binned.pop().filter(x => isTrashed(x) && pictures.includes(x));
+  if (!names.length) return;
+  if (!await trashPictures(names, false)) return void binned.push(names);
+  const large = $("viewer").open, info = $(large ? "viewerInfo" : "importInfo");
+  if (large && passes(names[0])) showPicture(pictures.indexOf(names[0])); // hides the old message at once
+  info.textContent = names.length === 1 ? "1 Bild zurückgeholt." : `${names.length} Bilder zurückgeholt.`;
+  info.hidden = false;
+}
+function showBin(bin, remove, inTrash) {
+  bin.textContent = inTrash ? "Wiederherstellen" : "In den Papierkorb";
+  bin.title = inTrash ? "" : "Taste Entf, Strg+Z holt es zurück";
+  remove.title = `In den Papierkorb von Windows (Taste ${inTrash ? "Entf" : "Umschalt+Entf"})`;
+}
+$("trashSelected").onclick = () => {
+  const names = ticked().map(x => x.closest("div").dataset.name);
+  return folder === "trash" ? trashPictures(names, false) : putAway(names);
+};
+$("trashShown").onclick = async () => {
+  const name = pictures[current];
+  $("trashShown").disabled = true; // or a fast second key would skip a picture
+  const done = await (isTrashed(name) ? trashPictures([name], false) : putAway([name]));
+  $("trashShown").disabled = false;
+  if (done && $("viewer").open && pictures[current] === name) moveOn(current);
+};
 $("trashEmpty").onclick = () => removePictures(pictures.filter(isTrashed));
 
-// Takes a deleted picture out of the page; the large view moves on to the next one
+// The large view leaves a picture that is gone: to the next older one, else to a newer one
+function moveOn(from) {
+  const older = neighbour(from, 1), next = older < 0 ? neighbour(current, -1) : older;
+  if (next < 0) $("viewer").close();
+  else showPicture(next);
+}
+// Takes a deleted picture out of the page
 function dropPicture(name) {
   const at = pictures.indexOf(name), shown = pictures[current];
   if (at < 0) return;
@@ -4794,11 +4839,7 @@ function dropPicture(name) {
   countPictures();
   if (!$("viewer").open) current = 0;
   else if (shown !== name) current = pictures.indexOf(shown);
-  else {
-    const older = neighbour(at - 1, 1), next = older < 0 ? neighbour(at, -1) : older;
-    if (next < 0) $("viewer").close();
-    else showPicture(next);
-  }
+  else moveOn(at - 1);
 }
 $("close").onclick = () => $("viewer").close();
 
@@ -5644,10 +5685,25 @@ halves.forEach((half, i) => {
 $("duoClose").onclick = () => $("duo").close();
 // On the document, because a button that gets disabled loses the focus to the page
 document.onkeydown = e => {
-  if (!$("viewer").open || document.querySelector("dialog[open]:not(#viewer)") || e.target.matches("select, textarea")) return; // there the keys choose a folder or change the comment
-  const button = { ArrowLeft: "newer", ArrowRight: "older", Delete: "delete" }[e.key];
-  if (button) $(button).click();
+  if (document.querySelector("dialog[open]:not(#viewer)") || e.target.matches("input:not([type=checkbox]), select, textarea") || e.altKey || e.metaKey) return; // there the keys choose a folder or write
+  const large = $("viewer").open, key = e.key.toLowerCase(), bar = !large && !$("selection").hidden;
+  if (e.ctrlKey) {
+    if (e.shiftKey || e.repeat || !(key === "z" && $("gallery").open && binned.length || key === "a" && bar)) return;
+    e.preventDefault();
+    return void (key === "z" ? takeBack() : $("selectAll").click());
+  }
+  if (!large && !bar) return;
+  const gone = e.shiftKey || (large ? isTrashed(pictures[current]) : folder === "trash");
+  const button = e.key === "Delete" ? $(large ? gone ? "delete" : "trashShown" : gone ? "deleteSelected" : "trashSelected")
+    : e.shiftKey ? null : large && e.key === "ArrowLeft" ? $("newer") : large && e.key === "ArrowRight" ? $("older") : bar && e.key === "Escape" ? $("unselect")
+    : [...$(large ? "viewer" : "selection").querySelectorAll("[data-key]")].find(x => x.dataset.key.toLowerCase() === key);
+  if (!button || button.disabled || !button.getClientRects().length || e.repeat && !e.key.startsWith("Arrow")) return;
+  e.preventDefault();
+  if (!button.matches("select")) return button.click();
+  button.focus();
+  button.showPicker();
 };
+for (const x of document.querySelectorAll("[data-key]")) x.title = x.title ? `${x.title} (Taste ${x.dataset.key})` : "Taste " + x.dataset.key;
 
 // Folders exist only here: the files stay where they are, because changed parts refer to their original by its name.
 // Kept as folder name -> file names, a subfolder as "Folder/Subfolder". Keys: "all", "none", "trash", "f:" + name with everything below it and "n:" + name for what lies in no subfolder of it
@@ -5677,7 +5733,7 @@ function showFolders() {
   $("thumbs").classList.toggle("trash", inTrash);
   $("trashEmpty").hidden = !inTrash || !hidden;
   $("folderNew").hidden = $("moveSelected").hidden = inTrash;
-  $("trashSelected").textContent = inTrash ? "Wiederherstellen" : "In den Papierkorb";
+  showBin($("trashSelected"), $("deleteSelected"), inTrash);
   $("folderRename").hidden = $("folderInto").hidden = $("folderDelete").hidden = !own;
   $("folderSub").hidden = !inside;
   for (const x of document.querySelectorAll("#moveSelected [value=sub], #moveShown [value=sub]")) {
@@ -5751,6 +5807,7 @@ async function movePictures(names, key) {
 }
 $("moveSelected").onchange = async () => {
   const key = $("moveSelected").value, boxes = ticked();
+  $("moveSelected").blur(); // in the list the keys choose a folder, afterwards they work again
   $("moveSelected").value = "";
   if (!await movePictures(boxes.map(x => x.closest("div").dataset.name), key)) return;
   for (const x of boxes) x.checked = false;
@@ -5758,6 +5815,7 @@ $("moveSelected").onchange = async () => {
 };
 $("moveShown").onchange = async () => {
   const name = pictures[current], info = $("viewerInfo");
+  $("moveShown").blur();
   if (!await movePictures([name], $("moveShown").value)) return showFolder();
   if (pictures[current] !== name) return; // already leafed on
   const key = folderOf(name);
@@ -5903,7 +5961,7 @@ function pictureBox(name) {
   button.className = "open";
   // Once something is ticked, a click anywhere on a picture ticks it too
   button.onclick = () => ticked().length ? tick.click() : showPicture(pictures.indexOf(name));
-  Object.assign(bin, { className: "delete bin", onclick: () => folder === "trash" ? removePictures([name]) : trashPictures([name], true) });
+  Object.assign(bin, { className: "delete bin", onclick: () => folder === "trash" ? removePictures([name]) : putAway([name]) });
   nameBin(bin, name);
   box.hidden = !passes(name); // before the details are read, so nothing from the bin shows up meanwhile
   Object.assign(back, { className: "delete restore", title: "Wiederherstellen", ariaLabel: name + " wiederherstellen", onclick: () => trashPictures([name], false) });
@@ -6717,7 +6775,7 @@ async function showResult(button, { url, seed, note, english, again, replaces, v
 // Puts the picture behind a link into the own bin; returns whether that worked
 async function discard(button, link, status) {
   button.disabled = true;
-  const done = await trashPictures([new URL(link.href).searchParams.get("filename")], true);
+  const done = await putAway([new URL(link.href).searchParams.get("filename")]);
   button.disabled = false;
   status.textContent = done ? "Das Bild liegt im Papierkorb. Zurückholen kannst du es unter „Meine Bilder“." : "Der Papierkorb konnte nicht gespeichert werden. Läuft das Programm noch?";
   return done;

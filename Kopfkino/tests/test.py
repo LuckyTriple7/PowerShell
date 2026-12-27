@@ -998,6 +998,113 @@ def test_trainingsbilder():
         assert page.evaluate(captions) == scenes[-1:]
 
 
+def test_tasten():
+    """Keys for the buttons of the open picture and of the ticked ones; never while writing."""
+    with kopfkino() as k:
+        page, press, asked = k.page, k.page.keyboard.press, []
+        page.on("dialog", lambda d: asked.append(d.message))
+        for text in ("Eins", "Zwei", "Drei", "Vier"):
+            k.create(text)
+        one, two, three, four = k.pictures
+
+        def shown():
+            return page.evaluate("document.querySelector('#viewer').open ? document.querySelector('#shown').alt : null")
+
+        def shows(name):
+            page.wait_for_function("name => (document.querySelector('#viewer').open ? document.querySelector('#shown').alt : null) === name", arg=name)
+
+        def bin_is(*names):
+            page.wait_for_function("names => Object.keys(trash.all).sort().join() === names", arg=",".join(sorted(names)))
+            assert sorted(k.stored.get("/userdata/picture-trash.json", {})) == sorted(names)
+        k.gallery(three)
+        page.wait_for_selector("#reuseBox", state="visible")
+        assert page.get_attribute("#star", "title") == "Taste F" and page.get_attribute("#toJpg", "title").endswith("Taste J")
+        press("f")
+        page.wait_for_selector("#star[aria-pressed=true]")
+        press("Shift+F")
+        press("Control+f")
+        page.wait_for_timeout(100)
+        assert page.get_attribute("#star", "aria-pressed") == "true"
+        # Writing stays writing
+        page.fill("#comment", "")
+        page.focus("#comment")
+        page.keyboard.type("fsjt")
+        press("Delete")
+        press("Control+z")
+        assert shown() == three and page.is_hidden("#painter") and page.get_attribute("#star", "aria-pressed") == "true"
+        page.fill("#comment", "")
+        page.focus("#close")
+        press("o")
+        assert page.evaluate("document.activeElement.id") == "moveShown"
+        press("Escape")
+        page.evaluate("document.activeElement.blur()")
+        assert shown() == three
+        press("a")
+        page.wait_for_selector("#painter[open]")
+        press("j")  # belongs to the window on top
+        page.click("#paintClose")
+        page.click(f"#thumbs > div[data-name='{three}'] .open")
+        shows(three)
+        # Away without a question, on to the older one, at the end back to a newer one
+        press("Delete")
+        bin_is(three)
+        shows(two)
+        press("Delete")
+        bin_is(three, two)
+        shows(one)
+        press("Delete")
+        bin_is(three, two, one)
+        shows(four)
+        assert not asked and not k.deleted
+        press("Control+z")
+        bin_is(three, two)
+        shows(one)
+        assert "1 Bild zurückgeholt" in k.text("#viewerInfo")
+        press("Shift+Delete")
+        shows(four)
+        assert len(asked) == 1 and k.deleted == [one]
+        press("Control+z")
+        bin_is(three)
+        shows(two)
+        press("Escape")
+        page.wait_for_function("!document.querySelector('#viewer').open")
+        # The ticked ones
+        press("Delete")
+        press("s")
+        page.wait_for_timeout(100)
+        assert len(asked) == 1 and page.locator("dialog[open]").count() == 0, "nothing ticked"
+        page.check(f"#thumbs > div[data-name='{four}'] input")
+        press("Control+a")
+        assert k.text("#selected") == "2 ausgewählt"
+        press("v")
+        page.wait_for_selector("#duo[open]")
+        press("Escape")
+        page.wait_for_selector("#duo", state="hidden")
+        assert k.text("#selected") == "2 ausgewählt", "only the window on top"
+        page.focus("#byText")
+        press("Delete")
+        press("Control+a")
+        page.evaluate("document.activeElement.blur()")
+        press("Escape")
+        assert page.is_hidden("#selection")
+        page.check(f"#thumbs > div[data-name='{four}'] input")
+        press("Control+a")
+        press("Delete")
+        bin_is(four, three, two)
+        press("Control+z")
+        bin_is(three)
+        assert k.text("#importInfo") == "2 Bilder zurückgeholt." and len(asked) == 1
+        # In the bin Del really deletes
+        page.click("#folders button:has-text('Papierkorb')")
+        page.click(f"#thumbs > div[data-name='{three}'] .open")
+        shows(three)
+        assert k.text("#trashShown") == "Wiederherstellen"
+        press("Delete")
+        page.wait_for_function("!document.querySelector('#viewer').open")
+        bin_is()
+        assert len(asked) == 2 and k.deleted == [one, three]
+
+
 def test_ganzer_koerper():
     """Training pictures from two pictures of one figure: the face from one, the body from the other."""
     with kopfkino() as k:
