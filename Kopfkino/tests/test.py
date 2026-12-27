@@ -2631,6 +2631,62 @@ def test_loras_im_fenster():
         assert len(k.jobs) == jobs + 1 and not {"stil.safetensors", "zweite.safetensors"} & set(model_chain(k.jobs[-1]))
 
 
+def test_trigger_words():
+    """Both windows put the trigger words before the prompt and offer those of the ticked LoRAs."""
+    with kopfkino() as k:
+        page = k.page
+        page.evaluate("loraTriggers.all['stil.safetensors'] = ['kinolook7', 'film grain']")
+
+        def offered(window):
+            return page.eval_on_selector_all(f"#{window} .triggers button", "all => all.map(x => x.textContent)")
+
+        def done():
+            page.wait_for_function("!working && document.querySelector('#status').textContent.startsWith('Fertig')")
+        page.click("#makerOpen")
+        page.wait_for_selector("#maker[open]")
+        plain = k.text("#makerText")
+        assert offered("maker") == [] and page.is_hidden("#maker .triggers .choices")
+        page.click("#maker .pick summary")
+        page.check("#maker .pickRow:has(label:has-text('stil')) [type=checkbox]")
+        assert offered("maker") == ["+ kinolook7", "+ film grain"] and k.text("#makerText") == plain, "nothing by itself"
+        page.click("#makerTitle")
+        page.click("#maker .triggers button")
+        assert k.value("#makerTriggers") == "kinolook7" and offered("maker") == ["+ film grain"] and k.text("#makerText") == "kinolook7, " + plain
+        page.fill("#makerTriggers", " mein  Wort , kinolook7, ")
+        assert k.text("#makerText") == "mein Wort, kinolook7, " + plain
+        page.fill("#makerCount", "2")
+        page.evaluate("prompt = () => 'Mit Wort'")
+        page.click("#makerSave")
+        k.wait_text("#makerInfo", "gespeichert")
+        page.click("#makerGo")
+        done()
+        texts = [g["prompt"]["inputs"]["text"] for g in k.jobs]
+        assert len(set(texts)) == 2 and all(x.startswith("mein Wort, kinolook7, Head-and-shoulders photo") for x in texts), texts
+        assert k.jobs[0]["save"]["_meta"]["person"]["triggers"] == "mein Wort, kinolook7"
+        # Still there after a reload, gone with a reset, back with the kept character
+        k.open()
+        page.click("#makerOpen")
+        page.wait_for_selector("#maker[open]")
+        assert k.text("#makerText").startswith("mein Wort, kinolook7, Head")
+        page.click("#makerReset")
+        assert k.value("#makerTriggers") == "" and k.text("#makerText").startswith("Head")
+        page.select_option("#makerSaved", "Mit Wort")
+        assert k.text("#makerText").startswith("mein Wort, kinolook7, Head")
+        page.click("#makerClose")
+        # The scenes: before the one to be seen; a word that is there already is not offered again
+        page.evaluate("loraTriggers.all['stil.safetensors'] = ['kinolook7', 'film grain']")
+        page.click("#catalogOpen")
+        page.wait_for_selector(".sceneRow")
+        assert offered("catalog") == ["+ kinolook7", "+ film grain"]
+        page.fill("#catalogWho", "kinolook7 man")
+        assert offered("catalog") == ["+ film grain"]
+        page.click("#catalog .triggers button")
+        page.check(".sceneRow:has(b:text-is('Kletterhalle')) input")
+        page.click("#catalogGo")
+        done()
+        assert k.value("#scene") == "film grain, kinolook7 man" and k.jobs[-1]["prompt"]["inputs"]["text"].startswith("film grain, kinolook7 man")
+
+
 def test_charakter_anpassen():
     with kopfkino() as k:
         page = k.page
@@ -2638,8 +2694,8 @@ def test_charakter_anpassen():
         wrong = page.evaluate("""() => { const all = []; for (const shot of ['Porträt', 'Oberkörper', 'Ganze Figur']) for (const dress of ['', 'Unterwäsche']) {
             setMaker({ shot, dress, marks: ['Brille', 'Narbe'] }); all.push(...drawPeople(150)); }
             setMaker();
-            return all.flatMap(({ text, chosen }) => { const read = readPerson(withExtra(text, 'eine Kette'));
-                return Object.entries({ ...chosen, extra: 'eine Kette' }).filter(([id, x]) => String(read[id]) !== String(x) && !(id === 'curl' && !/(straight|wavy|curly|coiled) [a-z -]+ hair/.test(text)) && !(id === 'hair' && chosen.cut === 'Glatze')).map(x => [x, read[x[0]], text]); }); }""")
+            return all.flatMap(({ text, chosen }, i) => { const triggers = i % 2 ? 'kinolook7, film grain' : '', read = readPerson(withTriggers(triggers, withExtra(text, 'eine Kette')));
+                return Object.entries({ ...chosen, extra: 'eine Kette', triggers }).filter(([id, x]) => String(read[id]) !== String(x) && !(id === 'curl' && !/(straight|wavy|curly|coiled) [a-z -]+ hair/.test(text)) && !(id === 'hair' && chosen.cut === 'Glatze')).map(x => [x, read[x[0]], text]); }); }""")
         assert not wrong, wrong[:3]
         odd = page.evaluate("""() => Array.from({ length: 20 }, () => drawPeople(50)).flat().filter(({ chosen: x }) => ![x.curl, ""].includes(curlOf(x.cut)) || x.curl === "Kraus" && MAKER_FIELDS.cut[1].find(y => y[0] === x.cut)[2].includes("loose")).map(x => x.note)""")
         assert not odd, odd[:3]

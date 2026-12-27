@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.22.0.0] - 2026-12-27
+### Bilder erstellen
+- Neu: Feld **Trigger Words** in **Charaktere** und **Szenen**. Was dort steht, kommt vor den Prompt. Bekannte Wörter der angekreuzten LoRAs stehen darunter und lassen sich anklicken. **Charaktere** merkt sie sich beim Speichern mit.
+
 ## [0.21.1.0] - 2026-12-27
 ### Bilder erstellen
 - Geändert: In **Charaktere** lassen sich auch LoRAs von Personen ankreuzen und mitspeichern. Kopfkino weist darauf hin, dass dann alle Läufe ein ähnliches Gesicht haben.

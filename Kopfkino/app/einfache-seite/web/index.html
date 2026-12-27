@@ -381,6 +381,7 @@ section:first-child > .sceneHead { margin-top: 0; }
 .pick > div { position: absolute; z-index: 2; top: calc(100% + 4px); right: 0; width: max(100%, min(400px, 80vw)); padding: 12px; background: var(--page); border: 1px solid var(--edge); border-radius: 8px; box-shadow: 0 8px 24px #0003; }
 .pickTags { max-height: 116px; margin: 0 0 8px; overflow-y: auto; }
 input:not([hidden]) + .pickTags { margin-top: 12px; }
+.triggers .choices { max-height: 116px; margin: 8px 0 0; overflow-y: auto; }
 .pickRows { max-height: 320px; overflow-y: auto; }
 .pickRow { display: grid; grid-template-columns: minmax(0, 1fr) 72px; gap: 16px; align-items: center; padding: 6px 4px; }
 #catalogTop .pickRow label, #makerTop .pickRow label { margin: 0; overflow-wrap: anywhere; }
@@ -978,6 +979,7 @@ input:not([hidden]) + .pickTags { margin-top: 12px; }
     <div><span class="fieldName">Bild der Figur (optional)</span><div id="catalogPicture"><img id="catalogShown" alt="Bild der Figur" hidden><button type="button" id="catalogPick"></button><button type="button" id="catalogDrop" title="Bild entfernen" aria-label="Bild entfernen">✕</button></div></div>
     <div><label for="catalogModel">Modell</label><select id="catalogModel" autocomplete="off"></select></div>
     <div><span class="fieldName">LoRAs</span><details class="pick"><summary></summary><div><input type="search" autocomplete="off" aria-label="LoRAs suchen" placeholder="LoRA suchen (Name oder Tag)"><div class="choices pickTags" role="group" aria-label="LoRAs nach Tags filtern"></div><div class="pickRows"></div></div></details></div>
+    <div class="triggers"><label for="catalogTriggers">Trigger Words (optional)</label><input id="catalogTriggers" maxlength="300" autocomplete="off" placeholder="kommen vor den Prompt"><div class="choices" role="group" aria-label="Trigger Words der angekreuzten LoRAs einsetzen"></div></div>
     <div><label for="catalogFind">Szene suchen</label><input type="search" id="catalogFind" autocomplete="off" placeholder="z. B. Strand"></div>
   </div>
   <details class="ownList" data-list="szenen.json">
@@ -994,9 +996,10 @@ input:not([hidden]) + .pickTags { margin-top: 12px; }
 <dialog id="maker" aria-labelledby="makerTitle">
   <h2 id="makerTitle">Charakter erschaffen</h2>
   <div id="makerTop">
-    <div><label for="makerSaved">Gespeicherte Auswahl</label><div id="makerKept"><select id="makerSaved" autocomplete="off"></select><button type="button" id="makerSave" title="Merkt sich alle Merkmale, das Modell, die LoRAs und die Läufe unter einem Namen">Speichern</button><button type="button" id="makerDelete" hidden>Löschen</button></div></div>
+    <div><label for="makerSaved">Gespeicherte Auswahl</label><div id="makerKept"><select id="makerSaved" autocomplete="off"></select><button type="button" id="makerSave" title="Merkt sich alle Merkmale, das Modell, die LoRAs, ihre Trigger Words und die Läufe unter einem Namen">Speichern</button><button type="button" id="makerDelete" hidden>Löschen</button></div></div>
     <div><label for="makerModel">Modell</label><select id="makerModel" autocomplete="off"></select></div>
     <div><span class="fieldName">LoRAs</span><details class="pick"><summary></summary><div><input type="search" autocomplete="off" aria-label="LoRAs suchen" placeholder="LoRA suchen (Name oder Tag)"><div class="choices pickTags" role="group" aria-label="LoRAs nach Tags filtern"></div><div class="pickRows"></div></div></details></div>
+    <div class="triggers"><label for="makerTriggers">Trigger Words (optional)</label><input id="makerTriggers" maxlength="300" autocomplete="off" placeholder="kommen vor den Prompt"><div class="choices" role="group" aria-label="Trigger Words der angekreuzten LoRAs einsetzen"></div></div>
   </div>
   <details class="ownList" data-list="charaktere.json">
     <summary>Eigene Liste</summary>
@@ -1050,7 +1053,7 @@ input:not([hidden]) + .pickTags { margin-top: 12px; }
 </dialog>
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
-  <p>Kopfkino <span id="version">0.21.1.0</span><span id="comfyVersion"></span></p>
+  <p>Kopfkino <span id="version">0.22.0.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -3320,7 +3323,7 @@ function showMarks() {
 function showPicks(dialog) {
   const model = dialog.querySelector("#makerModel, #catalogModel"), box = dialog.querySelector(".pick"), [search, tagBox, list] = box.lastElementChild.children, rows = locked ? [] : loraRows().filter(fits);
   const ticked = row => row.querySelector("[type=checkbox]").checked;
-  const sum = () => { box.firstElementChild.textContent = rows.filter(ticked).map(row => `${shownName(row.dataset.name)} (${row.querySelector("[type=number]").value.replace(".", ",")})`).join(", ") || "Keine ausgewählt"; };
+  const sum = () => { box.firstElementChild.textContent = rows.filter(ticked).map(row => `${shownName(row.dataset.name)} (${row.querySelector("[type=number]").value.replace(".", ",")})`).join(", ") || "Keine ausgewählt"; showTriggers(dialog); };
   model.replaceChildren(...[...$("model").options].map(o => Object.assign(new Option(o.text, o.value), { disabled: o.disabled })));
   model.value = $("model").value;
   search.hidden = rows.length < 9;
@@ -3362,6 +3365,21 @@ function showPicks(dialog) {
   filter();
   sum();
 }
+const triggersOf = dialog => dialog.querySelector(".triggers input").value.split(",").map(x => x.trim().replace(/\s+/g, " ")).filter(Boolean).join(", ");
+const withTriggers = (words, text) => words ? `${words}, ${text}` : text;
+// Below the field: the known words of the ticked LoRAs that are not used yet
+function showTriggers(dialog) {
+  const input = dialog.querySelector(".triggers input"), used = `${input.value}\n${dialog === $("catalog") ? $("catalogWho").value : ""}`.toLowerCase();
+  const words = [...new Set((locked ? [] : chosenLoras()).flatMap(x => wordsOf(x.name)))].filter(word => !used.includes(word.toLowerCase()));
+  input.nextElementSibling.hidden = !words.length;
+  input.nextElementSibling.replaceChildren(...words.map(word => Object.assign(document.createElement("button"), { type: "button", textContent: "+ " + word, onclick() {
+    input.value = withTriggers(triggersOf(dialog), word);
+    input.oninput();
+    input.focus();
+  } })));
+}
+$("catalogTriggers").oninput = $("catalogWho").oninput = () => showTriggers($("catalog"));
+$("makerTriggers").oninput = () => { rememberMaker(); showPerson(); };
 for (const box of document.querySelectorAll(".pick")) {
   box.closest("dialog").addEventListener("pointerdown", e => { if (!box.contains(e.target)) box.open = false; });
   box.closest("dialog").addEventListener("keydown", e => {
@@ -3388,6 +3406,7 @@ function fillWho() {
   $("catalogShown").src = $("preview").src;
   $("catalogPick").textContent = $("photo").files.length ? "Ändern" : "Aus „Meine Bilder“";
   $("catalogInfo").textContent = drawn ? `Die Figur kommt aus dem ausgewählten Bild.${figure ? ` „${shownName(figure)}“ ist noch angekreuzt und kann das Gesicht verändern.` : ""}` : "";
+  showTriggers($("catalog"));
 }
 $("catalogOpen").onclick = async () => {
   await Promise.all([lorasReady, ownScenes.load().catch(() => {})]); // saving reports it
@@ -3431,18 +3450,18 @@ $("catalogNone").onclick = () => { sceneMarks.clear(); showCatalog(); };
 $("catalogClose").onclick = () => $("catalog").close();
 // Fills the form; returns whether that worked
 function useScenes() {
-  const chosen = allScenes().filter(([id]) => sceneMarks.has(id)), who = $("catalogWho").value.trim(), lines = chosen.map(([, x]) => `[${x.shape}] ${x.text}`).join("\n");
+  const chosen = allScenes().filter(([id]) => sceneMarks.has(id)), who = $("catalogWho").value.trim(), text = withTriggers(triggersOf($("catalog")), who), lines = chosen.map(([, x]) => `[${x.shape}] ${x.text}`).join("\n");
   const old = $("scene").value.trim(), now = sceneList().join("\n");
   if (!who) {
     $("catalogInfo").textContent = "Trag oben noch ein, wer zu sehen sein soll.";
     $("catalogWho").focus();
     return false;
   }
-  if ((old && old !== who || now && now !== lines) && `${old}\n${now}` !== sceneUsed && !confirm("Dein Text und deine Szenen im Formular werden ersetzt. Weiter?")) return false;
+  if ((old && old !== text || now && now !== lines) && `${old}\n${now}` !== sceneUsed && !confirm("Dein Text und deine Szenen im Formular werden ersetzt. Weiter?")) return false;
   imported = null;
-  $("scene").value = who;
+  $("scene").value = text;
   $("scenes").value = lines;
-  sceneUsed = `${who}\n${lines}`;
+  sceneUsed = `${text}\n${lines}`;
   if (who === FROM_PICTURE) $("like").value = "strong";
   if (chosen.every(([id]) => !Object.hasOwn(ownScenes.all, id))) $("english").checked = false; // they are English already
   $("notes").hidden = true;
@@ -3587,7 +3606,7 @@ function drawPeople(count) {
 }
 // The features behind a text of this page, or null; for pictures made before these were stored in them
 function readPerson(text) {
-  const age = /^(?:Head-and-shoulders|Upper body|Full body) photo .*?\ban? (\d+)-year-old /.exec(text ?? "")?.[1];
+  const [, triggers = "", age] = /^(?:(.+), )?(?:Head-and-shoulders|Upper body|Full body) photo .*?\ban? (\d+)-year-old /.exec(text ?? "") ?? [];
   if (!age) return null;
   const sex = / She wears /.test(text) ? "woman" : "man", all = id => MAKER_FIELDS[id][1].map(x => x[1]);
   // The longest words found win, as "bright light blue" ends with "blue"
@@ -3598,7 +3617,7 @@ function readPerson(text) {
     beard: x => [x[1], x[1].replace("completely ", "")], eyes: x => [` ${x[1]} eyes`], lids: x => all("eyes").map(y => x[1].replace("{color}", y)), dress: x => (x[3] ? Object.values(x[3]).flat() : [x[1]]).map(y => `wears ${y}`), ground: x => [`${x[1]} studio backdrop`],
   };
   return { ...Object.fromEntries(Object.keys(MAKER_FIELDS).filter(id => MAKER_FIELDS[id][1]).map(id => [id, best(MAKER_FIELDS[id][1], words[id] ?? (x => [x[1]]))])), sex: sex === "man" ? "Mann" : "Frau", age,
-    origin: best(Object.values(ORIGINS).flat(), x => [`-year-old ${x[1].includes("{who}") ? x[1].replace("{who}", sex) : `${x[1]} ${sex}`} with`]), marks: MARKS.filter(x => text.includes(x[1])).map(x => x[0]), extra: /Also visible: (.+?)\.? (?:He|She) wears/.exec(text)?.[1] ?? "" };
+    origin: best(Object.values(ORIGINS).flat(), x => [`-year-old ${x[1].includes("{who}") ? x[1].replace("{who}", sex) : `${x[1]} ${sex}`} with`]), marks: MARKS.filter(x => text.includes(x[1])).map(x => x[0]), extra: /Also visible: (.+?)\.? (?:He|She) wears/.exec(text)?.[1] ?? "", triggers };
 }
 const personFacts = x => [...Object.entries(MAKER_FIELDS).filter(([id]) => x[id]).map(([id, [name]]) => `${name.replace(/ \(.*/, "")}: ${x[id]}`), ...x.marks ?? [], x.extra].filter(Boolean).join(" · ");
 const withExtra = (text, extra) => text.replace("{extra} ", () => extra && `Also visible: ${extra}${/[.!?]$/.test(extra) ? "" : "."} `);
@@ -3607,7 +3626,8 @@ let people = [], makerSeed = ""; // makerSeed: of the picture whose person is be
 function showPerson() {
   const count = Number($("makerCount").value);
   $("makerNote").textContent = people[0].note;
-  $("makerText").textContent = withExtra(people[0].text, makerExtra());
+  $("makerText").textContent = withTriggers(triggersOf($("maker")), withExtra(people[0].text, makerExtra()));
+  showTriggers($("maker"));
   $("makerGo").textContent = count === 1 ? "1 Charakter erstellen" : `${count} Charaktere erstellen`;
 }
 // Haircuts and builds for the chosen sex
@@ -3665,6 +3685,7 @@ function setMaker(values = {}) {
   }
   $("makerMarks").querySelectorAll("input").forEach((x, i) => { x.checked = !!values.marks?.includes(MARKS[i][0]); });
   $("makerExtra").value = values.extra ?? "";
+  $("makerTriggers").value = values.triggers ?? "";
   $("makerCount").value = values.count ?? 6;
 }
 $("makerFields").prepend(...Object.entries(MAKER).map(([title, fields]) => {
@@ -3691,7 +3712,7 @@ $("makerMarks").append(...MARKS.map(([name]) => {
 // Whether a LoRA is a person, who gives the face to everyone
 const isFigure = name => !!loraWords.all[name] || tagsOf(name).some(tag => /^character$/i.test(tag));
 const characters = loraStore("characters.json"); // chosen features by name
-const makerChoice = () => ({ ...Object.fromEntries(Object.keys(MAKER_FIELDS).map(id => [id, makerField(id).value])), marks: MARKS.map(x => x[0]).filter((_, i) => $("makerMarks").querySelectorAll("input")[i].checked), extra: $("makerExtra").value, count: $("makerCount").value,
+const makerChoice = () => ({ ...Object.fromEntries(Object.keys(MAKER_FIELDS).map(id => [id, makerField(id).value])), marks: MARKS.map(x => x[0]).filter((_, i) => $("makerMarks").querySelectorAll("input")[i].checked), extra: $("makerExtra").value, triggers: $("makerTriggers").value, count: $("makerCount").value,
   own: [...touched], filled: Object.keys(MAKER_FIELDS).filter(id => makerField(id).classList.contains("filled")) });
 const rememberMaker = () => { localStorage.maker = JSON.stringify(makerChoice()); };
 function showCharacters(name = "") {
@@ -3838,10 +3859,10 @@ $("makerForm").onsubmit = e => {
   e.preventDefault();
   if ($("go").disabled) return void ($("makerInfo").textContent = "Gerade wird noch ein Text geschrieben. Versuche es danach noch einmal.");
   if (["steps", "cfg"].some(id => !$(id).checkValidity())) return void ($("makerInfo").textContent = "Im Formular stimmt etwas bei „Genaue Werte“ nicht. Prüfe Schritte und CFG.");
-  const chosen = people.slice(0, Number($("makerCount").value)), settings = readSettings(), extra = makerExtra();
+  const chosen = people.slice(0, Number($("makerCount").value)), settings = readSettings(), extra = makerExtra(), triggers = triggersOf($("maker"));
   settings[0] = false; // no picture to be like
   if (locked) settings[4] = []; // as the window says
-  enqueue(newOrder("maker", { label: `Neue Charaktere: ${chosen[0].note}${chosen.length > 1 ? " …" : ""}`, picks: chosen.map(x => x.text), notes: chosen.map(x => x.note), persons: chosen.map(x => ({ ...x.chosen, extra })), extra, english: $("english").checked, first: makerSeed && $("makerSame").checked ? makerSeed : String(Math.floor(Math.random() * 2 ** 48)), settings, exact: readValues(),
+  enqueue(newOrder("maker", { label: `Neue Charaktere: ${chosen[0].note}${chosen.length > 1 ? " …" : ""}`, picks: chosen.map(x => withTriggers(triggers, x.text)), notes: chosen.map(x => x.note), persons: chosen.map(x => ({ ...x.chosen, extra, triggers })), extra, english: $("english").checked, first: makerSeed && $("makerSame").checked ? makerSeed : String(Math.floor(Math.random() * 2 ** 48)), settings, exact: readValues(),
     sizes: chosen.map(x => fit(...makerShape(x).split(":").map(Number), settings[2])) }));
   $("maker").close();
   showView();
