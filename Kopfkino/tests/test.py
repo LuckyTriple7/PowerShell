@@ -18,7 +18,7 @@ from urllib.parse import unquote
 
 from PIL import Image
 
-from nachbau import ANIMA, APP, CHROMA, CODE, FLUX, KLEIN, KREA, POSE_LORA, QWEN, REBUILT, SDXL, ZIMAGE, file, kopfkino, png
+from nachbau import ANIMA, APP, CHROMA, CODE, FLUX, KLEIN, KREA, POSE_LORA, QWEN, REBUILT, SDXL, SITE, ZIMAGE, file, kopfkino, png
 
 ROOT = APP.parents[1]
 
@@ -1983,6 +1983,160 @@ def test_eigene_listen():
         k.ready()
         assert "/userdata/eigene-charaktere.json" not in k.stored and page.evaluate("ORIGINS['Europäisch'].length") == 33
         assert not k.errors, k.errors
+
+
+def test_listen_editor():
+    """Entries are added, changed and deleted in a form, without touching a file."""
+    with kopfkino() as k:
+        page = k.page
+        assert page.evaluate("[...document.querySelector('#format').options].map(x => x.value).filter(Boolean).sort().join()") == page.evaluate("[...SHAPES].sort().join()")
+        page.click("#makerOpen")
+        page.click("[data-list='charaktere.json'] summary")
+        page.context.route("**/*", k.answer)
+        page.context.route_web_socket("**/ws*", lambda ws: None)
+        with page.expect_popup() as popup:
+            page.click("[data-list='charaktere.json'] button:text-is('Editor öffnen')")
+        editor = popup.value
+        editor.set_default_timeout(8000)
+        editor.on("pageerror", lambda e: k.errors.append(str(e)))
+        own = lambda name="charaktere": k.stored.get(f"/userdata/eigene-{name}.json")
+
+        def said(words):
+            editor.wait_for_function("words => document.querySelector('#status').textContent.includes(words)", arg=words)
+
+        def area(label):
+            editor.select_option("#area", label=label)
+
+        def entry(name):
+            editor.locator("#entries button", has=editor.locator(f"span:text-is('{name}')")).click()
+
+        def save():
+            editor.click("#form .primary")
+        editor.wait_for_selector("main:not([hidden])")
+        # Swimwear: the examples are filled in, only the words have to be changed
+        assert editor.locator("#area option:checked").text_content() == "Kleidung"
+        editor.fill("#name", "Bademode")
+        save()
+        assert own() is None, "the empty fields are asked for"
+        editor.check("[name=kind][value=bare]")
+        editor.fill("#man1", "only red swim shorts, bare-chested and barefoot, ")
+        assert "He wears only red swim shorts, bare-chested and barefoot, and stands" in editor.text_content("#preview")
+        save()
+        said("„Bademode“ ist gespeichert")
+        assert own()["Merkmale"]["Kleidung"]["Bademode"] == ["", "rare", {"man": ["no shirt", "only red swim shorts, bare-chested and barefoot,"], "woman": ["a plain navy blue one-piece swimsuit", "only a plain navy blue one-piece swimsuit, barefoot,"]}]
+        # Kopfkino hears of it, and the text is complete
+        k.wait_text("[data-list='charaktere.json'] [role=status]", "im Editor geändert")
+        page.evaluate("window.before = true")
+        page.click("[data-list='charaktere.json'] button:text-is('Änderungen übernehmen')")
+        page.wait_for_function("!window.before && document.readyState === 'complete'")
+        k.ready()
+        page.select_option("#maker-sex", "Mann")
+        page.select_option("#maker-dress", "Bademode")
+        assert k.value("#maker-shot") == "Ganze Figur" and "He wears only red swim shorts, bare-chested and barefoot, and stands upright" in k.text("#makerText"), k.text("#makerText")
+        for shot in ("Porträt", "Oberkörper"):
+            page.select_option("#maker-shot", shot)
+            assert "He wears no shirt and looks" in k.text("#makerText")
+        # The rest in the front window, as clicks behind it take a second each
+        editor.close()
+        editor = page
+        page.goto(f"{SITE}/extensions/einfache-seite/editor.html")
+        editor.wait_for_selector("main:not([hidden])")
+        editor.evaluate("window.prompt = () => 'Garten'")
+        # What is opened again is the same; originals keep their name and cannot be deleted
+        kept = copy.deepcopy(own())
+        for name in ("Bademode", "Unterwäsche", "Hemd, dunkle Hose"):
+            entry(name)
+            save()
+            said(f"„{name}“ ist gespeichert")
+            assert own() == kept, name
+        assert not editor.is_editable("#name") and editor.is_hidden("#remove")
+        same = """() => allAreas(data).flatMap(x => { area = x; return entriesOf(data, x).filter(([name, value]) => { showEntry(name); return JSON.stringify(formValue(value)) !== JSON.stringify(value); }).map(y => x.label + ': ' + y[0]); })"""
+        assert editor.evaluate(same) == [], "saving without a change changes nothing"
+        editor.evaluate("showAreas()")
+        # A haircut with only its words works with every hair structure
+        area("Frisur")
+        editor.click("#new")
+        editor.fill("#name", "Test")
+        editor.fill("#words", "wild {hair}")
+        save()
+        said("„Test“ ist gespeichert")
+        assert own()["Merkmale"]["Frisur"]["Test"] == "wild {hair}"
+        # A country in a new group; a name exists only once; what is in use stays
+        area("Haarfarbe")
+        editor.click("#new")
+        editor.fill("#name", "Grün")
+        editor.fill("#words", "green")
+        save()
+        said("„Grün“ ist gespeichert")
+        area("Neue Ländergruppe …")
+        said("sobald du den ersten Eintrag")
+        editor.fill("#name", "Albanien")
+        editor.fill("#words", "Atlantean")
+        editor.select_option("#typical-Haarfarbe", "Grün")
+        save()
+        said("gibt es schon")
+        editor.fill("#name", "Atlantis")
+        save()
+        said("„Atlantis“ ist gespeichert")
+        assert own()["Herkunft"]["Garten"] == {"Länder": [{"Name": "Atlantis", "Englisch": "Atlantean", "Aussehen": "Nordeuropa", "Haarfarbe": "Grün"}]}
+        area("Haarfarbe")
+        entry("Grün")
+        editor.click("#remove")
+        said("Das geht nicht: Atlantis: „Grün“ gibt es bei Haarfarbe nicht")
+        assert "Grün" in own()["Merkmale"]["Haarfarbe"]
+        area("Länder: Garten")
+        entry("Atlantis")
+        editor.click("#remove")
+        said("„Atlantis“ ist gelöscht")
+        assert "Garten" not in own()["Herkunft"]
+        k.open()
+        page.click("#makerOpen")
+        page.select_option("#maker-curl", "Kraus")
+        for _ in range(20):
+            page.click("#makerRoll")
+        assert "undefined" not in k.text("#makerText")
+        page.goto(f"{SITE}/extensions/einfache-seite/editor.html")
+        editor.wait_for_selector("main:not([hidden])")
+        # A file with incomplete clothes, written by hand: Kopfkino refuses it, the editor helps to repair it
+        for broken in ("swim shorts", ["", "swim shorts"], ["swim shorts", ""], ["swim shorts", "barefoot", "man"], ["", "rare", {"man": ["no shirt", "only swim shorts,"]}]):
+            bad = copy.deepcopy(kept)
+            bad["Merkmale"]["Kleidung"]["Bademode"] = broken
+            assert "Bademode" in editor.evaluate("x => { try { readFeatures(x); return ''; } catch (err) { return err.message; } }", bad), broken
+            editor.set_input_files("#file", {"name": "b.json", "mimeType": "application/json", "buffer": json.dumps(bad).encode()})
+            said("Noch nicht gespeichert: Bei Kleidung fehlt für „Bademode“")
+            entry("Bademode")
+        assert "Bademode" in own()["Merkmale"]["Kleidung"] and own()["Merkmale"]["Frisur"]["Test"], "the stored list is still the old one"
+        editor.fill("#woman1", "only a swimsuit, barefoot")
+        editor.fill("#woman0", "a swimsuit")
+        save()
+        said("„Bademode“ ist gespeichert")
+        assert own()["Merkmale"]["Kleidung"]["Bademode"][2]["woman"] == ["a swimsuit", "only a swimsuit, barefoot,"]
+        editor.click("#original")
+        editor.wait_for_selector("#original", state="hidden")
+        assert own() is None
+        # Scenes
+        editor.click("nav a:text-is('Szenen')")
+        editor.wait_for_function("document.querySelector('nav [aria-current]')?.textContent === 'Szenen' && !document.querySelector('main').hidden")
+        assert editor.evaluate(same) == []
+        editor.evaluate("showAreas()")
+        area("Sport")
+        entry("Laufen am Fluss")
+        editor.click("#copy")
+        editor.fill("#name", "Laufen am Meer")
+        save()
+        said("„Laufen am Meer“ ist gespeichert")
+        first, last = own("szenen")["Sport"][0], own("szenen")["Sport"][-1]
+        assert last == {**first, "Titel": "Laufen am Meer"}
+        # The program is gone: nothing is lost here
+        page.route("**/eigene-szenen.json*", lambda route: route.abort())
+        editor.fill("#info", "neu")
+        save()
+        said("Nicht gespeichert")
+        assert editor.input_value("#info") == "neu"
+        page.unroute("**/eigene-szenen.json*")
+        save()
+        said("„Laufen am Meer“ ist gespeichert")
+        assert own("szenen")["Sport"][-1]["Kurz"] == "neu"
 
 
 def test_katalog():

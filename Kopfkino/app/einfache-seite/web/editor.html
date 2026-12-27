@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Listen-Editor – Kopfkino</title>
+<script>if (["light", "dark"].includes(localStorage.theme)) document.documentElement.style.colorScheme = localStorage.theme;</script>
+<style>
+:root { color-scheme: light dark; --page: light-dark(#f5f5f5, #141415); --field: light-dark(#fff, #232325); --raised: light-dark(#e9e9ea, #2b2b2e); --text: light-dark(#171717, #ededed);
+  --second: light-dark(#525252, #a9a9ae); --hair: light-dark(#1717171f, #ededed1f); --edge: light-dark(#88888d, #74747a); --accent: light-dark(#0b5c55, #7fd1c7); --on: light-dark(#fff, #10201e); }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { max-width: 1120px; margin: 0 auto; padding: 24px 32px 64px; font: 14px/20px "Segoe UI Variable Text", "Segoe UI", sans-serif; background: var(--page); color: var(--text); }
+header, .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+h1 { margin: 0 16px 0 0; font-size: 20px; line-height: 28px; font-weight: 600; }
+h2 { margin: 0; font-size: 18px; line-height: 24px; font-weight: 600; }
+nav { display: flex; gap: 8px; flex: 1; }
+nav a { padding: 10px 16px; border-radius: 8px; color: inherit; font-weight: 500; text-decoration: none; }
+nav a[aria-current] { background: var(--accent); color: var(--on); }
+main { display: grid; grid-template-columns: 320px 1fr; gap: 32px; align-items: start; margin-top: 16px; }
+label, legend { display: block; margin: 16px 0 8px; padding: 0; font-weight: 500; }
+label.check { display: flex; gap: 12px; align-items: center; font-weight: 400; }
+input, select, textarea { width: 100%; min-height: 40px; padding: 8px 12px; font: inherit; color: inherit; background: var(--field); border: 1px solid var(--edge); border-radius: 8px; }
+input[type=checkbox], input[type=radio] { width: 16px; height: 16px; min-height: 0; flex: none; margin: 0; accent-color: var(--accent); }
+input[readonly] { background: none; }
+textarea { display: block; min-height: 160px; resize: vertical; }
+fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+fieldset:has(> legend) { margin-top: 16px; }
+.pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 0 16px; }
+button { min-height: 40px; padding: 8px 16px; font: inherit; font-weight: 500; color: inherit; background: var(--raised); border: 0; border-radius: 8px; cursor: pointer; }
+button:hover { background: color-mix(in srgb, var(--raised), var(--text) 8%); }
+.primary { color: var(--on); background: var(--accent); }
+.primary:hover { background: color-mix(in srgb, var(--accent), var(--text) 16%); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+#entries { display: grid; gap: 2px; max-height: 60vh; margin: 12px 0 0; padding: 2px; overflow-y: auto; list-style: none; }
+#entries button { display: flex; justify-content: space-between; gap: 12px; width: 100%; text-align: left; font-weight: 400; background: none; }
+#entries button:hover { background: var(--raised); }
+#entries [aria-current] { background: var(--raised); font-weight: 500; }
+#entries small, .hint { color: var(--second); font-size: 13px; }
+.hint { margin: 4px 0 0; }
+#new { width: 100%; margin-top: 12px; }
+#preview { margin: 20px 0 0; padding: 12px; background: var(--raised); border-radius: 8px; }
+#preview p { margin: 4px 0 0; }
+.row { margin-top: 20px; }
+#status { margin: 16px 0 0; padding: 12px; background: var(--raised); border-radius: 8px; }
+#status:empty { display: none; }
+@media (max-width: 800px) { body { padding: 16px; } main { grid-template-columns: 1fr; } #entries { max-height: 40vh; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Listen-Editor</h1>
+  <nav aria-label="Liste"><a href="#charaktere.json">Charaktere</a><a href="#szenen.json">Szenen</a></nav>
+  <button type="button" id="open">Datei öffnen</button><button type="button" id="original" hidden>Zurück zum Original</button>
+  <input type="file" id="file" accept=".json" aria-label="Datei öffnen" hidden>
+</header>
+<p id="status" role="status"></p>
+<main hidden>
+  <section aria-label="Einträge">
+    <label for="area">Bereich</label>
+    <select id="area" autocomplete="off"></select>
+    <button type="button" id="new">Neuer Eintrag</button>
+    <ul id="entries"></ul>
+  </section>
+  <form id="form" autocomplete="off">
+    <h2 id="title"></h2>
+    <label for="name">Name in der Auswahl</label>
+    <input id="name" required maxlength="80">
+    <p class="hint" id="nameHint">Der Name stammt aus dem Original und bleibt fest, weil gespeicherte Charaktere danach suchen.</p>
+
+    <fieldset data-for="words">
+      <label for="words">Beschreibung auf Englisch</label>
+      <input id="words" required>
+      <p class="hint" id="wordsHint"></p>
+    </fieldset>
+    <fieldset data-for="portrait">
+      <label for="portrait">Beschreibung für ein Porträt, auf Englisch</label>
+      <input id="portrait" required placeholder="an athletic neck and toned shoulders">
+      <p class="hint">Nur was man bei Kopf und Schultern sieht.</p>
+    </fieldset>
+    <fieldset data-for="sex"><label for="sex">Passt zu</label><select id="sex"><option value="">Allen</option><option value="woman">Nur Frauen</option><option value="man">Nur Männern</option></select></fieldset>
+    <fieldset data-for="curl"><label for="curl">Braucht diese Haarstruktur</label><select id="curl"><option value="">Egal</option><option value="loose">Glatt bis lockig</option><option value="curly">Lockig</option><option value="coily">Kraus</option></select></fieldset>
+    <fieldset data-for="rare"><label class="check"><input type="checkbox" id="rare"> Nie zufällig wählen, nur wenn ich es auswähle</label></fieldset>
+
+    <fieldset data-for="dress">
+      <fieldset>
+        <legend>Art der Kleidung</legend>
+        <label class="check"><input type="radio" name="kind" value="shoes"> Normale Kleidung mit Schuhen</label>
+        <label class="check"><input type="radio" name="kind" value="bare"> Bademode oder Unterwäsche, barfuß</label>
+      </fieldset>
+      <fieldset id="shoes">
+        <label for="top">Oben, auf Englisch</label>
+        <input id="top" required placeholder="a red wool sweater">
+        <label for="below">Hose oder Rock und Schuhe, auf Englisch</label>
+        <input id="below" required placeholder="blue jeans and white sneakers">
+        <p class="hint">Das steht nur bei „Ganze Figur“ im Prompt.</p>
+      </fieldset>
+      <fieldset id="bare">
+        <div class="pair">
+          <div><label for="man1">Mann, ganze Figur</label><input id="man1" required></div>
+          <div><label for="man0">Mann, Porträt und Oberkörper</label><input id="man0" required></div>
+          <div><label for="woman1">Frau, ganze Figur</label><input id="woman1" required></div>
+          <div><label for="woman0">Frau, Porträt und Oberkörper</label><input id="woman0" required></div>
+        </div>
+        <p class="hint">Auf Englisch. Solche Kleidung wird nie zufällig gewählt.</p>
+      </fieldset>
+    </fieldset>
+
+    <fieldset data-for="land">
+      <label for="look">Aussehen ähnlich wie in</label>
+      <select id="look" required></select>
+      <p class="hint">Daraus würfelt Kopfkino alles, was unten auf „Zufällig“ steht.</p>
+      <div class="pair" id="typical"></div>
+    </fieldset>
+
+    <fieldset data-for="scene">
+      <label for="shape">Bildformat</label>
+      <select id="shape"></select>
+      <label for="info">Kurze Beschreibung für die Liste</label>
+      <input id="info" maxlength="80" placeholder="gepflasterter Weg, Morgenlicht">
+      <label for="text">Was passiert auf dem Bild? Auf Englisch, ohne die Person</label>
+      <textarea id="text" required placeholder="full body photo, sitting on a weathered park bench, wearing a gray wool coat, low autumn sun from the left, dry leaves on the gravel, 50mm lens"></textarea>
+    </fieldset>
+
+    <div id="preview"><strong>So steht es im Prompt</strong><div lang="en"></div></div>
+    <div class="row"><button class="primary">Speichern</button><button type="button" id="copy">Als Vorlage kopieren</button><button type="button" id="remove">Löschen</button></div>
+  </form>
+</main>
+<script src="listen.js"></script>
+<script>
+const $ = id => document.getElementById(id), copyOf = x => structuredClone(x);
+const FILE = location.hash === "#szenen.json" ? "szenen.json" : "charaktere.json", OWN = "/api/userdata/eigene-" + FILE, STOPPED = "Kopfkino antwortet nicht. Starte es über das Desktop-Symbol und lade diese Seite neu.";
+const LOOKS = ["Hautton", "Haarfarbe", "Haarstruktur", "Augenfarbe", "Augenform"], NEW_GROUP = "neu";
+const BARE = { man1: "only plain navy blue swim shorts, bare-chested and barefoot", man0: "no shirt", woman1: "only a plain navy blue one-piece swimsuit, barefoot", woman0: "a plain navy blue one-piece swimsuit" };
+let original, data, areas, area, shown = "", typed = false, unsaved = false, keepRunning = false;
+const say = text => { $("status").textContent = text; };
+const trouble = list => { try { FILE === "szenen.json" ? readScenes(list) : readFeatures(list); return ""; } catch (err) { return listTrouble(err); } };
+
+// An area is one list of entries: a feature, the marks, the countries of a group or the scenes of a group
+function allAreas(list) {
+  if (FILE === "szenen.json") return Object.keys(list).filter(x => x !== "Hinweis").map(name => ({ kind: "scene", name, label: name }));
+  return [...Object.keys(list.Merkmale).map(name => ({ kind: "feature", name, label: name })), { kind: "mark", name: "Besonderheiten", label: "Besonderheiten zum Ankreuzen" },
+    ...Object.keys(list.Herkunft).map(name => ({ kind: "land", name, label: "Länder: " + name }))];
+}
+function entriesOf(list, { kind, name }) { // as [name, value]
+  if (kind === "scene") return (list[name] ?? []).map(x => [x.Titel, x]);
+  if (kind === "land") return (list.Herkunft[name]?.Länder ?? []).map(x => [x.Name, x]);
+  return Object.entries((kind === "mark" ? list.Besonderheiten : list.Merkmale[name]) ?? {});
+}
+function withEntries(list, { kind, name }, entries) {
+  list = copyOf(list);
+  if (kind === "scene") entries.length ? list[name] = entries.map(x => x[1]) : delete list[name];
+  else if (kind === "land") entries.length ? list.Herkunft[name] = { ...list.Herkunft[name], Länder: entries.map(x => x[1]) } : delete list.Herkunft[name];
+  else if (kind === "mark") list.Besonderheiten = Object.fromEntries(entries);
+  else list.Merkmale[name] = Object.fromEntries(entries);
+  return list;
+}
+const inOriginal = name => entriesOf(original, area).find(x => x[0] === name)?.[1];
+// Titles are unique in all scenes, countries in all groups; the group names are choices there, too
+const taken = name => (["scene", "land"].includes(area.kind) ? allAreas(data).filter(x => x.kind === area.kind) : [area]).some(x => entriesOf(data, x).some(y => y[0] === name) || area.kind === "land" && x.name === name);
+const leave = () => !typed || confirm("Deine Änderungen an diesem Eintrag sind nicht gespeichert. Trotzdem verlassen?");
+
+function showAreas(wanted) {
+  areas = allAreas(data);
+  if (wanted && !areas.some(x => x.kind === wanted.kind && x.name === wanted.name) && wanted.fresh) areas.push(wanted);
+  area = areas.find(x => x.kind === wanted?.kind && x.name === wanted?.name) ?? areas.find(x => x.name === "Kleidung") ?? areas[0];
+  $("area").replaceChildren(...areas.map((x, i) => new Option(x.label, i, false, x === area)), new Option(FILE === "szenen.json" ? "Neue Gruppe …" : "Neue Ländergruppe …", NEW_GROUP));
+}
+function showEntries() {
+  $("entries").replaceChildren(...entriesOf(data, area).map(([name, value]) => {
+    const row = document.createElement("li"), button = Object.assign(document.createElement("button"), { type: "button" }), old = inOriginal(name);
+    button.append(Object.assign(document.createElement("span"), { textContent: name }));
+    if (JSON.stringify(old) !== JSON.stringify(value)) button.append(Object.assign(document.createElement("small"), { textContent: old === undefined ? "eigener" : "geändert" }));
+    if (name === shown) button.setAttribute("aria-current", "true");
+    button.onclick = () => { if (leave()) { say(""); showEntry(name); } };
+    row.append(button);
+    return row;
+  }));
+}
+function fillSelect(id, names, value, open) {
+  $(id).replaceChildren(...open ? [new Option("Zufällig", "")] : [], ...names.map(x => new Option(x, x)));
+  $(id).value = value ?? (open ? "" : names[0]);
+}
+function showEntry(name, from = name) { // without a name a new one, perhaps with the values of another
+  const value = entriesOf(data, area).find(x => x[0] === from)?.[1], { kind } = area, dress = area.name === "Kleidung" && kind === "feature", feature = kind === "feature" && !dress;
+  shown = name;
+  typed = false;
+  const uses = { words: feature || kind === "mark" || kind === "land", portrait: feature && area.name === "Körperbau", sex: feature && ["Körperbau", "Frisur", "Augenbrauen"].includes(area.name), curl: feature && area.name === "Frisur", rare: feature, dress, land: kind === "land", scene: kind === "scene" };
+  for (const box of document.querySelectorAll("[data-for]")) box.hidden = box.disabled = !uses[box.dataset.for];
+  $("title").textContent = name || "Neuer Eintrag";
+  $("name").value = name;
+  $("name").readOnly = !!name && inOriginal(name) !== undefined;
+  $("nameHint").hidden = !$("name").readOnly;
+  $("copy").hidden = !name;
+  $("remove").hidden = !name || kind === "feature" && $("name").readOnly; // the page looks for some of them
+  if (feature || kind === "mark") {
+    const [words = "", marks = "", portrait = ""] = [value ?? []].flat(), all = String(marks).split(" ");
+    $("words").value = words;
+    $("portrait").value = portrait;
+    $("sex").value = all.find(x => ["man", "woman"].includes(x)) ?? "";
+    $("curl").value = all.find(x => ["loose", "curly", "coily"].includes(x)) ?? "";
+    $("rare").checked = all.includes("rare");
+    $("wordsHint").textContent = area.name === "Frisur" ? "{hair} wird durch Haarstruktur und Haarfarbe ersetzt, {color} nur durch die Farbe. Beispiel: long {hair} in a loose braid" : area.name === "Augenform" ? "{color} wird durch die Augenfarbe ersetzt. Beispiel: narrow {color} eyes"
+      : kind === "mark" ? "Beispiel: a small black tattoo on the left forearm" : `Beispiel: ${[Object.values(original.Merkmale[area.name] ?? {})[0] ?? ""].flat()[0]}`;
+  }
+  if (dress) {
+    const [top = "", below = "", bare] = [value ?? []].flat(), special = !!bare && typeof bare === "object";
+    document.querySelector(`[name=kind][value=${special ? "bare" : "shoes"}]`).checked = true;
+    $("top").value = special ? "" : top;
+    $("below").value = special ? "" : below;
+    for (const id in BARE) $(id).value = (special ? bare[id.slice(0, -1)]?.[id.at(-1)] ?? "" : "").replace(/,\s*$/, "");
+    showKind();
+  }
+  if (kind === "land") {
+    $("words").value = value?.Englisch ?? "";
+    $("wordsHint").textContent = "Das Wort für die Herkunft. Beispiel: Portuguese";
+    fillSelect("look", Object.keys(data.Aussehen), value?.Aussehen);
+    for (const x of LOOKS) fillSelect("typical-" + x, Object.keys(data.Merkmale[x]), value?.[x], true);
+  }
+  if (kind === "scene") {
+    fillSelect("shape", SHAPES, value?.Format);
+    $("info").value = value?.Kurz ?? "";
+    $("text").value = value?.Text ?? "";
+  }
+  showPreview();
+  showEntries();
+}
+const isBare = () => document.querySelector("[name=kind][value=bare]").checked;
+function showKind() {
+  $("bare").hidden = $("bare").disabled = !isBare();
+  $("shoes").hidden = $("shoes").disabled = isBare();
+}
+function formValue(old) {
+  const { kind } = area, text = id => $(id).value.trim().replace(/\s+/g, " ");
+  if (kind === "scene") return { ...old, Titel: text("name"), Format: $("shape").value, Kurz: text("info"), Text: text("text") };
+  if (kind === "land") {
+    const land = { ...old, Name: text("name"), Englisch: text("words"), Aussehen: $("look").value };
+    for (const x of LOOKS) $("typical-" + x).value ? land[x] = $("typical-" + x).value : delete land[x];
+    return land;
+  }
+  if (kind === "mark") return text("words");
+  if (area.name === "Kleidung") {
+    const words = id => text(id).replace(/[\s,]+$/, ""), whole = id => words(id) && words(id) + ","; // the sentence goes on with "and stands"
+    return isBare() ? ["", "rare", { man: [words("man0"), whole("man1")], woman: [words("woman0"), whole("woman1")] }] : [text("top"), text("below")];
+  }
+  const marks = [$("sex"), $("curl")].filter(x => !x.closest("fieldset").disabled).map(x => x.value).concat($("rare").checked ? "rare" : "").filter(Boolean).join(" ");
+  return area.name === "Körperbau" ? [text("words"), marks, text("portrait")] : marks ? [text("words"), marks] : text("words");
+}
+function showPreview() {
+  const dress = area.kind === "feature" && area.name === "Kleidung";
+  $("preview").hidden = !dress;
+  if (!dress) return;
+  const value = ["", ...formValue()];
+  $("preview").lastElementChild.replaceChildren(...[["Mann", "He", "man"], ["Frau", "She", "woman"]].flatMap(([who, he, sex]) => [["Porträt", false], ["Ganze Figur", true]].map(([shot, whole]) => {
+    const line = document.createElement("p");
+    line.append(Object.assign(document.createElement("small"), { textContent: `${who}, ${shot}: `, lang: "de" }), `${he} wears ${dressWords(value, sex, whole) || "…"} and ${whole ? "stands" : "looks"} …`);
+    return line;
+  })));
+}
+
+const store = list => fetch(OWN + "?overwrite=true", { method: "POST", body: JSON.stringify(list, null, 2) }).then(r => r.ok, () => false);
+// Keeps the list here in any case and stores it as soon as nothing is wrong with it
+async function keep(list, done) {
+  data = list;
+  const problem = trouble(list);
+  unsaved = !!problem || !await store(list);
+  say(problem ? `Noch nicht gespeichert: ${problem} Ergänze das zuerst.` : unsaved ? "Nicht gespeichert. Kopfkino ist beendet oder gesperrt. Sobald es wieder offen ist, klick noch einmal auf „Speichern“." : `${done} Klick jetzt in Kopfkino auf „Änderungen übernehmen“.`);
+  if (unsaved) return;
+  $("original").hidden = false;
+  const channel = new BroadcastChannel("listen");
+  channel.postMessage(FILE);
+  channel.close();
+}
+async function change(entries, name, done) {
+  const next = withEntries(data, area, entries), problem = trouble(next);
+  if (problem && !trouble(data)) return say(`Das geht nicht: ${problem}`); // for example a hair colour that a country still uses
+  typed = false;
+  await keep(next, done);
+  showAreas(area);
+  showEntry(name);
+}
+$("form").onsubmit = async e => {
+  e.preventDefault();
+  const name = $("name").value.trim().replace(/\s+/g, " ");
+  $("name").value = name;
+  if (!name) return say("Der Name fehlt.");
+  if (name !== shown && taken(name)) return say(`„${name}“ gibt es schon. Wähle einen anderen Namen.`);
+  const entries = entriesOf(data, area), at = entries.findIndex(x => x[0] === shown), one = [name, formValue(entries[at]?.[1])];
+  at < 0 ? entries.push(one) : entries[at] = one;
+  await change(entries, name, `„${name}“ ist gespeichert.`);
+};
+$("remove").onclick = async () => {
+  if (!confirm(`„${shown}“ löschen?`)) return;
+  await change(entriesOf(data, area).filter(x => x[0] !== shown), "", `„${shown}“ ist gelöscht.`);
+};
+$("copy").onclick = () => { if (leave()) { say(""); showEntry("", shown); $("name").focus(); } };
+$("new").onclick = () => { if (leave()) { say(""); showEntry(""); $("name").focus(); } };
+$("area").onchange = () => {
+  const back = () => { $("area").value = areas.indexOf(area); };
+  if (!leave()) return back();
+  say("");
+  if ($("area").value !== NEW_GROUP) { area = areas[$("area").value]; return showEntry(""); }
+  const name = prompt("Name der neuen Gruppe:")?.trim().replace(/\s+/g, " "), kind = FILE === "szenen.json" ? "scene" : "land";
+  if (!name) return back();
+  if (name === "Hinweis" || areas.some(x => x.kind === kind && (x.name === name || kind === "land" && entriesOf(data, x).some(y => y[0] === name)))) { say(`„${name}“ gibt es schon.`); return back(); }
+  showAreas({ kind, name, label: kind === "land" ? "Länder: " + name : name, fresh: true });
+  showEntry("");
+  say(`Die Gruppe „${name}“ entsteht, sobald du den ersten Eintrag speicherst.`);
+};
+$("form").oninput = e => {
+  typed = true;
+  if (e.target.name === "kind") {
+    showKind();
+    if (isBare() && Object.keys(BARE).every(id => !$(id).value)) for (const id in BARE) $(id).value = BARE[id]; // easier to change than to invent
+  }
+  showPreview();
+};
+$("open").onclick = () => { if (leave()) $("file").click(); };
+$("file").onchange = async () => {
+  const [file] = $("file").files;
+  if (!file) return;
+  const text = await file.text();
+  $("file").value = "";
+  let list;
+  try {
+    list = JSON.parse(text);
+    if (FILE === "charaktere.json" && !(list.Aussehen && list.Besonderheiten)) throw new TypeError();
+    for (const x of allAreas(list)) entriesOf(list, x);
+  } catch (err) { return say(`${file.name}: ${listTrouble(err)} Es wurde nichts geändert.`); }
+  if (!$("original").hidden && !confirm(`„${file.name}“ ersetzt deine jetzige Liste. Fortfahren?`)) return;
+  await keep(list, `„${file.name}“ ist geladen.`);
+  showAreas();
+  showEntry("");
+};
+$("original").onclick = async () => {
+  if (!confirm("Zurück zum Original? Alle deine Änderungen an dieser Liste gehen verloren.")) return;
+  if (!await fetch(OWN, { method: "DELETE" }).then(r => r.ok, () => false)) return say(STOPPED);
+  const channel = new BroadcastChannel("listen");
+  channel.postMessage(FILE);
+  typed = unsaved = false;
+  location.reload();
+};
+addEventListener("hashchange", () => location.reload());
+addEventListener("beforeunload", e => { if (typed || unsaved) e.preventDefault(); });
+
+// The program ends when no page is connected any more, unless the user wants it to go on
+addEventListener("pagehide", () => { if (!keepRunning) navigator.sendBeacon("/api/einfache-seite/closed"); });
+function connect() {
+  const socket = new WebSocket(`${location.origin.replace("http", "ws")}/ws?clientId=${crypto.randomUUID()}`);
+  socket.onclose = () => setTimeout(connect, 3000);
+}
+async function start() {
+  for (const link of document.querySelectorAll("nav a")) if (link.hash === "#" + FILE) link.setAttribute("aria-current", "page");
+  $("typical").append(...LOOKS.map(x => {
+    const cell = document.createElement("div"), id = "typical-" + x;
+    cell.append(Object.assign(document.createElement("label"), { htmlFor: id, textContent: x }), Object.assign(document.createElement("select"), { id }));
+    return cell;
+  }));
+  try {
+    const [first, own] = await Promise.all([fetch(FILE), fetch(OWN)]);
+    if (first.status === 423) return say("Kopfkino ist gesperrt. Gib dort dein Passwort ein und lade dann diese Seite neu.");
+    data = original = await first.json();
+    if (own.ok) {
+      $("original").hidden = false;
+      data = await own.json();
+    }
+    showAreas();
+  } catch { return say(original && data ? "Deine eigene Liste ist beschädigt. Mit „Zurück zum Original“ fängst du neu an." : STOPPED); }
+  connect();
+  fetch("/api/userdata/page-settings.json").then(r => r.ok ? r.json() : {}).then(x => { keepRunning = !!x.keepRunning; }, () => {});
+  showEntry("");
+  document.querySelector("main").hidden = false;
+  const problem = trouble(data);
+  if (problem) say(`In deiner Liste fehlt etwas: ${problem} Bis das ergänzt ist, benutzt Kopfkino das Original.`);
+}
+start();
+</script>
+</body>
+</html>

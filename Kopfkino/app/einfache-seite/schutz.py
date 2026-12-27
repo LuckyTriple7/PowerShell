@@ -362,7 +362,7 @@ async def protect(request, handler):
     if path == "/extensions/einfache-seite/index.html":
         opened = time.monotonic()
     if tresor.locked and path != "/einfache-seite/unlock":
-        if path == "/extensions/einfache-seite/index.html":
+        if path in ("/extensions/einfache-seite/index.html", "/extensions/einfache-seite/editor.html"):
             return web.FileResponse(os.path.join(os.path.dirname(__file__), "web", "gesperrt.html"))
         return web.Response(status=423, text="Kopfkino ist gesperrt. Lade die Seite neu und gib dein Passwort ein.")
     answer = None

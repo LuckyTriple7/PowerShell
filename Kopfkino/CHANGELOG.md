@@ -2,6 +2,13 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.19.0.0] - 2026-12-27
+### Bilder erstellen
+- Neu: **Listen-Editor**. Unter **Eigene Liste → Editor öffnen** lassen sich Kleidung, Frisuren, Länder, Szenen und alle anderen Einträge in einem Formular ergänzen, ändern und löschen, ohne die Datei von Hand zu bearbeiten. Bei Kleidung zeigt er, was im Prompt steht.
+- Behoben: Eigene Kleidung ohne Oberteil oder mit Angaben nur für ein Geschlecht wurde angenommen, der Prompt war dann unvollständig. Jetzt sagt Kopfkino beim Laden, was fehlt.
+- Behoben: Eine eigene Frisur ohne Zusatz konnte bei krausem Haar das Erstellen verhindern.
+- Bei jeder Kleidung ohne Schuhe wechselt der Ausschnitt von **Porträt** auf **Ganze Figur**, bisher nur bei Unterwäsche.
+
 ## [0.18.0.0] - 2026-12-27
 ### Bilder erstellen
 - Neu: Länder, Merkmale und Szenen stehen in eigenen Dateien. In den Fenstern **Charaktere** und **Szenen** lässt sich unter **Eigene Liste** eine Kopie speichern, mit einem Texteditor ändern und wieder laden. Das Original bleibt unverändert, und bei einem Fehler zeigt Kopfkino die Stelle.

@@ -1,6 +1,6 @@
 # Kopfkino
 
-Aktuelle Version: **0.18.0.0**. Änderungen stehen in [`CHANGELOG.md`](CHANGELOG.md).
+Aktuelle Version: **0.19.0.0**. Änderungen stehen in [`CHANGELOG.md`](CHANGELOG.md).
 
 Bilder mit KI auf dem eigenen Windows-Rechner erstellen, ohne Konto und ohne Cloud. Kopfkino ist eine einfache deutsche Oberfläche für [ComfyUI](https://github.com/Comfy-Org/ComfyUI). Der Installer richtet alles ein: ComfyUI, die Bildmodelle, die Seite und ein Desktop-Symbol.
 
@@ -205,13 +205,20 @@ LoRAs von anderen Diensten gehören ohne Umwandeln in den Ordner `loras`. Meldet
 
 ### Länder, Merkmale und Szenen selbst bearbeiten (optional)
 
-Was in **Charaktere** und **Szenen** zur Auswahl steht, ist je eine Textdatei: `charaktere.json` mit Ländern, Hauttönen, Frisuren, Kleidung und allen anderen Merkmalen, `szenen.json` mit dem Szenenkatalog. Das Original bleibt dabei immer unverändert, geladen wird eine geänderte Kopie:
+Was in **Charaktere** und **Szenen** zur Auswahl steht, lässt sich im **Listen-Editor** ändern. Das Original bleibt dabei immer unverändert.
 
-1. Im Fenster **Charaktere** oder **Szenen** auf **Eigene Liste** klicken, dann auf **Kopie des Originals speichern**.
-2. Die Kopie mit dem Editor von Windows oder einem anderen Texteditor öffnen. Ganz oben steht, was die Angaben bedeuten. Für einen neuen Eintrag eine Zeile in derselben Gruppe kopieren und ändern. Zwischen zwei Zeilen steht ein Komma, nach der letzten keins.
-3. **Eigene Liste laden** anklicken und die geänderte Datei auswählen. Steckt ein Fehler darin, sagt Kopfkino, wo, und lässt alles beim Alten.
+1. Im Fenster **Charaktere** oder **Szenen** auf **Eigene Liste** klicken, dann auf **Editor öffnen**.
+2. Links den **Bereich** wählen, zum Beispiel **Kleidung**, und auf **Neuer Eintrag** klicken. Oder einen vorhandenen Eintrag anklicken und ändern. **Als Vorlage kopieren** übernimmt seine Angaben für einen neuen.
+3. Die Felder ausfüllen und **Speichern**. Beschreibungen auf Englisch, die Namen dürfen deutsch sein.
+4. Zurück in Kopfkino auf **Änderungen übernehmen** klicken.
 
-Kopfkino merkt sich die geladene Liste, auch nach einem Neustart und nach dem Aktualisieren. Nach weiteren Änderungen an der Datei muss sie noch einmal geladen werden. Eine eigene Liste ersetzt das Original ganz: Neue Einträge einer späteren Version stehen nur im Original. **Zurück zum Original** schaltet wieder um.
+**Bademode:** Bereich **Kleidung → Neuer Eintrag → Bademode oder Unterwäsche, barfuß**. Die Felder sind schon mit einem Beispiel ausgefüllt, nur Farbe und Schnitt anpassen. Darunter steht, was in den Prompt kommt.
+
+Ganz neue Merkmale, also zusätzliche Auswahlfelder, gehen damit nicht. Dafür eignen sich die **Besonderheiten zum Ankreuzen**. Namen aus dem Original bleiben fest, weil gespeicherte Charaktere danach suchen.
+
+Kopfkino merkt sich die eigene Liste, auch nach einem Neustart und nach dem Aktualisieren. Sie ersetzt das Original ganz: Neue Einträge einer späteren Version stehen nur im Original. **Zurück zum Original** verwirft die eigene Liste.
+
+**Mit Dateien:** **Meine Liste speichern** legt die Liste als Datei ab, zum Beispiel als Backup oder zum Weitergeben. **Eigene Liste laden** liest sie wieder ein. Fehlt in einer Datei etwas, hilft **Datei öffnen** im Editor: Er sagt, welcher Eintrag unvollständig ist, und dort lässt er sich ergänzen.
 
 ### Bilder verschlüsseln (optional)
 

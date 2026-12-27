@@ -77,6 +77,10 @@ class Kopfkino:
             self.errors.append(f"address without /api: {request.method} {path}")  # ComfyUI is going to remove these
         if path == "/extensions/einfache-seite/index.html":
             return route.fulfill(path=APP / "web" / "index.html", headers={"content-type": "text/html; charset=utf-8", "content-security-policy": OFFLINE})
+        if path == "/extensions/einfache-seite/editor.html":
+            return route.fulfill(path=APP / "web" / "editor.html", headers={"content-type": "text/html; charset=utf-8", "content-security-policy": OFFLINE})
+        if path == "/extensions/einfache-seite/listen.js":
+            return route.fulfill(path=APP / "web" / "listen.js", content_type="text/javascript; charset=utf-8")
         if path in ("/extensions/einfache-seite/szenen.json", "/extensions/einfache-seite/charaktere.json"):
             return route.fulfill(path=APP / "web" / path.rsplit("/", 1)[1], content_type="application/json")
         if path == "/einfache-seite/families":

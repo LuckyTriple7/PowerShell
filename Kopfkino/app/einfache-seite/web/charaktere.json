@@ -1,12 +1,12 @@
 {
   "Hinweis": [
-    "Diese Liste ändern: in Kopfkino eine Kopie speichern, die Kopie bearbeiten und dort unter Eigene Liste wieder laden.",
+    "Einfacher geht es in Kopfkino unter Eigene Liste, Editor öffnen. Von Hand: eine Kopie speichern, bearbeiten und dort wieder laden.",
     "Neues Land: eine Zeile in derselben Gruppe kopieren und ändern. Zwischen zwei Zeilen steht ein Komma, nach der letzten keins.",
     "Englisch: die Wörter für das Bildmodell. Hautton, Haarfarbe und so weiter: was beim Auswählen eingetragen wird. Was fehlt, bleibt auf Zufällig.",
     "Aussehen: woraus Kopfkino würfelt, was auf Zufällig steht. Die Listen dazu stehen weiter unten unter Aussehen.",
     "Merkmale: links der Name in der Auswahl, rechts die englischen Wörter. {hair} steht für Haarstruktur und Haarfarbe, {color} nur für die Farbe.",
     "Zusatz nach den Wörtern: man oder woman = nur für Männer oder Frauen, loose, curly oder coily = nur für glattes bis lockiges, lockiges oder krauses Haar, rare = wird nie gewürfelt.",
-    "Kleidung: zuerst das Oberteil, dann alles darunter, das nur bei ganzer Figur zu sehen ist. Körperbau: an dritter Stelle die Wörter für ein Porträt.",
+    "Kleidung: zuerst das Oberteil, dann alles darunter, das nur bei ganzer Figur zu sehen ist. Ohne Schuhe wie bei Unterwäsche: je zwei Texte für man und woman, für Porträt und ganze Figur. Körperbau: an dritter Stelle die Wörter für ein Porträt.",
     "Vorhandene Namen nicht umbenennen: Gespeicherte Charaktere und die Seite suchen danach."
   ],
   "Herkunft": {

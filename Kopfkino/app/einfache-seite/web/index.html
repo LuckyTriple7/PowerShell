@@ -963,8 +963,8 @@ section:first-child > .sceneHead { margin-top: 0; }
   </div>
   <details class="ownList" data-list="szenen.json">
     <summary>Eigene Liste</summary>
-    <p>Speichere eine Kopie, ändere sie mit einem Texteditor und lade sie hier. Das Original bleibt immer unverändert.</p>
-    <div><button type="button">Kopie des Originals speichern</button><button type="button">Eigene Liste laden</button><button type="button" hidden>Meine Liste speichern</button><button type="button" hidden>Zurück zum Original</button></div>
+    <p>Im Editor kannst du Einträge ergänzen und ändern. Das Original bleibt immer unverändert.</p>
+    <div><button type="button">Editor öffnen</button><button type="button" class="primary" hidden>Änderungen übernehmen</button><button type="button">Kopie des Originals speichern</button><button type="button">Eigene Liste laden</button><button type="button" hidden>Meine Liste speichern</button><button type="button" hidden>Zurück zum Original</button></div>
     <input type="file" accept=".json" aria-label="Eigene Liste" hidden>
     <p role="status"></p>
   </details>
@@ -980,8 +980,8 @@ section:first-child > .sceneHead { margin-top: 0; }
   </div>
   <details class="ownList" data-list="charaktere.json">
     <summary>Eigene Liste</summary>
-    <p>Speichere eine Kopie, ändere sie mit einem Texteditor und lade sie hier. Das Original bleibt immer unverändert.</p>
-    <div><button type="button">Kopie des Originals speichern</button><button type="button">Eigene Liste laden</button><button type="button" hidden>Meine Liste speichern</button><button type="button" hidden>Zurück zum Original</button></div>
+    <p>Im Editor kannst du Einträge ergänzen und ändern. Das Original bleibt immer unverändert.</p>
+    <div><button type="button">Editor öffnen</button><button type="button" class="primary" hidden>Änderungen übernehmen</button><button type="button">Kopie des Originals speichern</button><button type="button">Eigene Liste laden</button><button type="button" hidden>Meine Liste speichern</button><button type="button" hidden>Zurück zum Original</button></div>
     <input type="file" accept=".json" aria-label="Eigene Liste" hidden>
     <p role="status"></p>
   </details>
@@ -1030,7 +1030,7 @@ section:first-child > .sceneHead { margin-top: 0; }
 </dialog>
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
-  <p>Kopfkino <span id="version">0.18.0.0</span><span id="comfyVersion"></span></p>
+  <p>Kopfkino <span id="version">0.19.0.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -1076,6 +1076,7 @@ section:first-child > .sceneHead { margin-top: 0; }
     <div id="trainActions"><button class="primary" id="trainSave">Speichern</button><button type="button" id="trainClose">Schließen</button></div>
   </form>
 </dialog>
+<script src="listen.js"></script>
 <script>
 const $ = id => document.getElementById(id);
 let locked = false, working = false, hasRebalance = true;
@@ -3195,13 +3196,8 @@ addEventListener("pageshow", showCount); // the browser may have restored the fi
 $("scene").oninput = () => { $("notes").hidden = true; };
 
 // Scenes and features are lists in files next to this page. Those are never changed: the user loads a changed copy, which ComfyUI keeps in user/default
-const wrong = text => { throw new Error(text); };
-function listTrouble(err) {
-  const line = /line (\d+)/.exec(err.message)?.[1], near = /"([^]*)"(?:\.\.\.)? is not valid/.exec(err.message)?.[1];
-  return err instanceof SyntaxError ? `Schreibfehler${line ? ` in Zeile ${line}` : near ? ` bei „${near.trim()}“` : ""}. Oft fehlt dort ein Komma oder Anführungszeichen, oder es ist eins zu viel.` : err instanceof TypeError ? "Der Aufbau stimmt nicht." : err.message;
-}
 function listFile(name, title, read) {
-  const own = "/api/userdata/eigene-" + name, box = document.querySelector(`[data-list="${name}"]`), [copy, load, keep, back] = box.querySelectorAll("button"), picker = box.querySelector("input"), say = text => { box.querySelector("[role=status]").textContent = text; };
+  const own = "/api/userdata/eigene-" + name, box = document.querySelector(`[data-list="${name}"]`), [edit, fresh, copy, load, keep, back] = box.querySelectorAll("button"), picker = box.querySelector("input"), say = text => { box.querySelector("[role=status]").textContent = text; };
   const get = url => { // the page is built from it, so it has to wait
     const r = new XMLHttpRequest();
     r.open("GET", url, false);
@@ -3224,6 +3220,14 @@ function listFile(name, title, read) {
       $("dataHint").hidden = false;
     }
   }
+  edit.onclick = () => window.open("editor.html#" + name, "kopfkino-listen");
+  fresh.onclick = again;
+  new BroadcastChannel("listen").onmessage = e => {
+    if (e.data !== name) return;
+    box.open = true;
+    fresh.hidden = false;
+    say("Die Liste wurde im Editor geändert. Mit „Änderungen übernehmen“ lädt die Seite neu.");
+  };
   copy.onclick = () => download(get(name).responseText);
   keep.onclick = () => download(mine.responseText);
   load.onclick = () => picker.click();
@@ -3245,17 +3249,7 @@ function listFile(name, title, read) {
 }
 // Scenes to tick, each with the shape that suits it. Without a person, so they fit every LoRA. English, as LoRAs are trained with it.
 // Hardly anybody else is in them, as a LoRA of a person gives its face to everyone
-const CATALOG = listFile("szenen.json", "Szenen", ({ Hinweis, ...groups }) => {
-  const all = {}, shapes = [...$("format").options].map(x => x.value).filter(Boolean);
-  for (const [group, scenes] of Object.entries(groups)) for (const { Titel: title, Format: shape, Kurz: info, Text: text } of scenes) {
-    if (!title || !text) wrong(`In der Gruppe „${group}“ fehlt bei „${title || text}“ der Titel oder der Text.`);
-    if (Object.hasOwn(all, title)) wrong(`Den Titel „${title}“ gibt es zweimal.`);
-    if (!shapes.includes(shape)) wrong(`Bei „${title}“ gibt es das Format „${shape ?? ""}“ nicht.`);
-    all[title] = { group, title, shape, info, text };
-  }
-  if (!Object.keys(all).length) wrong("Es steht keine Szene darin.");
-  return all;
-});
+const CATALOG = listFile("szenen.json", "Szenen", readScenes);
 // The user's own scenes and changed ones, by an id; for a scene from above that is its name there
 const ownScenes = loraStore("scene-catalog.json"), allScenes = () => Object.entries({ ...CATALOG, ...ownScenes.all }), sceneMarks = new Set();
 let sceneWho = "", sceneUsed = "", editedScene = "";
@@ -3403,30 +3397,7 @@ $("sceneDelete").onclick = async () => {
 // features: a list for each, with [name, words for the model, marks]. Marks: "man"/"woman" suits only them, "coily"/"curly"/"loose" only such hair, "rare" is never drawn by chance
 // ORIGINS: [name, words, look]. TYPICAL: filled in as soon as an origin is chosen: skin, hair, structure, eyes, shape of the eyes. "" stays open, as it differs too much there
 // NATURE: what people with that look usually have; only for what is left open
-const { features, ORIGINS, TYPICAL, NATURE, CHINS, MARKS } = listFile("charaktere.json", "Charaktere", data => {
-  const features = Object.fromEntries(Object.entries(data.Merkmale).map(([name, all]) => [name, Object.entries(all).map(([x, words]) => [x, ...[words].flat()])]));
-  for (const name of ["Hautton", "Körperbau", "Größe", "Haarfarbe", "Haarstruktur", "Frisur", "Bart", "Augenfarbe", "Augenform", "Augenbrauen", "Gesichtsform", "Nase", "Mund", "Kinn", "Ausdruck", "Kleidung", "Hintergrund"]) {
-    if (!features[name]?.length) wrong(`Das Merkmal „${name}“ fehlt.`);
-    for (const x of features[name]) if (x.slice(1, name === "Kleidung" ? 3 : 2).filter(word => typeof word === "string").length < (name === "Kleidung" ? 2 : 1)) wrong(`Bei ${name} fehlen für „${x[0]}“ die englischen Wörter.`);
-  }
-  const known = (where, name, x) => features[name].some(y => y[0] === x) ? x : wrong(`${where}: „${x}“ gibt es bei ${name} nicht.`), looks = { skin: "Hautton", hair: "Haarfarbe", curl: "Haarstruktur", eyes: "Augenfarbe", lids: "Augenform" };
-  const typical = (where, x) => Object.values(looks).map(name => x[name] ? known(where, name, x[name]) : "");
-  const NATURE = Object.fromEntries(Object.entries(data.Aussehen).map(([look, x]) => [look, Object.fromEntries(Object.entries(looks).filter(([, name]) => x[name]?.length).map(([id, name]) => [id, x[name].map(y => known(look, name, y))]))]));
-  for (const look in NATURE) if (!NATURE[look].hair) wrong(`Aussehen „${look}“: Die Haarfarbe fehlt.`);
-  const TYPICAL = {}, ORIGINS = Object.fromEntries(Object.entries(data.Herkunft).map(([group, x]) => {
-    if (x["egal woher"]) TYPICAL[group] = typical(group, x["egal woher"]);
-    if (!x.Länder.length) wrong(`In der Gruppe „${group}“ steht kein Land.`);
-    return [group, x.Länder.map(land => {
-      if (!land.Name || !land.Englisch) wrong(`In der Gruppe „${group}“ fehlt bei „${land.Name || land.Englisch}“ der Name oder das englische Wort.`);
-      if (!NATURE[land.Aussehen]) wrong(`${land.Name}: Das Aussehen „${land.Aussehen ?? ""}“ gibt es nicht.`);
-      TYPICAL[land.Name] = typical(land.Name, land);
-      return [land.Name, land.Englisch, land.Aussehen];
-    })];
-  }));
-  if (!Object.keys(ORIGINS).length) wrong("Es steht keine Herkunft darin.");
-  for (const [face, all] of Object.entries(data["Kinn passend zur Gesichtsform"])) all.forEach(x => known(face, "Kinn", x));
-  return { features, ORIGINS, TYPICAL, NATURE, CHINS: data["Kinn passend zur Gesichtsform"], MARKS: Object.entries(data.Besonderheiten) };
-});
+const { features, ORIGINS, TYPICAL, NATURE, CHINS, MARKS } = listFile("charaktere.json", "Charaktere", readFeatures);
 // The structure a haircut needs, if any
 const curlOf = cut => { const marks = MAKER_FIELDS.cut[1].find(x => x[0] === cut)?.[2] ?? ""; return marks.includes("curly") ? "Lockig" : marks.includes("coily") ? "Kraus" : ""; };
 const TYPICAL_FIELDS = ["skin", "hair", "curl", "eyes", "lids"], GRAYS = ["Grau meliert", "Grau", "Weiß"];
@@ -3486,7 +3457,7 @@ function drawPeople(count) {
     const [land, people, nature] = group[1].find(x => x[0] === wanted) ?? draw("origin", group[1]), usual = NATURE[nature], natural = id => x => !usual[id] || usual[id].includes(x[0]);
     const age = Number(makerField("age").value) || draw("age", [20, 30, 40, 50, 60].map(x => [x]))[0] + Math.floor(Math.random() * 10);
     const gray = age >= 60 ? ["Grau meliert", "Grau", "Weiß"] : age >= 45 ? [...usual.hair, "Grau meliert"] : usual.hair;
-    const skin = choose("skin", natural("skin")), hair = choose("hair", x => gray.includes(x[0])), needed = curlOf(makerField("cut").value), curl = choose("curl", needed ? x => x[0] === needed : natural("curl")), cut = choose("cut", x => forSex(x) && [curl[0], ""].includes(curlOf(x[0])) && !(curl[0] === "Kraus" && x[2].includes("loose")));
+    const skin = choose("skin", natural("skin")), hair = choose("hair", x => gray.includes(x[0])), needed = curlOf(makerField("cut").value), curl = choose("curl", needed ? x => x[0] === needed : natural("curl")), cut = choose("cut", x => forSex(x) && [curl[0], ""].includes(curlOf(x[0])) && !(curl[0] === "Kraus" && x[2]?.includes("loose")));
     const eyes = choose("eyes", natural("eyes")), lids = choose("lids", natural("lids")), brows = choose("brows", forSex), face = choose("face"), nose = choose("nose"), mouth = choose("mouth"), chin = choose("chin", x => !CHINS[face[0]] || CHINS[face[0]].includes(x[0]));
     const build = choose("build", forSex), height = choose("height"), beard = man && choose("beard"), shot = choose("shot"), look = choose("look"), dress = choose("dress"), ground = choose("ground");
     const whole = shot[0] === "Ganze Figur", [pose, camera] = SHOT_WORDS[shot[0]], marks = [...$("makerMarks").querySelectorAll("input")].flatMap((x, i) => x.checked ? [MARKS[i]] : []);
@@ -3495,7 +3466,7 @@ function drawPeople(count) {
     const text = [`${shot[1]} of ${/^(8|18)/.test(age) ? "an" : "a"} ${age}-year-old ${who} with ${skin[1]}, ${face[1]}, ${nose[1]}, ${mouth[1]} and ${chin[1]}.`,
       `${he} has ${and([cut[1].replace("{hair}", `${curl[1]} ${hair[1]} hair`).replace("{color}", hair[1]), lids[1].replace("{color}", eyes[1]), brows[1], ...beard ? [beard[1]] : []])}.`,
       `${he} has ${shot[0] === "Porträt" ? build[3] : build[1]}${whole ? ` and is ${height[1]}` : ""}.`, details.length && `Clearly visible: ${and(details)}.`, "{extra}",
-      `${he} wears ${dress[3]?.[sex][whole ? 1 : 0] ?? dress[1] + (whole ? `, ${dress[2]}` : "")} and ${pose}, with ${look[1]}, in front of a seamless ${ground[1]} studio backdrop.`,
+      `${he} wears ${dressWords(dress, sex, whole)} and ${pose}, with ${look[1]}, in front of a seamless ${ground[1]} studio backdrop.`,
       `${dress[3] ? camera.replace("both shoes", "both bare feet") : camera}.`, "Soft daylight from a large window on the left with gentle shadows, natural skin texture with visible pores."].filter(Boolean).join(" ");
     const hairNote = cut[0] === "Glatze" ? "Glatze" : `Haare ${hair[0].toLowerCase()}, ${cut[0]}`;
     const chosen = { sex: sexName, age: String(age), origin: land, ...Object.fromEntries(Object.entries({ skin, build, ...whole && { height }, hair, curl, cut, ...beard && { beard }, eyes, lids, brows, face, nose, mouth, chin, shot, look, dress, ground }).map(([id, x]) => [id, x[0]])), marks: marks.map(x => x[0]) };
@@ -3705,9 +3676,9 @@ $("makerForm").oninput = e => {
   if (e.target === makerField("height") && height && shot.value !== "Ganze Figur") {
     shot.value = "Ganze Figur";
     $("makerInfo").textContent = "Der Ausschnitt steht jetzt auf „Ganze Figur“, sonst sieht man die Größe nicht.";
-  } else if (e.target === makerField("dress") && e.target.value === "Unterwäsche" && shot.value === "Porträt") {
+  } else if (e.target === makerField("dress") && features.Kleidung.find(x => x[0] === e.target.value)?.[3] && shot.value === "Porträt") {
     shot.value = "Ganze Figur";
-    $("makerInfo").textContent = "Der Ausschnitt steht jetzt auf „Ganze Figur“, damit man den Körperbau sieht.";
+    $("makerInfo").textContent = "Der Ausschnitt steht jetzt auf „Ganze Figur“, damit man die Kleidung ganz sieht.";
   } else if (e.target === shot) $("makerInfo").textContent = height && !["", "Ganze Figur"].includes(shot.value) ? "Die Größe zählt nur bei „Ganze Figur“." : "";
   if (!$("makerForm").checkValidity()) return;
   rememberMaker();

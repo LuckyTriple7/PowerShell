@@ -230,7 +230,7 @@ def main():
         assert ask("/api/einfache-seite/password", {"old": "", "new": "geheim1"})[0] == 200
         assert vault(action="code")[0] == 400 and vault(action="code", password="geheim1")[1]["code"] == code
         again()
-        assert b"Kopfkino ist gesperrt" in good("/extensions/einfache-seite/index.html")
+        assert all(b"Kopfkino ist gesperrt" in good(f"/extensions/einfache-seite/{x}.html") for x in ("index", "editor"))
         for path in ("/", "/view?type=output&filename=" + old, "/api/view?type=output&filename=" + old, "/internal/files/output", "/api/internal/files/output", "/history", "/queue", "/einfache-seite/key", "/einfache-seite/vault",
                      "/einfache-seite/settings", "/api/einfache-seite/settings", "/userdata/favorites.json", "/object_info/KSampler", "/ws", "/extensions/einfache-seite/../../view", "/einfache-seite/unlock/"):
             assert ask(path)[0] == 423, path
