@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.17.3.0] - 2026-12-27
+### Bilder erstellen
+- Neu: Gruppe **Nordamerikanisch** in **Charakter erschaffen** mit USA und Kanada. Afroamerikanisch und Indigene Nordamerikas stehen jetzt auch dort. Bei **Latino** sind Chile, Dominikanische Republik, Peru, Puerto Rico und Venezuela dazugekommen.
+
 ## [0.17.2.0] - 2026-12-27
 ### Bilder erstellen
 - Neu: 22 weitere europäische Länder in **Charakter erschaffen**, zum Beispiel Rumänien, Portugal, Österreich und Ungarn. Die Länder in Europa sind jetzt alphabetisch sortiert.

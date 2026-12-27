@@ -2151,6 +2151,10 @@ def test_herkunft():
         assert "Finnish" in k.text("#makerText") and "golden blond" in k.text("#makerText")
         pick("origin", "Rumänien")
         assert now(*look) == ["Hell", "Dunkelbraun", "Glatt", "Braun", ""] and "Romanian" in k.text("#makerText")
+        pick("origin", "USA")
+        assert now(*look) == ["Hell", "", "", "", ""] and "-year-old American " in k.text("#makerText")
+        pick("origin", "Nordamerikanisch")
+        assert now(*look) == [""] * 5
         pick("origin", "Asiatisch")
         assert now(*look) == ["", "Schwarz", "Glatt", "Dunkelbraun", "Mandelförmig"]
         # Chosen by hand it stays, until it is given free again; what was filled in looks different, also after opening it again
