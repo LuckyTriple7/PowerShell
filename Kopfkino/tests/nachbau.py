@@ -71,6 +71,10 @@ class Kopfkino:
             route.fulfill(status=status, json=data)
         if url.scheme == "blob":
             return route.continue_()
+        if path.startswith("/api/"):
+            path = path.removeprefix("/api")
+        elif not path.startswith(("/extensions/", "/internal/")) and path != "/favicon.ico":
+            self.errors.append(f"address without /api: {request.method} {path}")  # ComfyUI is going to remove these
         if path == "/extensions/einfache-seite/index.html":
             return route.fulfill(path=APP / "web" / "index.html", headers={"content-type": "text/html; charset=utf-8", "content-security-policy": OFFLINE})
         if path == "/einfache-seite/families":

@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.17.1.1] - 2026-12-27
+### Technik
+- Die Seite spricht ComfyUI jetzt über die neuen Adressen mit `/api` an. Die Warnungen „called without the /api prefix“ im Textfenster fallen damit weg, und Kopfkino läuft auch weiter, wenn ComfyUI die alten Adressen entfernt.
+
 ## [0.17.1.0] - 2026-12-27
 ### Bilder erstellen
 - **Genaue Werte** und **Startwert behalten** stehen jetzt direkt unter dem Modell.

@@ -508,7 +508,7 @@ def test_zweites_bild():
         k.page.click("#close")
         # Even past the locks of the form the job itself is refused
         assert k.page.evaluate("""async model => {
-            const own = document.querySelector("#photo").files[0], photo = new File([await (await fetch("/view?type=temp&filename=a")).blob()], "foto.png");
+            const own = document.querySelector("#photo").files[0], photo = new File([await (await fetch("/api/view?type=temp&filename=a")).blob()], "foto.png");
             try { await create(own, "x", false, "normal", 1, {}, [], model, { seed: "1", second: photo }, {}); return false; } catch (e) { return e.message.includes("wenn beide hier"); }
         }""", KREA)
         # One checked and one unchecked picture prove nothing
@@ -2414,7 +2414,7 @@ def test_schliessen():
             sent = page.evaluate("localStorage.sent ?? ''").split()
             page.evaluate("localStorage.removeItem('sent')")
             return len(asked), sent
-        assert leave() == (1, ["/einfache-seite/closed"]), asked
+        assert leave() == (1, ["/api/einfache-seite/closed"]), asked
         page.click("#settingsOpen")
         assert page.is_checked("#askClose") and page.is_checked("#endToo")
         page.uncheck("#askClose")

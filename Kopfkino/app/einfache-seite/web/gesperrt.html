@@ -46,7 +46,7 @@ $("form").onsubmit = async e => {
   $("go").disabled = true;
   $("info").textContent = "";
   try {
-    const r = await fetch("/einfache-seite/unlock", { method: "POST", body: JSON.stringify(code ? { code: $("value").value } : { password: $("value").value }) });
+    const r = await fetch("/api/einfache-seite/unlock", { method: "POST", body: JSON.stringify(code ? { code: $("value").value } : { password: $("value").value }) });
     if (r.ok) return location.reload();
     $("info").textContent = (await r.json()).error;
     $("value").select();

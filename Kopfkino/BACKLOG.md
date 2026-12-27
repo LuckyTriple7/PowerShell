@@ -18,13 +18,6 @@ Ideen für Kopfkino, die noch nicht umgesetzt sind.
 
 **Offen:** Tempo und Stabilität sind unbekannt. Getestet werden kann nur auf einem Rechner mit AMD-Karte.
 
-## Adressen auf `/api` umstellen
-
-**Stand 25.12.2026:** ComfyUI 0.50.0 warnt im Textfenster, dass Aufrufe ohne `/api` davor veraltet sind und irgendwann entfernt werden. Kopfkino läuft damit noch ohne Einschränkung.
-
-- [ ] `app/einfache-seite/web/index.html`: alle Aufrufe wie `/queue`, `/prompt`, `/userdata/…` und `/einfache-seite/…` auf `/api/…` umstellen.
-- [ ] Prüfen, dass das auch mit ComfyUI 0.49.0 geht.
-
 ## Kurze Videos aus Bildern (Wan 2.2 5B)
 
 **Stand 26.12.2026:** ComfyUI kann Wan 2.2 von Haus aus. Aus einem Bild und einem Text entsteht ein kurzes Video. Geplant ist die kleine Version Wan 2.2 5B (Text und Bild zu Video, 720p, 24 Bilder pro Sekunde, etwa 5 Sekunden). Die Modelldatei hat rund 10 GB (fp16), dazu kommen Textmodell und VAE. Laut ComfyUI-Anleitung passt sie mit Auslagern auf 8 GB Grafikspeicher. Die große Version 14B besteht aus zwei Dateien mit je 14,3 GB (FP8) und kommt nur infrage, wenn die Qualität von 5B nicht reicht.
