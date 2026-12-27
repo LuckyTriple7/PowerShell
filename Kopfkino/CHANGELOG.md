@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.17.2.0] - 2026-12-27
+### Bilder erstellen
+- Neu: 22 weitere europäische Länder in **Charakter erschaffen**, zum Beispiel Rumänien, Portugal, Österreich und Ungarn. Die Länder in Europa sind jetzt alphabetisch sortiert.
+
 ## [0.17.1.1] - 2026-12-27
 ### Technik
 - Die Seite spricht ComfyUI jetzt über die neuen Adressen mit `/api` an. Die Warnungen „called without the /api prefix“ im Textfenster fallen damit weg, und Kopfkino läuft auch weiter, wenn ComfyUI die alten Adressen entfernt.
