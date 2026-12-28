@@ -226,7 +226,11 @@ form:has(#secondBox[hidden], #second:disabled) .picked:has(> #secondShown) { dis
 #toolFacts { margin-top: 16px; }
 #bigResult { max-height: 70vh; }
 #bigLink { display: block; position: relative; width: fit-content; max-width: 100%; }
-#toolBefore { position: absolute; inset: 0; width: 100%; height: 100%; }
+.half { position: absolute; inset: 0; }
+#toolBefore { width: 100%; height: 100%; }
+.half b { position: absolute; top: 8px; padding: 4px 8px; border-radius: 4px; background: #000a; color: #fff; font-size: 13px; font-weight: 500; }
+#halfBefore b { left: 8px; }
+#halfAfter b { right: 8px; }
 #toolSlide { max-width: 480px; accent-color: var(--accent); }
 #bigLink[hidden] ~ #slideBox, #toolPicks:has(~ #bigLink[hidden]) { display: none; }
 #bigDiscard { margin-bottom: 12px; }
@@ -834,8 +838,8 @@ input:not([hidden]) + .pickTags { margin-top: 12px; }
 <button type="button" id="toolCancel" hidden>Abbrechen</button>
 <div id="toolPicks" class="choices" role="group" aria-label="Varianten" hidden></div>
 <button type="button" id="bigDiscard">In den Papierkorb</button>
-<a id="bigLink" target="_blank" hidden><img id="bigResult" alt="Fertiges Bild"><img id="toolBefore" alt="Vorher" hidden></a>
-<div id="slideBox" hidden><label for="toolSlide">Schieben: links vorher, rechts nachher</label><input type="range" id="toolSlide" min="0" max="100" value="50" autocomplete="off"></div>
+<a id="bigLink" target="_blank" hidden><img id="bigResult" alt="Fertiges Bild"><span id="halfBefore" class="half" hidden><img id="toolBefore" alt=""><b>Vorher</b></span><span id="halfAfter" class="half" hidden><b>Nachher</b></span></a>
+<div id="slideBox" hidden><label for="toolSlide">Vergleichen: Grenze im Bild verschieben</label><input type="range" id="toolSlide" min="0" max="100" value="50" autocomplete="off"></div>
 <div id="toolFound" hidden><button type="button" id="toolUse" class="primary">Ins Formular übernehmen</button><dl id="toolFacts" class="facts"></dl></div>
 </details>
 </section>
@@ -1173,7 +1177,7 @@ input:not([hidden]) + .pickTags { margin-top: 12px; }
 </section></template>
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
-  <p>Kopfkino <span id="version">0.30.0.0</span><span id="comfyVersion"></span></p>
+  <p>Kopfkino <span id="version">0.30.1.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -6689,14 +6693,18 @@ function showResults(names, before) {
   }));
   $("toolPicks").hidden = names.length < 2;
   URL.revokeObjectURL($("toolBefore").src);
-  $("toolBefore").hidden = $("slideBox").hidden = !before;
+  $("halfBefore").hidden = $("halfAfter").hidden = $("slideBox").hidden = !before;
   if (before) $("toolBefore").src = URL.createObjectURL(before);
   $("toolSlide").value = 50;
   $("toolSlide").oninput();
   $("toolPicks").firstElementChild.click();
   $("bigLink").hidden = false;
 }
-$("toolSlide").oninput = () => { $("toolBefore").style.clipPath = `inset(0 ${100 - $("toolSlide").value}% 0 0)`; };
+$("toolSlide").oninput = () => {
+  const at = $("toolSlide").value;
+  $("halfBefore").style.clipPath = `inset(0 ${100 - at}% 0 0)`;
+  $("halfAfter").style.clipPath = `inset(0 0 0 ${at}%)`;
+};
 const madeName = url => new URL(url, location.href).searchParams.get("filename");
 const intoGallery = async (blob, name) => (await ask("import?name=" + encodeURIComponent(fitting(blob, name)), blob)).name;
 async function enlargeFiles(files, info, job) {

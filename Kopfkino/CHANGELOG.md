@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.30.1.0] - 2026-12-28
+### Tools
+- Behoben: Beim Vergleich in **Gesicht verschönern** war die Beschriftung des Schiebers missverständlich. **Vorher** und **Nachher** stehen jetzt direkt im Bild.
+
 ## [0.30.0.0] - 2026-12-28
 ### Tools
 - Neu: **Natürliche Hautstruktur** in **Gesicht verschönern** gibt zu glatter Haut wieder feine Poren. Mit FLUX 3 nimmt Kopfkino dafür eine eigene LoRA, wenn sie im Ordner `loras` liegt. Der Link steht in der README.

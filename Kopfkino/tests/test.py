@@ -2167,7 +2167,7 @@ def test_verschoenern():
         assert name.startswith("verschoenert_") and not page.evaluate("name => inventedPicture(name)", name), "still a photo"
         assert page.is_visible("#toolBefore") and page.is_hidden("#toolPicks")
         page.locator("#toolSlide").fill("20")
-        assert "80%" in page.evaluate("document.querySelector('#toolBefore').style.clipPath")
+        assert page.evaluate("['halfBefore', 'halfAfter'].map(id => document.getElementById(id).style.clipPath)") == ["inset(0px 80% 0px 0px)", "inset(0px 0px 0px 20%)"], "each half carries its own name"
 
         # Light needs the whole photo, and the area is free again afterwards
         pick("Licht", "Weiches Licht")
