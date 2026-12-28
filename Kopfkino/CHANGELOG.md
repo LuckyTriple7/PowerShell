@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.29.2.0] - 2026-12-28
+### Tools
+- Neu: **Gesicht verschönern** kennt beim Ausdruck die Stufe **Lächeln, Zähne leicht sichtbar**. Das bisherige „Lächeln mit Zähnen“ heißt jetzt **Breites Lächeln mit Zähnen**.
+
 ## [0.29.1.0] - 2026-12-28
 ### Tools
 - Neu: **Gesicht verschönern**, **Größer machen** und **Hintergrund entfernen** zeigen beim Rechnen Fortschritt, Schritte und Restzeit. Bei mehreren Bildern oder Varianten steht dabei, wann alle fertig sind.

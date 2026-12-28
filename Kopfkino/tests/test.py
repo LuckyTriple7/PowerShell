@@ -2142,6 +2142,9 @@ def test_verschoenern():
         assert ages[1:4] == ["5 Jahre jünger", "10 Jahre jünger", "15 Jahre jünger"] and ages[-1] == "40 Jahre älter" and len(ages) == 15, ages
         assert all("at least 20" in x for x in page.evaluate("[...document.querySelectorAll('#faceField1 option')].filter(o => o.text.endsWith('jünger')).map(o => o.value)"))
 
+        smiles = page.evaluate("[...document.querySelectorAll('#faceField2 option')].map(o => o.text)")
+        assert smiles == ["Unverändert", "Leichtes Lächeln", "Lächeln, Zähne leicht sichtbar", "Breites Lächeln mit Zähnen", "Ernst"], smiles
+
         # Only the face: found in the uploaded file, changed on its own and put back where it was
         tick(k, "stil.safetensors")
         k.found = png(1200, 900, spot=(500, 0, 200, 240))

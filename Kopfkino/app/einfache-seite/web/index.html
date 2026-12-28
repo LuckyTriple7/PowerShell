@@ -1173,7 +1173,7 @@ input:not([hidden]) + .pickTags { margin-top: 12px; }
 </section></template>
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
-  <p>Kopfkino <span id="version">0.29.1.0</span><span id="comfyVersion"></span></p>
+  <p>Kopfkino <span id="version">0.29.2.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -6726,7 +6726,7 @@ const FACE_FIELDS = {
   "Alter": Object.fromEntries([
     ...fiveYears(30, x => [`${x} Jahre jünger`, `Make the person look about ${x} years younger, but still clearly an adult of at least 20 years.`]),
     ...fiveYears(40, x => [`${x} Jahre älter`, `Make the person look about ${x} years older, with naturally aged skin and hair.`])]),
-  "Ausdruck": { "Leichtes Lächeln": "Give the person a slight, natural smile with closed lips.", "Lächeln mit Zähnen": "Give the person a warm, natural smile that shows the upper teeth.", "Ernst": "Give the person a calm, serious expression with a closed mouth." },
+  "Ausdruck": { "Leichtes Lächeln": "Give the person a slight, natural smile with closed lips.", "Lächeln, Zähne leicht sichtbar": "Give the person a subtle, relaxed smile with the lips only slightly parted, so that just a narrow edge of the upper teeth is visible. The mouth stays narrow, the cheeks and eyes stay relaxed.", "Breites Lächeln mit Zähnen": "Give the person a warm, natural smile that shows the upper teeth.", "Ernst": "Give the person a calm, serious expression with a closed mouth." },
   "Gesichtsform": { "Etwas schmaler": "Make the face slightly slimmer.", "Deutlich schmaler": "Make the face clearly slimmer, with slimmer cheeks." },
   "Augenfarbe": { "Blau": "Change the eye color to blue.", "Grün": "Change the eye color to green.", "Grau": "Change the eye color to gray.", "Braun": "Change the eye color to brown." },
   "Bart": { "Weg": "Remove the beard and mustache completely, the face is clean-shaven.", "Dreitagebart": "Add a short, even three-day stubble beard.", "Schnurrbart": "Add a neat mustache, with the rest of the face clean-shaven.", "Kinnbart": "Add a neat goatee, with clean-shaven cheeks.", "Vollbart": "Add a well-groomed full beard." },
