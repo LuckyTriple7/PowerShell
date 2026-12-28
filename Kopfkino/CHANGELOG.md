@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.31.0.0] - 2026-12-28
+### Tools
+- Neu: **Kopfbedeckung** in **Gesicht verschönern**: abnehmen oder aufsetzen, mit Baseballcap, Sonnenhut, Strohhut, Filzhut, Cowboyhut, Schiebermütze, Baskenmütze und Wollmütze.
+
 ## [0.30.1.0] - 2026-12-28
 ### Tools
 - Behoben: Beim Vergleich in **Gesicht verschönern** war die Beschriftung des Schiebers missverständlich. **Vorher** und **Nachher** stehen jetzt direkt im Bild.

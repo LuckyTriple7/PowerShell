@@ -1177,7 +1177,7 @@ input:not([hidden]) + .pickTags { margin-top: 12px; }
 </section></template>
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
-  <p>Kopfkino <span id="version">0.30.1.0</span><span id="comfyVersion"></span></p>
+  <p>Kopfkino <span id="version">0.31.0.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -6740,6 +6740,7 @@ const FACE_FIELDS = {
   "Augenfarbe": { "Blau": "Change the eye color to blue.", "Grün": "Change the eye color to green.", "Grau": "Change the eye color to gray.", "Braun": "Change the eye color to brown." },
   "Bart": { "Weg": "Remove the beard and mustache completely, the face is clean-shaven.", "Dreitagebart": "Add a short, even three-day stubble beard.", "Schnurrbart": "Add a neat mustache, with the rest of the face clean-shaven.", "Kinnbart": "Add a neat goatee, with clean-shaven cheeks.", "Vollbart": "Add a well-groomed full beard." },
   "Brille": { "Weg": "Remove the glasses completely, with the eyes and eyebrows fully visible.", "Schmale Brille": "Add glasses with a thin metal frame.", "Hornbrille": "Add glasses with a thick dark horn-rimmed frame.", "Randlose Brille": "Add rimless glasses.", "Sonnenbrille": "Add classic dark sunglasses." },
+  "Kopfbedeckung": { "Weg": "Remove the headwear completely, with the person's natural hair and forehead fully visible.", "Baseballcap": "Put a plain, well-fitting baseball cap on the head, with the visor facing forward.", "Sonnenhut": "Put a sun hat with a wide, soft brim on the head.", "Strohhut": "Put a classic straw hat with a medium brim and a dark ribbon on the head.", "Filzhut": "Put an elegant dark felt fedora on the head.", "Cowboyhut": "Put a brown leather cowboy hat on the head.", "Schiebermütze": "Put a gray wool flat cap on the head.", "Baskenmütze": "Put a dark wool beret on the head.", "Wollmütze": "Put a plain knitted beanie on the head." },
   "Haarfarbe": { "Graue Haare weg": "Replace the gray hair with the person's original natural hair color.", "Blond": "Change the hair color to natural blond.", "Hellbraun": "Change the hair color to natural light brown.", "Dunkelbraun": "Change the hair color to natural dark brown.", "Schwarz": "Change the hair color to natural black.", "Rot": "Change the hair color to natural red.", "Grau": "Change the hair color to natural gray." },
   "Frisur": { "Kürzer": "Make the hair clearly shorter, in a neat haircut.", "Länger": "Make the hair clearly longer.", "Voller": "Make the hair fuller and denser, with a natural hairline.", "Glatze": "Make the head completely bald." },
   "Make-up": { "Weg": "Remove all makeup, with natural bare skin.", "Dezent": "Add light, natural everyday makeup.", "Abend": "Add elegant evening makeup with defined eyes and lipstick." },
@@ -6841,7 +6842,7 @@ function faceGraph(text, photo, model, place, skin) {
 async function faceFiles(files, info, job) {
   if (!faceChanges().length) throw new Error("Wähle zuerst aus, was sich ändern soll.");
   // Read once, as the fields can be changed while it runs
-  const text = faceText(), whole = $("faceArea").value === "whole", model = $("faceModel").value, count = Number($("faceCount").value), skin = wantsSkin() ? skinLora : "";
+  const text = faceText(), whole = $("faceArea").value === "whole", model = $("faceModel").value, count = Number($("faceCount").value), skin = wantsSkin() ? skinLora : "", wide = faceField("Kopfbedeckung") ? 3 : undefined; // room for a brim
   if (!model) throw new Error("Dafür fehlt ein Modell, das Fotos bearbeiten kann, zum Beispiel Krea 2 oder FLUX.");
   job.each = count;
   job.count *= count;
@@ -6854,7 +6855,7 @@ async function faceFiles(files, info, job) {
       say("Gesicht wird gesucht …");
       const base = await uploadTool(file), shown = { naturalWidth: base.width, naturalHeight: base.height }, head = await findHead(base.name, shown, job, "");
       if (!head) throw new Error("Kein Gesicht gefunden. Versuche es mit „Ganzes Foto“.");
-      const around = aroundHead(head, shown);
+      const around = aroundHead(head, shown, wide);
       // A head that fills the photo would be cut off, so then all of it is changed
       if (Math.max(head.width, head.height) <= around.width * .8) crops.set(part, place = { ...around, base });
     }

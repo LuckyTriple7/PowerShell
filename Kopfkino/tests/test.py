@@ -2196,6 +2196,14 @@ def test_verschoenern():
         page.select_option("#faceModel", KREA)
         assert "am besten mit FLUX 3" in k.text("#faceInfo") and "skin" not in go()[-1], "made for FLUX 3 only"
 
+        # A hat needs more room around the head than the 504 pixels above
+        page.click("text=Alles zurücksetzen")
+        pick("Kopfbedeckung", "Sonnenhut")
+        g = go()[-1]
+        assert g["back"]["inputs"]["width"] == 720 and "sun hat" in g["prompt"]["inputs"]["prompt"], g["back"]["inputs"]
+        pick("Kopfbedeckung", "Weg")
+        assert "Remove the headwear" in page.evaluate("faceText()")
+
         # A look replaces what was chosen
         page.click("#faceLooks >> text=Bewerbungsfoto")
         assert page.evaluate("faceChanges().length") == 4 and "15 years" not in page.evaluate("faceText()") and "subtle" in page.evaluate("faceText()")
