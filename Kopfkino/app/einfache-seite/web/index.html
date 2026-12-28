@@ -103,8 +103,10 @@ figcaption { padding-top: 12px; text-align: center; font: 12px/16px "Cascadia Mo
 #variants button[aria-pressed=true] { outline: 2px solid var(--accent); outline-offset: 2px; }
 #variants [data-waiting] { opacity: .4; }
 #variants img { width: 100%; height: 100%; object-fit: cover; border-radius: 8px; }
-#progress { margin: -8px 0 16px; font-size: 13px; color: var(--second); font-variant-numeric: tabular-nums; }
-#progress progress { display: block; width: 100%; height: 8px; margin-bottom: 8px; accent-color: var(--accent); }
+#progress, #toolProgress { margin: -8px 0 16px; font-size: 13px; color: var(--second); font-variant-numeric: tabular-nums; }
+#toolProgress { max-width: 640px; margin-top: 8px; }
+#toolProgress span { display: block; }
+#progress progress, #toolProgress progress { display: block; width: 100%; height: 8px; margin-bottom: 8px; accent-color: var(--accent); }
 #running { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
 /* Scrolls, so a long prompt does not shrink the picture */
 #translated { max-height: 60px; margin: 12px 0 0; overflow-y: auto; font-size: 13px; color: var(--second); overflow-wrap: anywhere; }
@@ -828,6 +830,7 @@ input:not([hidden]) + .pickTags { margin-top: 12px; }
   <button id="toolGo" class="primary"></button>
 </form>
 <p id="toolInfo" role="status"></p>
+<div id="toolProgress" hidden><progress max="1" aria-label="Fortschritt"></progress><span></span><span id="toolTime"></span></div>
 <button type="button" id="toolCancel" hidden>Abbrechen</button>
 <div id="toolPicks" class="choices" role="group" aria-label="Varianten" hidden></div>
 <button type="button" id="bigDiscard">In den Papierkorb</button>
@@ -1170,7 +1173,7 @@ input:not([hidden]) + .pickTags { margin-top: 12px; }
 </section></template>
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
-  <p>Kopfkino <span id="version">0.29.0.0</span><span id="comfyVersion"></span></p>
+  <p>Kopfkino <span id="version">0.29.1.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -1842,7 +1845,7 @@ connect();
 setInterval(connect, 5000);
 
 const PHASES = { checkpoint: "Modell wird geladen", unet: "Modell wird geladen", clip: "Modell wird geladen", vae: "Modell wird geladen", prompt: "Prompt wird ausgewertet",
-  poseModel: "Haltung wird gelesen", people: "Haltung wird gelesen", found: "Haltung wird gelesen", joints: "Haltung wird gelesen", finder: "Modell wird geladen", mask: "Person wird gesucht", write: "Text wird geschrieben", negative: "Prompt wird ausgewertet", sample: "Modell wird auf die Grafikkarte geladen", decode: "Bild wird fertiggestellt", whole: "Bild wird fertiggestellt", save: "Bild wird gespeichert" };
+  poseModel: "Haltung wird gelesen", people: "Haltung wird gelesen", found: "Haltung wird gelesen", joints: "Haltung wird gelesen", finder: "Modell wird geladen", mask: "Person wird gesucht", write: "Text wird geschrieben", negative: "Prompt wird ausgewertet", sample: "Modell wird auf die Grafikkarte geladen", find: "Wird auf dem Bild gesucht", big: "Bild wird vergrößert", back: "Gesicht wird eingesetzt", decode: "Bild wird fertiggestellt", whole: "Bild wird fertiggestellt", save: "Bild wird gespeichert" };
 // What is being done, and with which file if one is being loaded; before its first step the sampler brings the model to the graphics card
 function phaseOf(node, graph) {
   const at = node === "sample" ? graph?.unet ?? graph?.checkpoint : graph?.[node], { lora_name: lora, ...inputs } = at?.inputs ?? {};
@@ -1850,19 +1853,19 @@ function phaseOf(node, graph) {
   const phase = PHASES[node] ?? "Wird vorbereitet", file = phase.includes("geladen") && Object.entries(inputs).find(([key]) => key.endsWith("_name"))?.[1];
   return file ? `${phase}: ${modelOption(file)?.text ?? plainName(file)}` : phase;
 }
-function showProgress(job) {
-  $("progress").hidden = !job.id || socket?.readyState !== WebSocket.OPEN;
-  const p = progress[job.id], bar = $("bar"), silent = Math.floor((Date.now() - p?.at) / 60000);
+function showProgress(job, box = $("progress")) {
+  box.hidden = !job.id || socket?.readyState !== WebSocket.OPEN;
+  const p = progress[job.id], [bar, detail] = box.children, silent = Math.floor((Date.now() - p?.at) / 60000);
   // A hanging graphics driver reports nothing; large models may also need minutes, so this only informs
   if (silent >= 3) {
     bar.removeAttribute("value");
-    $("detail").textContent = `Seit ${silent} Minuten keine Rückmeldung. Schau in das dunkle Textfenster. Steht dort ein Fehler, schließe es und starte Kopfkino neu.`;
+    detail.textContent = `Seit ${silent} Minuten keine Rückmeldung. Schau in das dunkle Textfenster. Steht dort ein Fehler, schließe es und starte Kopfkino neu.`;
     return;
   }
-  if (p?.node !== "sample" || !p.value) {
+  if (!["sample", "big"].includes(p?.node) || !p.value) {
     if (p?.node === "decode" || p?.node === "save") bar.value = 1;
     else bar.removeAttribute("value"); // moves without a known end
-    $("detail").textContent = p?.node ? phaseOf(p.node, job.graph) : job.adopted ? "Läuft seit vor dem Neuladen" : "Wartet auf den Start";
+    detail.textContent = p?.node ? phaseOf(p.node, job.graph) : job.adopted ? "Läuft seit vor dem Neuladen" : "Wartet auf den Start";
     return;
   }
   bar.value = p.value / p.max;
@@ -1873,7 +1876,7 @@ function showProgress(job) {
     parts.push(`${each.toLocaleString("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} s pro Schritt`);
     if (left > 0) parts.push(`noch etwa ${minSec(left)}`);
   }
-  $("detail").textContent = parts.join(" · ");
+  detail.textContent = parts.join(" · ");
 }
 
 // Stops only this job: it is either still waiting or already running
@@ -4819,8 +4822,10 @@ async function each(files, info, job, work) {
     try {
       await work(file);
       done++;
+      job.times?.push(Date.now());
     } catch (err) {
       if (job.cancelled) break;
+      job.count -= job.each;
       failed.push(`„${file.name}“: ${err.message}`);
       if (err.offline) break;
     }
@@ -6637,19 +6642,25 @@ function chooseFiles(own) {
 }
 $("toolForm").onsubmit = async e => {
   e.preventDefault();
-  const files = chosen(), job = {}, { work, long } = TOOLS[tool];
+  // times as orderEnd() wants them; each: pictures made from one file
+  const files = chosen(), job = { times: [Date.now()], count: files.length, each: 1 }, { work, long } = TOOLS[tool];
   $("toolGo").disabled = true;
   $("bigLink").hidden = $("toolFound").hidden = true;
   toolInfo("Einen Moment …");
   $("toolCancel").hidden = !long;
   $("toolCancel").disabled = false;
   $("toolCancel").onclick = () => { $("toolCancel").disabled = true; cancel(job); };
+  const timer = long && setInterval(() => {
+    showProgress(job, $("toolProgress"));
+    $("toolTime").textContent = `Läuft seit ${minSec(Math.round((Date.now() - job.times[0]) / 1000))}` + (job.count > 1 && job.times.length > 1 ? ` · ${orderEnd(job.times, job.count, Date.now())}` : "");
+  }, 1000);
   try {
     await work(files, toolInfo, job);
     if (long && !job.cancelled) notify(files.length > 1 ? "Die Bilder sind fertig." : "Das Bild ist fertig.");
   } catch (err) { toolInfo(err.message); }
+  clearInterval(timer);
   $("toolGo").disabled = false;
-  $("toolCancel").hidden = true;
+  $("toolCancel").hidden = $("toolProgress").hidden = true;
 };
 
 // A file of its own, as an order of the form may still need the other one
@@ -6798,8 +6809,8 @@ function faceGraph(text, photo, model, place) {
     g.base = n("LoadImage", { image: base.name });
     g.back = n("ImageScale", { image: ["decode", 0], upscale_method: "lanczos", width, height, crop: "disabled" });
     g.full = n("SolidMask", { value: 1, width, height });
-    g.mask = n("FeatherMask", { mask: ["full", 0], left: edge(x), top: edge(y), right: edge(base.width - x - width), bottom: edge(base.height - y - height) });
-    g.whole = n("ImageCompositeMasked", { destination: ["base", 0], source: ["back", 0], x, y, resize_source: false, mask: ["mask", 0] });
+    g.soft = n("FeatherMask", { mask: ["full", 0], left: edge(x), top: edge(y), right: edge(base.width - x - width), bottom: edge(base.height - y - height) });
+    g.whole = n("ImageCompositeMasked", { destination: ["base", 0], source: ["back", 0], x, y, resize_source: false, mask: ["soft", 0] });
     g.save.inputs.images = ["whole", 0];
   }
   return g;
@@ -6809,6 +6820,8 @@ async function faceFiles(files, info, job) {
   // Read once, as the fields can be changed while it runs
   const text = faceText(), whole = $("faceArea").value === "whole", model = $("faceModel").value, count = Number($("faceCount").value);
   if (!model) throw new Error("Dafür fehlt ein Modell, das Fotos bearbeiten kann, zum Beispiel Krea 2 oder FLUX.");
+  job.each = count;
+  job.count *= count;
   await keepEach(files, info, job, async file => {
     const say = words => info((files.length > 1 ? `Bild ${files.indexOf(file) + 1} von ${files.length}: ` : "") + words), part = file.slice(0, file.size, file.type), names = [];
     const size = await pictureSize(file);
@@ -6831,6 +6844,7 @@ async function faceFiles(files, info, job) {
         if (!job.cancelled || !names.length) throw err;
         break; // those already made stay
       }
+      if (i < count) job.times.push(Date.now()); // each() adds the last one
     }
     return names;
   }, { compare: true });

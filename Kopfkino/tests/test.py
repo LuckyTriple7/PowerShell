@@ -2156,7 +2156,7 @@ def test_verschoenern():
         assert g["edit"]["inputs"]["ref_boost"] == 4 and g["edit"]["inputs"]["ref_position"] == "aligned (trained)"
         at, side = g["whole"]["inputs"], g["back"]["inputs"]["width"]
         assert side == g["back"]["inputs"]["height"] == 504 and (at["x"], at["y"]) == (348, 0) and g["save"]["inputs"]["images"] == ["whole", 0], at
-        soft = g["mask"]["inputs"]
+        soft = g["soft"]["inputs"]
         assert soft["top"] == 0 and soft["left"] == soft["right"] == soft["bottom"] == 42, "no soft edge at the border of the photo"
         with Image.open(io.BytesIO(k.uploads["werkzeug.png"])) as whole, Image.open(io.BytesIO(k.uploads["werkzeug2.png"])) as part:
             assert whole.size == (1200, 900) and part.size == (1024, 1024)
@@ -2199,11 +2199,26 @@ def test_verschoenern():
         # Cancelling keeps the variants that are done
         k.running = True
         page.select_option("#faceArea", "whole")
+        page.select_option("#faceCount", "3")
+        before = len(k.jobs)
         page.click("#toolGo")
-        k.wait_text("#toolInfo", "Wird bearbeitet")
+        k.wait_text("#toolTime", "Läuft seit")
+        assert page.is_hidden("#progress") and "alle fertig" not in k.text("#toolTime"), "nothing measured yet"
+        page.evaluate("id => { progress[id] = { node: 'sample', value: 4, max: 8, at: Date.now(), first: { value: 1, at: Date.now() - 9000 } }; }", str(before))
+        k.wait_text("#toolProgress", "Schritt 4 von 8 · 3,0 s pro Schritt · noch etwa")
+        history = k.history
+
+        def first_only(number):
+            k.running = int(number) != before
+            return history(number)
+        k.history = first_only
+        k.wait_text("#toolInfo", "Variante 2 von 3")
+        k.wait_text("#toolTime", "alle fertig in etwa 1 min")
         page.click("#toolCancel")
         k.wait_text("#toolInfo", "Abgebrochen")
-        k.running = False
+        assert "Fertig" in k.text("#toolInfo") and page.is_visible("#bigLink") and page.is_hidden("#toolProgress")
+        k.history, k.running = history, False
+        page.select_option("#faceCount", "1")
 
         # A picture made here from text stays free, also with the face put back
         page.select_option("#faceArea", "face")

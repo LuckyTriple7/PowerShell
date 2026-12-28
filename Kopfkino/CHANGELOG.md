@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.29.1.0] - 2026-12-28
+### Tools
+- Neu: **Gesicht verschönern**, **Größer machen** und **Hintergrund entfernen** zeigen beim Rechnen Fortschritt, Schritte und Restzeit. Bei mehreren Bildern oder Varianten steht dabei, wann alle fertig sind.
+
 ## [0.29.0.0] - 2026-12-28
 ### Tools
 - Neu: **Gesicht verschönern** für Selfies und andere Fotos, auch von der Festplatte. Haut, Hautton, Alter in 5-Jahres-Schritten, Lächeln, Gesichtsform, Augen, Zähne, Bart, Brille, Haare, Make-up, Licht und Hintergrund stehen zur Auswahl und lassen sich kombinieren, dazu vier fertige Looks. Geändert wird nur das Gesicht oder das ganze Foto, mit bis zu vier Varianten, wählbarem Modell und einem Schieber für vorher und nachher.
