@@ -1,6 +1,6 @@
 # Kopfkino
 
-Aktuelle Version: **0.29.2.0**. Änderungen stehen in [`CHANGELOG.md`](CHANGELOG.md).
+Aktuelle Version: **0.30.0.0**. Änderungen stehen in [`CHANGELOG.md`](CHANGELOG.md).
 
 Bilder mit KI auf dem eigenen Windows-Rechner erstellen, ohne Konto und ohne Cloud. Kopfkino ist eine einfache deutsche Oberfläche für [ComfyUI](https://github.com/Comfy-Org/ComfyUI). Der Installer richtet alles ein: ComfyUI, die Bildmodelle, die Seite und ein Desktop-Symbol.
 
@@ -83,7 +83,7 @@ Verschlüsselung=aus
 | SDXL 1.0 | älter, dafür gibt es sehr viele LoRAs | 6,5 GB |
 | SeedVR2, SAM 3.1 und SDPose | alte und unscharfe Fotos schärfen, Stellen im Bild suchen, Körperhaltung übernehmen | 7,4 GB |
 
-**FLUX 3 Klein** verlangt eine Anmeldung bei Hugging Face, deshalb lädt der Installer es nicht.
+**FLUX 3 Klein** verlangt eine Anmeldung bei Hugging Face, deshalb lädt der Installer es nicht. Für **Natürliche Hautstruktur** in **Gesicht verschönern** gibt es dazu eine [LoRA](https://huggingface.co/yang520333/Flux3-image-klein-natural-facial-skin-texture-lora): `Flux3 image klein Natural facial skin texture_000005000.safetensors` (0,3 GB) in den Ordner `loras` legen. Für sie gilt die Lizenz auf der verlinkten Seite.
 
 **FLUX.2 Klein 4B** (nur 4 Schritte, Bilder aus Text und aus Fotos) lädt der Installer ebenfalls nicht. Es braucht drei Dateien im Modellordner:
 
@@ -124,10 +124,10 @@ Kopfkino öffnet sich in einem eigenen Fenster ohne Adressleiste (Chrome oder Ed
 - **Gesicht ausschneiden:** Gefällt dir ein Gesicht, schneidet dieser Knopf im geöffneten Bild unter **Meine Bilder** nur den Kopf mit etwas Hals aus und setzt ihn auf hellgrauen Hintergrund. Er wird nicht neu gemalt, jeder Bildpunkt bleibt wie im Original. Das Ergebnis liegt als eigenes Bild in **Meine Bilder** und lässt sich dort mit **Bild bearbeiten** oder in **Szenen** als **Bild der Figur** für neue Bilder verwenden. Bei mehreren Leuten nimmt Kopfkino den größten Kopf. Je größer das Gesicht im Original, desto besser die Vorlage. Fehlt der Knopf, fehlt eines der Modelle für **Person freistellen** oder zum Suchen in **Bereich ändern**.
 - **Tools:** Oben Bilder auswählen, darunter das Werkzeug anklicken. **Aus „Meine Bilder“** zeigt die eigenen Bilder mit ihren Ordnern zum Anklicken, **Dateien auswählen** nimmt Bilder von der Festplatte. Ergebnisse aus eigenen Bildern landen in **Meine Bilder**, im Ordner des Originals. Bei Dateien von der Festplatte landen sie im Ordner „Downloads“, vergrößerte und verschönerte immer in **Meine Bilder**. In **Meine Bilder** geht es auch mit dem Knopf **Tools**, im geöffneten Bild oder mit mehreren angehakten.
 - **Größer machen (unter Tools):** Auch mehrere Bilder nacheinander. 1,5- bis 4-fache Größe in halben Schritten, oder gleich groß und nur schärfer. Das Verfahren **Gründlich** (SeedVR2) holt auch aus alten und unscharfen Fotos Einzelheiten heraus und bleibt näher am Original als **Foto auffrischen**. Fehlende Einzelheiten errät es. In **Meine Bilder** geht es direkt aus dem geöffneten Bild.
-- **Gesicht verschönern (unter Tools):** Verbessert Selfies und andere Fotos, auch von der Festplatte und mehrere nacheinander. Einen Prompt braucht es nicht, alle Änderungen stehen zur Auswahl und lassen sich kombinieren: Haut glätten, Unreinheiten, Falten und Augenringe weg, Zähne weißer, Hautton, Alter in 5-Jahres-Schritten, Lächeln, schmaleres Gesicht, Augenfarbe, Bart, Brille, Haarfarbe, Frisur, Make-up, Licht und Hintergrund. **Fertige Looks** stellen mehrere davon auf einmal ein.
+- **Gesicht verschönern (unter Tools):** Verbessert Selfies und andere Fotos, auch von der Festplatte und mehrere nacheinander. Einen Prompt braucht es nicht, alle Änderungen stehen zur Auswahl und lassen sich kombinieren: Haut glätten oder natürliche Hautstruktur, Unreinheiten, Falten und Augenringe weg, Zähne weißer, Hautton, Alter in 5-Jahres-Schritten, Lächeln, schmaleres Gesicht, Augenfarbe, Bart, Brille, Haarfarbe, Frisur, Make-up, Licht und Hintergrund. **Fertige Looks** stellen mehrere davon auf einmal ein.
   - **Nur das Gesicht** sucht den größten Kopf, ändert nur diesen Ausschnitt und setzt ihn mit weichem Rand zurück. Der Rest des Fotos bleibt unverändert. **Ganzes Foto** malt alles neu, mit höchstens 2 Megapixeln. Für Licht und Hintergrund ist das nötig.
   - Bis zu vier **Varianten** zum Aussuchen, ein Schieber zeigt vorher und nachher. Das Original bleibt erhalten, die Ergebnisse liegen in **Meine Bilder**.
-  - Das **Modell** ist wählbar. Krea 2 nimmt dafür die LoRA **General Edit V2**, die gezielte Änderungen besser umsetzt. Fehlt sie, `Install.cmd` noch einmal starten (0,9 GB). LoRAs aus der eigenen Liste und umgebaute Modelle bleiben bei Fotos gesperrt.
+  - Das **Modell** ist wählbar. Krea 2 nimmt dafür die LoRA **General Edit V2**, die gezielte Änderungen besser umsetzt. Fehlt sie, `Install.cmd` noch einmal starten (0,9 GB). FLUX 3 nimmt für **Natürliche Hautstruktur** eine eigene LoRA, wenn sie installiert ist. LoRAs aus der eigenen Liste und umgebaute Modelle bleiben bei Fotos gesperrt.
   - Je mehr sich auf einmal ändert, desto weniger ähnlich wird die Person. Nur für Fotos von Erwachsenen, die einverstanden sind. „Jünger“ bleibt immer erwachsen.
 - **Bild groß ansehen:** Ein Klick auf ein fertiges oder geöffnetes Bild oder auf den Doppelpfeil in **Meine Bilder** zeigt es über die ganze Seite, ein weiterer Klick in voller Auflösung. Esc schließt. Mit Strg+Klick öffnet es sich in einem neuen Tab.
 - **Zwei Bilder vergleichen:** In **Meine Bilder** zwei Bilder ankreuzen und auf **Vergleichen** klicken. Sie stehen groß nebeneinander. Ein Klick zeigt beide in voller Auflösung an derselben Stelle.

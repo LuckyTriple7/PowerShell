@@ -1173,7 +1173,7 @@ input:not([hidden]) + .pickTags { margin-top: 12px; }
 </section></template>
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
-  <p>Kopfkino <span id="version">0.29.2.0</span><span id="comfyVersion"></span></p>
+  <p>Kopfkino <span id="version">0.30.0.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -6711,6 +6711,7 @@ async function enlargeFiles(files, info, job) {
 // What the image model reads for each choice. Switches can be combined, of a field only one counts
 const FACE_SWITCHES = {
   "Haut glätten": "Smooth the skin evenly but keep a natural skin texture with fine pores.",
+  "Natürliche Hautstruktur": "Add realistic facial skin details, fine pores and natural micro-texture.",
   "Unreinheiten weg": "Remove pimples, blemishes and redness from the skin.",
   "Falten mildern": "Soften the wrinkles and lines in the face.",
   "Glanz weg": "Remove the oily shine from the skin.",
@@ -6746,7 +6747,13 @@ const FACE_LOOKS = {
 };
 for (const label in FACE_SWITCHES) {
   const button = Object.assign(document.createElement("button"), { type: "button", textContent: label, ariaPressed: "false" });
-  button.onclick = () => { button.ariaPressed = String(button.ariaPressed !== "true"); showFace(); };
+  button.onclick = () => {
+    button.ariaPressed = String(button.ariaPressed !== "true");
+    // The first two contradict each other
+    const pair = [...$("faceSwitches").children].slice(0, 2);
+    if (pair.includes(button) && button.ariaPressed === "true") pair.find(x => x !== button).ariaPressed = "false";
+    showFace();
+  };
   $("faceSwitches").append(button);
 }
 const faceFields = Object.entries(FACE_FIELDS).map(([label, choices], i) => {
@@ -6765,7 +6772,10 @@ for (const [label, look] of Object.entries(FACE_LOOKS)) {
   };
   $("faceLooks").append(button);
 }
-let canFindFace = true, hasGeneralEdit = true, faceArea = "face"; // faceArea: the user's own choice, as light and background need the whole photo
+// Made for photos with FLUX 3. The file is called differently on Hugging Face and Civitai
+const SKIN_LORA = /flux3.*facial.skin.texture/i;
+const wantsSkin = () => $("faceSwitches").children[1].ariaPressed === "true";
+let canFindFace = true, hasGeneralEdit = true, skinLora = "", faceArea = "face"; // faceArea: the user's own choice, as light and background need the whole photo
 $("faceArea").onchange = () => { faceArea = $("faceArea").value; };
 $("faceModel").onchange = () => { localStorage.faceModel = $("faceModel").value; showFace(); };
 const faceChanges = () => [...[...$("faceSwitches").children].filter(x => x.ariaPressed === "true").map(x => FACE_SWITCHES[x.textContent]), ...faceFields.map(x => x.value).filter(Boolean)];
@@ -6778,10 +6788,11 @@ function showFace() {
     everywhere && "Für Licht und Hintergrund wird das ganze Foto neu gemalt, mit höchstens 2 Megapixeln.",
     faceChanges().length > 4 && "Je mehr Änderungen auf einmal, desto weniger ähnlich wird die Person. Bis etwa vier geht es meist gut.",
     !hasGeneralEdit && familyOf($("faceModel").value) === "krea2" && "Für Krea 2 fehlt noch eine Datei, ohne sie bleiben Bart, Brille und Haarfarbe oft unverändert. Starte Install.cmd noch einmal, dann wird sie geladen.",
+    wantsSkin() && (familyOf($("faceModel").value) !== "flux3" ? "Die Hautstruktur gelingt am besten mit FLUX 3, dafür gibt es eine eigene LoRA." : !skinLora && "Für die Hautstruktur fehlt noch eine LoRA, ohne sie ist die Wirkung schwächer. Den Link findest du in der README bei FLUX 3."),
   ].filter(Boolean).join(" ");
 }
 installed("CheckpointLoaderSimple", "ckpt_name").then(names => { canFindFace = names.includes(FIND_MODEL); showFace(); });
-installed("LoraLoaderModelOnly", "lora_name").then(names => { hasGeneralEdit = names.includes(GENERAL_EDIT); showFace(); });
+installed("LoraLoaderModelOnly", "lora_name").then(names => { hasGeneralEdit = names.includes(GENERAL_EDIT); skinLora = names.find(x => SKIN_LORA.test(x)) ?? ""; showFace(); });
 async function showFaceModels() {
   const files = chosen(), real = !(await Promise.all(files.map(x => madeFromText(x)))).every(Boolean);
   if (files.length !== chosen().length || files.some((x, i) => x !== chosen()[i])) return; // others were chosen meanwhile
@@ -6795,7 +6806,7 @@ function faceText() {
   return `Edit this photo of an adult person. ${faceChanges().join(" ")}${$("faceStrength").value} Keep everything else exactly the same: ${kept.join(", ")}. The result is a realistic photo of the same person.`;
 }
 // "place": where the changed part belongs in the original, null for a whole photo
-function faceGraph(text, photo, model, place) {
+function faceGraph(text, photo, model, place, skin) {
   const f = FAMILIES[familyOf(model)], g = graph(text, photo, false, "normal", photo.width * photo.height / 2 ** 20, null, [], model,
     { seed: String(Math.floor(Math.random() * 2 ** 48)), steps: f.steps, sampler: f.sampler, scheduler: f.scheduler ?? "simple", negative: "", cfg: f.cfg });
   g.save.inputs.filename_prefix = "verschoenert_" + timestamp();
@@ -6803,6 +6814,10 @@ function faceGraph(text, photo, model, place) {
     // Values its author recommends. Identity Edit tends to ignore removals and new colors
     if (hasGeneralEdit) g.lora.inputs.lora_name = GENERAL_EDIT;
     Object.assign(g.edit.inputs, { ref_boost: hasGeneralEdit ? 4 : 2, ref_position: "aligned (trained)" });
+  }
+  if (skin && familyOf(model) === "flux3") {
+    g.skin = n("LoraLoaderModelOnly", { model: g.sample.inputs.model, lora_name: skin, strength_model: 1 });
+    g.sample.inputs.model = ["skin", 0];
   }
   if (place) {
     const { base, x, y, width, height } = place, soft = Math.round(width / 12), edge = room => room > 0 ? soft : 0; // no soft edge at the border of the photo
@@ -6818,7 +6833,7 @@ function faceGraph(text, photo, model, place) {
 async function faceFiles(files, info, job) {
   if (!faceChanges().length) throw new Error("Wähle zuerst aus, was sich ändern soll.");
   // Read once, as the fields can be changed while it runs
-  const text = faceText(), whole = $("faceArea").value === "whole", model = $("faceModel").value, count = Number($("faceCount").value);
+  const text = faceText(), whole = $("faceArea").value === "whole", model = $("faceModel").value, count = Number($("faceCount").value), skin = wantsSkin() ? skinLora : "";
   if (!model) throw new Error("Dafür fehlt ein Modell, das Fotos bearbeiten kann, zum Beispiel Krea 2 oder FLUX.");
   job.each = count;
   job.count *= count;
@@ -6838,7 +6853,7 @@ async function faceFiles(files, info, job) {
     const { width, height } = place ?? size, photo = await upload(part, Math.min(2, Math.max(1, width * height / 2 ** 20)), "werkzeug2.png");
     for (let i = 1; i <= count; i++) {
       say(count > 1 ? `Variante ${i} von ${count} …` : "Wird bearbeitet …");
-      const g = faceGraph(text, photo, model, place);
+      const g = faceGraph(text, photo, model, place, skin);
       if (photo.invented) for (const x of Object.values(g)) if (x.class_type === "LoadImage") x._meta = { ...checkedSource(part), source: file.name };
       try { names.push(madeName(await run(g, job))); } catch (err) {
         if (!job.cancelled || !names.length) throw err;

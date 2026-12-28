@@ -18,7 +18,7 @@ from urllib.parse import unquote
 
 from PIL import Image
 
-from nachbau import ANIMA, APP, CHROMA, CODE, FLUX, KLEIN, KREA, POSE_LORA, QWEN, REBUILT, SDXL, SITE, ZIMAGE, file, kopfkino, png
+from nachbau import ANIMA, APP, CHROMA, CODE, FLUX, KLEIN, KREA, OPTIONS, POSE_LORA, QWEN, REBUILT, SDXL, SITE, ZIMAGE, file, kopfkino, png
 
 ROOT = APP.parents[1]
 
@@ -2185,6 +2185,17 @@ def test_verschoenern():
         pick("Licht", "Unverändert")
         assert page.is_enabled("#faceArea") and k.value("#faceArea") == "face"
 
+        # Smooth and structured skin contradict each other; only FLUX 3 has a LoRA for the structure
+        page.select_option("#faceCount", "1")
+        page.click("text=Natürliche Hautstruktur")
+        assert page.get_attribute("#faceSwitches >> text=Haut glätten", "aria-pressed") == "false" and "fehlt noch eine LoRA" in k.text("#faceInfo")
+        assert "skin" not in go()[-1]
+        page.evaluate("skinLora = 'Flux3 image klein Natural facial skin texture_000005000.safetensors'")
+        g = go()[-1]
+        assert model_chain(g) == [page.evaluate("skinLora")] and g["skin"]["inputs"]["strength_model"] == 1 and "micro-texture" in g["prompt"]["inputs"]["text"]
+        page.select_option("#faceModel", KREA)
+        assert "am besten mit FLUX 3" in k.text("#faceInfo") and "skin" not in go()[-1], "made for FLUX 3 only"
+
         # A look replaces what was chosen
         page.click("#faceLooks >> text=Bewerbungsfoto")
         assert page.evaluate("faceChanges().length") == 4 and "15 years" not in page.evaluate("faceText()") and "subtle" in page.evaluate("faceText()")
@@ -2244,6 +2255,17 @@ def test_verschoenern():
         assert page.is_disabled("#faceArea")
         g, = go()
         assert g["lora"]["inputs"]["lora_name"] == "krea2_identity_edit_v2_r128.safetensors" and g["edit"]["inputs"]["ref_boost"] == 2
+
+
+def test_hautstruktur():
+    names = OPTIONS["LoraLoaderModelOnly"][1]
+    for name in ("Flux3 image klein Natural facial skin texture_000005000.safetensors", "FLUX\\Flux3 image klein Natural facial skin texture step 5000.safetensors"):
+        names.append(name)
+        try:
+            with kopfkino() as k:
+                k.page.wait_for_function("name => skinLora === name", arg=name)
+        finally:
+            names.remove(name)
 
 
 def test_umwandeln():

@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.30.0.0] - 2026-12-28
+### Tools
+- Neu: **Natürliche Hautstruktur** in **Gesicht verschönern** gibt zu glatter Haut wieder feine Poren. Mit FLUX 3 nimmt Kopfkino dafür eine eigene LoRA, wenn sie im Ordner `loras` liegt. Der Link steht in der README.
+
 ## [0.29.2.0] - 2026-12-28
 ### Tools
 - Neu: **Gesicht verschönern** kennt beim Ausdruck die Stufe **Lächeln, Zähne leicht sichtbar**. Das bisherige „Lächeln mit Zähnen“ heißt jetzt **Breites Lächeln mit Zähnen**.
