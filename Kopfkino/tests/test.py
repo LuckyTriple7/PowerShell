@@ -2024,6 +2024,57 @@ def test_bereich():
         assert g["photo"]["inputs"]["image"] == f"{name} [output]" and g["whole"]["inputs"]["destination"] == ["photo", 0] and "maske.png" in k.uploads
 
 
+def test_gesicht():
+    """Only the head, cut out of the original and never drawn anew; a photo stays a photo."""
+    with kopfkino() as k:
+        page = k.page
+        k.create("Eine Frau im Park")
+        name, = k.pictures
+        k.pictures[name] = png(1024, 1024, k.jobs[0])
+        # Two heads: the larger one counts, although the other one comes first
+        k.found = png(1024, 1024, spot=(600, 300, 200, 240))
+        both = Image.open(io.BytesIO(k.found)).convert("RGB")
+        both.paste((255, 255, 255), (100, 50, 180, 140))
+        stream = io.BytesIO()
+        both.save(stream, "PNG")
+        k.found = stream.getvalue()
+        k.gallery(name)
+        page.click("#cutFace")
+        k.wait_text("#caption", "Gesicht ausgeschnitten")
+        search, g = k.jobs[-2:]
+        assert search["words"]["inputs"]["text"] == "head:20" and "KSampler" not in kinds(g), kinds(g)
+        crop = g["crop"]["inputs"]["crop_region"]
+        assert crop["width"] == crop["height"] == 352 and 0 <= crop["x"] <= 600 and crop["x"] + 352 >= 800 and crop["y"] <= 300 and 540 <= crop["y"] + 352, crop
+        assert g["ground"]["inputs"]["width"] == g["ground"]["inputs"]["height"] == 352
+        assert g["mask"]["inputs"]["image"] == g["whole"]["inputs"]["source"] == ["crop", 0] and g["photo"]["inputs"]["image"] == f"{name} [output]"
+        face = list(k.pictures)[-1]
+        assert face.startswith("gesicht_") and page.evaluate("name => inventedPicture(name)", face)
+        k.gallery(face)
+        assert f"Gesicht aus {name}" in k.text("#facts") and page.is_visible("#repaint")
+        page.click("#editWhole")
+        page.wait_for_selector("#origin:not([hidden])")
+        assert not page.evaluate("locked"), "usable like the picture it comes from"
+        k.clear()
+        # From a photo it stays locked
+        k.pictures["foto.png"] = png(1024, 1024)
+        k.gallery("foto.png")
+        page.focus("#close")
+        page.keyboard.press("g")
+        k.wait_text("#caption", "Gesicht ausgeschnitten")
+        assert not page.evaluate("name => inventedPicture(name)", list(k.pictures)[-1])
+        # Nobody there
+        k.found = png(1024, 1024, spot=(0, 0, 0, 0))
+        before = len(k.jobs)
+        k.gallery(name)
+        page.click("#cutFace")
+        k.wait_text("#status", "kein Gesicht gefunden")
+        assert len(k.jobs) == before + 1
+    with kopfkino(missing={"sam3.1_multiplex_fp16.safetensors"}) as k:
+        k.create("Eine Frau")
+        k.gallery(list(k.pictures)[0])
+        assert k.page.is_hidden("#cutFace") and k.page.is_visible("#cutOut")
+
+
 def test_groesser():
     with kopfkino() as k:
         assert k.page.is_hidden("#toolFiles"), "folded at first"

@@ -136,6 +136,15 @@ def main():
                      "both": node("ImageCompositeMasked", destination=["ground", 0], source=["photo", 0], x=0, y=0, resize_source=False, mask=["mask", 0]), "save": node("SaveImage", images=["both", 0], filename_prefix="misch")})
         from io import BytesIO
         from PIL import Image
+        # Cutting out a face: exactly these pixels, nothing scaled or moved
+        colors, stream = Image.merge("RGB", [Image.linear_gradient("L"), Image.linear_gradient("L").rotate(90), Image.radial_gradient("L")]), BytesIO()
+        colors.save(stream, "PNG")
+        assert upload("gesicht.png", stream.getvalue())[0] == 200
+        face = run({"photo": node("LoadImage", image="gesicht.png"), "crop": node("ImageCropV2", image=["photo", 0], crop_region={"x": 40, "y": 24, "width": 96, "height": 96}), "mask": node("SolidMask", value=1.0, width=96, height=96),
+                    "ground": node("EmptyImage", width=96, height=96, batch_size=1, color=0xd3d3d3), "whole": node("ImageCompositeMasked", destination=["ground", 0], source=["crop", 0], x=0, y=0, resize_source=False, mask=["mask", 0]),
+                    "save": node("SaveImage", images=["whole", 0], filename_prefix="gesicht")})
+        with Image.open(BytesIO(good("/api/view?type=output&filename=" + face))) as cut:
+            assert cut.convert("RGB").tobytes() == colors.crop((40, 24, 136, 120)).tobytes()
         assert upload("werkzeug.png", seen)[0] == 200 and (base / "input" / "werkzeug.png").read_bytes().startswith(MAGIC)
         clear = run({"photo": node("LoadImage", image="werkzeug.png"), "mask": node("SolidMask", value=0.0, width=64, height=48), "outside": node("InvertMask", mask=["mask", 0]), "solid": node("ThresholdMask", mask=["mask", 0], value=0.01),
                      "ground": node("EmptyImage", width=64, height=48, batch_size=1, color=0xd3d3d3), "kept": node("ImageCompositeMasked", destination=["ground", 0], source=["photo", 0], x=0, y=0, resize_source=False, mask=["solid", 0]),

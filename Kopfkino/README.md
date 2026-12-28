@@ -1,6 +1,6 @@
 # Kopfkino
 
-Aktuelle Version: **0.27.0.0**. Änderungen stehen in [`CHANGELOG.md`](CHANGELOG.md).
+Aktuelle Version: **0.28.0.0**. Änderungen stehen in [`CHANGELOG.md`](CHANGELOG.md).
 
 Bilder mit KI auf dem eigenen Windows-Rechner erstellen, ohne Konto und ohne Cloud. Kopfkino ist eine einfache deutsche Oberfläche für [ComfyUI](https://github.com/Comfy-Org/ComfyUI). Der Installer richtet alles ein: ComfyUI, die Bildmodelle, die Seite und ein Desktop-Symbol.
 
@@ -121,6 +121,7 @@ Kopfkino öffnet sich in einem eigenen Fenster ohne Adressleiste (Chrome oder Ed
 - **Zwei Figuren in einem Bild:** Unter den LoRAs zwei Figuren wählen und im Prompt ihre Namen verwenden, zum Beispiel „Anna und Ben laufen Hand in Hand durch den Wald“. Zwei LoRAs auf einmal geben sonst oft beiden dasselbe Gesicht. Kopfkino macht deshalb von jeder Figur einmal ein Einzelbild und setzt beide danach ohne LoRA zusammen. Prompt und Modell sind frei wählbar, am ähnlichsten werden die Figuren mit Krea 2. Haben die LoRAs mit Figuren einen eigenen Tag, lässt sich die Auswahl im Zahnrad darauf begrenzen.
 - **Fertige Prompts einfügen:** Modell, LoRAs und Werte aus kopierten Prompts werden übernommen. Heißt eine Datei hier anders als im Prompt, lässt sich der Name einmalig verknüpfen.
 - **Person freistellen:** Schneidet im geöffneten Bild unter **Meine Bilder** den Vordergrund aus und setzt ihn auf hellgrauen Hintergrund, zum Beispiel als Vorlage für neue Szenen. Gesicht und Pose bleiben dabei genau gleich. Fehlt der Knopf, `Install.cmd` noch einmal starten, dann wird das nötige Modell geladen.
+- **Gesicht ausschneiden:** Gefällt dir ein Gesicht, schneidet dieser Knopf im geöffneten Bild unter **Meine Bilder** nur den Kopf mit etwas Hals aus und setzt ihn auf hellgrauen Hintergrund. Er wird nicht neu gemalt, jeder Bildpunkt bleibt wie im Original. Das Ergebnis liegt als eigenes Bild in **Meine Bilder** und lässt sich dort mit **Bild bearbeiten** oder in **Szenen** als **Bild der Figur** für neue Bilder verwenden. Bei mehreren Leuten nimmt Kopfkino den größten Kopf. Je größer das Gesicht im Original, desto besser die Vorlage. Fehlt der Knopf, fehlt eines der Modelle für **Person freistellen** oder zum Suchen in **Bereich ändern**.
 - **Tools:** Oben Bilder auswählen, darunter das Werkzeug anklicken. **Aus „Meine Bilder“** zeigt die eigenen Bilder mit ihren Ordnern zum Anklicken, **Dateien auswählen** nimmt Bilder von der Festplatte. Ergebnisse aus eigenen Bildern landen in **Meine Bilder**, im Ordner des Originals. Bei Dateien von der Festplatte landen sie im Ordner „Downloads“, vergrößerte immer in **Meine Bilder**. In **Meine Bilder** geht es auch mit dem Knopf **Tools**, im geöffneten Bild oder mit mehreren angehakten.
 - **Größer machen (unter Tools):** Auch mehrere Bilder nacheinander. 1,5- bis 4-fache Größe in halben Schritten, oder gleich groß und nur schärfer. Das Verfahren **Gründlich** (SeedVR2) holt auch aus alten und unscharfen Fotos Einzelheiten heraus und bleibt näher am Original als **Foto auffrischen**. Fehlende Einzelheiten errät es. In **Meine Bilder** geht es direkt aus dem geöffneten Bild.
 - **Bild groß ansehen:** Ein Klick auf ein fertiges oder geöffnetes Bild oder auf den Doppelpfeil in **Meine Bilder** zeigt es über die ganze Seite, ein weiterer Klick in voller Auflösung. Esc schließt. Mit Strg+Klick öffnet es sich in einem neuen Tab.
@@ -164,7 +165,7 @@ Die Leiste oben bleibt beim Scrollen stehen und springt zu den Bereichen. Mit de
 | **Strg+Z** | zuletzt Weggelegtes zurückholen |
 | **O**, **S**, **J**, **T**, **K**, **L** | geöffnetes Bild oder angehakte Bilder: Ordner, Senden, JPG, Tools, Kopieren, Link erstellen |
 | **F**, **E**, **B**, **A** | im geöffneten Bild: Favorit, Einstellungen ins Formular, Bild bearbeiten, Bereich ändern |
-| **P**, **H**, **C** | im geöffneten Bild: Person freistellen, Haltung übernehmen, Charakter anpassen |
+| **P**, **G**, **H**, **C** | im geöffneten Bild: Person freistellen, Gesicht ausschneiden, Haltung übernehmen, Charakter anpassen |
 | **2**, **4** | im geöffneten Bild: 2× oder 4× größer machen |
 | **Strg+A**, **V**, **Esc** | bei angehakten Bildern: alle auswählen, zwei vergleichen, Auswahl aufheben |
 | **F2**, **F6**, **F7** | im Explorer: Ordner umbenennen, Bilder in die andere Spalte verschieben, neuer Ordner |

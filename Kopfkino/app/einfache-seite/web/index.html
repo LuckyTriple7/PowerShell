@@ -905,7 +905,7 @@ input:not([hidden]) + .pickTags { margin-top: 12px; }
   <nav><button type="button" id="newer">← Neueres</button><button type="button" id="older">Älteres →</button><button type="button" id="star" data-key="F" class="star" aria-pressed="false">Favorit</button><select id="moveShown" data-key="O" aria-label="Ordner dieses Bildes" autocomplete="off"></select><button type="button" id="send" data-key="S">Senden an …</button><button type="button" id="toJpg" data-key="J">Als JPG speichern</button><button type="button" id="toTools" data-key="T" title="Zuschneiden, umwandeln, Hintergrund entfernen und mehr">Tools</button><button type="button" id="copyShown" data-key="K">Kopieren nach …</button><button type="button" id="share" data-key="L" hidden>Link erstellen</button><button type="button" id="trashShown"></button><button type="button" id="delete">Löschen</button><button type="button" id="close">Schließen</button></nav>
   <p id="viewerInfo" role="alert" hidden></p>
   <a id="bigView" target="_blank"><img id="shown" alt=""></a>
-  <div id="reuseBox" hidden><button type="button" id="reuse" data-key="E" class="primary">Einstellungen ins Formular übernehmen</button><button type="button" id="toMaker" data-key="C" title="Öffnet den Baukasten mit allen Merkmalen dieser Person">Charakter anpassen</button><button type="button" id="editWhole" data-key="B">Bild bearbeiten</button><button type="button" id="toSecond" title="Zusammen mit dem Bild im Formular zu einem neuen Bild machen">Als zweites Bild nehmen</button><button type="button" id="cutOut" data-key="P" title="Nur die Person behalten, der Hintergrund wird hellgrau">Person freistellen</button><button type="button" id="repaint" data-key="A">Bereich ändern</button><button type="button" id="toSeries" title="Viele verschiedene Bilder dieser Figur machen, zum Trainieren einer LoRA">Trainingsbilder für LoRA machen</button><button type="button" id="toPose" data-key="H" title="Ein neues Bild mit derselben Körperhaltung machen">Haltung übernehmen</button><div id="enlarge"><button type="button" data-factor="2" data-key="2">2× größer machen</button><button type="button" data-factor="4" data-key="4">4× größer machen</button></div><div id="commentBox"><label for="comment">Kommentar</label><textarea id="comment" maxlength="2000" autocomplete="off" aria-describedby="commentInfo"></textarea><p id="commentInfo" role="status"></p></div></div>
+  <div id="reuseBox" hidden><button type="button" id="reuse" data-key="E" class="primary">Einstellungen ins Formular übernehmen</button><button type="button" id="toMaker" data-key="C" title="Öffnet den Baukasten mit allen Merkmalen dieser Person">Charakter anpassen</button><button type="button" id="editWhole" data-key="B">Bild bearbeiten</button><button type="button" id="toSecond" title="Zusammen mit dem Bild im Formular zu einem neuen Bild machen">Als zweites Bild nehmen</button><button type="button" id="cutOut" data-key="P" title="Nur die Person behalten, der Hintergrund wird hellgrau">Person freistellen</button><button type="button" id="cutFace" data-key="G" title="Schneidet nur den Kopf aus, Punkt für Punkt wie im Original, vor hellgrauem Hintergrund. Als Vorlage für neue Bilder mit demselben Gesicht">Gesicht ausschneiden</button><button type="button" id="repaint" data-key="A">Bereich ändern</button><button type="button" id="toSeries" title="Viele verschiedene Bilder dieser Figur machen, zum Trainieren einer LoRA">Trainingsbilder für LoRA machen</button><button type="button" id="toPose" data-key="H" title="Ein neues Bild mit derselben Körperhaltung machen">Haltung übernehmen</button><div id="enlarge"><button type="button" data-factor="2" data-key="2">2× größer machen</button><button type="button" data-factor="4" data-key="4">4× größer machen</button></div><div id="commentBox"><label for="comment">Kommentar</label><textarea id="comment" maxlength="2000" autocomplete="off" aria-describedby="commentInfo"></textarea><p id="commentInfo" role="status"></p></div></div>
   <dl id="facts" class="facts"></dl>
 </dialog>
 <dialog id="duo" aria-label="Zwei Bilder nebeneinander">
@@ -1141,7 +1141,7 @@ input:not([hidden]) + .pickTags { margin-top: 12px; }
 </section></template>
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
-  <p>Kopfkino <span id="version">0.27.0.0</span><span id="comfyVersion"></span></p>
+  <p>Kopfkino <span id="version">0.28.0.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -1162,7 +1162,7 @@ input:not([hidden]) + .pickTags { margin-top: 12px; }
     <dt>Umschalt+Entf</dt><dd>Dieselben Bilder löschen, sie kommen in den Papierkorb von Windows</dd>
     <dt>Strg+Z</dt><dd>Zuletzt Weggelegtes zurückholen, wenn „Meine Bilder“ offen ist</dd>
     <dt>O, S, J, T, K, L</dt><dd>Geöffnetes Bild oder angehakte Bilder: in einen Ordner legen, senden, als JPG speichern, Tools, kopieren, Link erstellen</dd>
-    <dt>F, E, B, A, P, H, C</dt><dd>Im geöffneten Bild: Favorit, Einstellungen ins Formular, Bild bearbeiten, Bereich ändern, Person freistellen, Haltung übernehmen, Charakter anpassen</dd>
+    <dt>F, E, B, A, P, G, H, C</dt><dd>Im geöffneten Bild: Favorit, Einstellungen ins Formular, Bild bearbeiten, Bereich ändern, Person freistellen, Gesicht ausschneiden, Haltung übernehmen, Charakter anpassen</dd>
     <dt>2 und 4</dt><dd>Im geöffneten Bild: 2× oder 4× größer machen</dd>
     <dt>Strg+A, V, Esc</dt><dd>Wenn Bilder angehakt sind: alle angezeigten auswählen, zwei vergleichen, Auswahl aufheben</dd>
     <dt>F2, F6, F7</dt><dd>Im Explorer von „Meine Bilder“: Ordner umbenennen, markierte Bilder in die andere Spalte verschieben, neuer Ordner. Entf, Strg+A und Strg+Z gehen dort auch</dd>
@@ -1485,7 +1485,7 @@ const EDIT = new Set([...TEXT_ONLY, "LoadImage", "VAEEncode", "ReferenceLatent",
 // Changing a part names the original in "Meine Bilder", which is checked itself
 const PART = new Set([...TEXT_ONLY, "LoadImage", "LoadImageMask", "VAEEncode", "SetLatentNoiseMask", "DifferentialDiffusion", "ImageCompositeMasked"]);
 // Cutting out keeps the pixels of the person; its graph says itself whether the original was checked
-const CUT = new Set(["LoadImage", "LoadBackgroundRemovalModel", "RemoveBackground", "EmptyImage", "ImageCompositeMasked", "ThresholdMask", "InvertMask", "JoinImageWithAlpha", "SaveImage"]);
+const CUT = new Set(["LoadImage", "ImageCropV2", "LoadBackgroundRemovalModel", "RemoveBackground", "EmptyImage", "ImageCompositeMasked", "ThresholdMask", "InvertMask", "JoinImageWithAlpha", "SaveImage"]);
 // A pose picture only reaches the two nodes that read the posture from it. The image model sees the stick figure they lead to, drawn without a face
 const POSE = new Set([...TEXT_ONLY, "LoadImage", "RTDETR_detect", "SDPoseKeypointExtractor", "SDPoseDrawKeypoints", "VAEEncode", "ReferenceLatent", "TextEncodeQwenImageEditPlus", "FluxKontextMultiReferenceLatentMethod"]);
 const onlyPosture = g => Object.values(g).every(x => x.class_type !== "SDPoseDrawKeypoints" || x.inputs.draw_face === false)
@@ -4387,7 +4387,7 @@ const sourceOf = g => Object.values(g).find(x => x?.class_type === "LoadImage")?
 // Label and value of everything the graph tells about a picture
 const factList = rows => rows.flatMap(row => row.map((x, k) => Object.assign(document.createElement(k ? "dd" : "dt"), { textContent: x })));
 function facts(g, x) {
-  if (!x) return [["Angaben", Object.values(g ?? {}).some(y => ["ImageUpscaleWithModel", "SeedVR2Conditioning"].includes(y.class_type)) ? "Vergrößertes Bild, der Prompt steht nur im Original." : Object.values(g ?? {}).some(y => y.class_type === "RemoveBackground") ? `Freigestellt aus ${sourceOf(g)}, der Prompt steht nur im Original.` : "In dieser Datei stehen keine Angaben."]];
+  if (!x) return [["Angaben", Object.values(g ?? {}).some(y => ["ImageUpscaleWithModel", "SeedVR2Conditioning"].includes(y.class_type)) ? "Vergrößertes Bild, der Prompt steht nur im Original." : Object.values(g ?? {}).some(y => y.class_type === "RemoveBackground") ? `${g.crop ? "Gesicht" : "Freigestellt"} aus ${sourceOf(g)}, der Prompt steht nur im Original.` : "In dieser Datei stehen keine Angaben."]];
   return [
     ["Prompt", x.prompt], ["Nicht zu sehen", x.negative], ["Modell", modelNames.all[x.model] ? `${shownModel(x.model)} (Datei ${plainName(x.model)})` : plainName(x.model)],
     ["LoRAs", x.loras.map(l => `${shownName(l.name)} (Stärke ${l.strength}${loraNames.all[l.name] ? `, Datei ${plainName(l.name)}` : ""}${worked(l.name, x.model) ? "" : ", ohne Wirkung, weil für ein anderes Modell"})`).join("\n") || "keine"],
@@ -4571,6 +4571,7 @@ async function showPicture(i) {
   $("toMaker").hidden = !person;
   $("repaint").hidden = !settings && !cut;
   $("cutOut").hidden = !cutModel;
+  $("cutFace").hidden = !cutModel || $("findForm").hidden; // without the model that finds the head
   $("toSecond").hidden = $("secondBox").hidden || $("second").disabled;
   const { naturalWidth: width, naturalHeight: height } = $("shown");
   // Counted like the choice "Bildgröße", so a normal picture has 1.0
@@ -5416,6 +5417,31 @@ function cutOrder({ name, size }) {
     },
   };
 }
+// Only the head, still with the pixels of the original: drawn anew it would be another face
+$("cutFace").onclick = () => {
+  const name = pictures[current], size = { width: $("shown").naturalWidth, height: $("shown").naturalHeight };
+  $("viewer").close();
+  $("view").scrollIntoView({ behavior: "smooth", block: "nearest" });
+  enqueue(newOrder("face", { name, size }));
+};
+function faceOrder({ name, size }) {
+  const shown = { naturalWidth: size.width, naturalHeight: size.height };
+  return {
+    label: "Gesicht ausschneiden", count: 1, german: null,
+    async picture(i, job) {
+      job.step = "Gesicht wird gesucht";
+      const head = await findHead(name, shown, job);
+      job.step = "";
+      if (!head) throw new Error("Auf dem Bild wurde kein Gesicht gefunden.");
+      const region = aroundHead(head, shown, 1.5, 16), g = cutGraph(name, { width: region.width, height: region.height }); // 16: so a part of it can be changed later
+      g.crop = n("ImageCropV2", { image: ["photo", 0], crop_region: region });
+      g.mask.inputs.image = g.whole.inputs.source = ["crop", 0];
+      g.save.inputs.filename_prefix = "gesicht_" + timestamp();
+      if (await inventedPicture(name).catch(() => false)) g.photo._meta = { title: INVENTED };
+      return { url: await run(g, job), seed: "", note: "Gesicht ausgeschnitten", english: "" };
+    },
+  };
+}
 $("reuse").onclick = async () => {
   $("viewer").close();
   await reuse(shownSettings);
@@ -5549,17 +5575,27 @@ async function findHead(name, { naturalWidth: width, naturalHeight: height }, jo
   mask.src = url;
   await mask.decode();
   c.drawImage(mask, 0, 0, width, height);
+  // With several people the largest head counts, not the area across all of them
   const { data } = c.getImageData(0, 0, width, height);
-  let left = width, top = height, right = -1, bottom = -1;
-  for (let i = 0; i < data.length; i += 4) if (data[i] > 127) {
-    const x = i / 4 % width, y = Math.floor(i / 4 / width);
-    left = Math.min(left, x); right = Math.max(right, x); top = Math.min(top, y); bottom = Math.max(bottom, y);
+  let best = null, most = 0;
+  for (let start = 0; start < width * height; start++) {
+    if (!(data[start * 4] > 127)) continue;
+    let left = width, top = height, right = -1, bottom = -1, size = 0;
+    const todo = [start];
+    data[start * 4] = 0;
+    while (todo.length) {
+      const at = todo.pop(), x = at % width, y = (at - x) / width;
+      size++;
+      left = Math.min(left, x); right = Math.max(right, x); top = Math.min(top, y); bottom = Math.max(bottom, y);
+      for (const next of [x ? at - 1 : -1, x < width - 1 ? at + 1 : -1, at - width, at + width]) if (data[next * 4] > 127) { data[next * 4] = 0; todo.push(next); }
+    }
+    if (size > most) [most, best] = [size, { x: left, y: top, width: right - left + 1, height: bottom - top + 1 }];
   }
-  return right < 0 ? null : { x: left, y: top, width: right - left + 1, height: bottom - top + 1 };
+  return best;
 }
-// Head and shoulders as a square inside the picture
-function aroundHead(head, { naturalWidth, naturalHeight }) {
-  const side = Math.round(Math.min(naturalWidth, naturalHeight, Math.max(head.width, head.height) * 2.1)), inside = (at, size) => Math.round(Math.min(Math.max(0, at), size - side));
+// A square around the head inside the picture, normally with the shoulders
+function aroundHead(head, { naturalWidth, naturalHeight }, wide = 2.1, step = 1) {
+  const side = Math.floor(Math.min(naturalWidth, naturalHeight, Math.round(Math.max(head.width, head.height) * wide)) / step) * step, inside = (at, size) => Math.round(Math.min(Math.max(0, at), size - side));
   return { x: inside(head.x + head.width / 2 - side / 2, naturalWidth), y: inside(head.y - side * .15, naturalHeight), width: side, height: side };
 }
 let series = null; // the picture of the open window, what was found on it and the running search
@@ -6937,7 +6973,7 @@ function formOrder({ label, base: ownBase, scenes: ownScenes, sizes = [], picks:
 }
 
 // Orders of this page, one after the other: several at once would not fit into the graphics memory
-const waiting = [], ORDERS = { form: formOrder, maker: makerOrder, paint: paintOrder, cut: cutOrder, remake: remakeOrder };
+const waiting = [], ORDERS = { form: formOrder, maker: makerOrder, paint: paintOrder, cut: cutOrder, face: faceOrder, remake: remakeOrder };
 let running = null, lastId = 0, strangers = false; // strangers: different persons are no training pictures
 const newOrder = (kind, data, hooks) => ({ ...ORDERS[kind](data, hooks), saved: { kind, data } });
 // One picture of an order again with a new start value

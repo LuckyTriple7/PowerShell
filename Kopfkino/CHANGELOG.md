@@ -2,6 +2,11 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.28.0.0] - 2026-12-28
+### Meine Bilder
+- Neu: **Gesicht ausschneiden** im geöffneten Bild. Der Kopf kommt unverändert auf hellgrauen Hintergrund und liegt danach als eigenes Bild in **Meine Bilder**, zum Beispiel als Vorlage für neue Bilder mit demselben Gesicht. Taste **G**.
+- Geändert: Sind mehrere Leute auf dem Bild, richtet sich auch **Trainingsbilder für LoRA machen** nach dem größten Kopf.
+
 ## [0.27.0.0] - 2026-12-28
 ### Meine Bilder
 - Neu: **Alle exportieren …** im Explorer kopiert alle Bilder mit der Ordnerstruktur in einen Ordner auf der Festplatte, immer unverschlüsselt. Beim nächsten Export in denselben Ordner kommen nur neue und geänderte Bilder dazu.
