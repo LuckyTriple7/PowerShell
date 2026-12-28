@@ -1,6 +1,6 @@
 # Kopfkino
 
-Aktuelle Version: **0.26.0.0**. Änderungen stehen in [`CHANGELOG.md`](CHANGELOG.md).
+Aktuelle Version: **0.27.0.0**. Änderungen stehen in [`CHANGELOG.md`](CHANGELOG.md).
 
 Bilder mit KI auf dem eigenen Windows-Rechner erstellen, ohne Konto und ohne Cloud. Kopfkino ist eine einfache deutsche Oberfläche für [ComfyUI](https://github.com/Comfy-Org/ComfyUI). Der Installer richtet alles ein: ComfyUI, die Bildmodelle, die Seite und ein Desktop-Symbol.
 
@@ -140,6 +140,7 @@ Kopfkino öffnet sich in einem eigenen Fenster ohne Adressleiste (Chrome oder Ed
 - **Unpassende LoRA entfernen:** Nennt ein älteres Bild eine LoRA, die für ein anderes Modell gemacht ist, steht im geöffneten Bild „ohne Wirkung“ dabei. Der Knopf darunter nimmt den Eintrag aus der Bilddatei. Das Bild selbst, der Prompt und alle anderen Angaben bleiben gleich.
 - **Ordner in Meine Bilder:** **Neuer Ordner** anklicken, Bilder ankreuzen und unten **In Ordner legen** wählen. Ist ein Ordner geöffnet, legt **Neuer Unterordner** weitere darin an, und **Ordner verschieben** steckt ihn in einen anderen. Ein Ordner zeigt auch die Bilder seiner Unterordner, **Ohne Unterordner** nur die noch nicht einsortierten. Ein Doppelklick auf einen Ordner legt ihn als Start fest: Er wird blau, und **Meine Bilder** öffnet sich immer damit. Im geöffneten Bild geht es über die Auswahl neben **Favorit**. Die Ordner gibt es nur in Kopfkino, auf der Festplatte bleiben alle Bilder zusammen im Bilderordner. Wird ein Ordner gelöscht, bleiben seine Bilder erhalten, bei einem Unterordner liegen sie danach im Ordner darüber. Gespeichert ist die Zuordnung in `ComfyUI\user\default\picture-folders.json`, nicht in den Bildern.
 - **Explorer für Meine Bilder:** Steht oben in der Leiste und zeigt zwei Spalten nebeneinander, jede mit Ordnerbaum und Bildern. Ein Klick markiert ein Bild, mit **Strg** kommen einzelne dazu, mit **Umschalt** alle bis dorthin. Markierte Bilder auf einen Ordner im Baum oder in die andere Spalte ziehen, ein Doppelklick zeigt eins groß. Ein Ordner lässt sich genauso in einen anderen ziehen, seine Bilder und Unterordner kommen mit, auf **Alle** gezogen liegt er wieder ganz oben. Anders als in der Übersicht zeigt und zählt ein Ordner hier nur die Bilder, die direkt in ihm liegen. **Rückgängig** nimmt Verschieben und Umbenennen Schritt für Schritt zurück, solange der Explorer offen ist, nach dem Löschen eines Ordners nur noch spätere Schritte.
+- **Alle Bilder exportieren:** Im Explorer oben auf **Alle exportieren …** klicken und einen Ordner wählen, zum Beispiel auf einer externen Festplatte. Kopfkino legt dort die Ordner aus **Meine Bilder** als echte Windows-Ordner an und kopiert alle Bilder hinein, unverschlüsselt und mit Prompt in der Datei. Bilder ohne Ordner liegen direkt im gewählten Ordner, der Papierkorb bleibt draußen. Beim nächsten Mal in denselben Ordner kommen nur neue und geänderte Bilder dazu. Überschrieben oder gelöscht wird dort nichts: Ein geändertes Bild bekommt eine Nummer, ein inzwischen verschobenes liegt danach in beiden Ordnern. Direkt auf dem Desktop oder in „Dokumente“ erlaubt der Browser das nicht, in einem Unterordner dort schon. Zurück kommen die Bilder mit **Bilder hinzufügen**. Favoriten, Presets und Einstellungen gehören nicht dazu.
 - **Trainingsbilder für eine eigene LoRA:** Unter **Meine Bilder** Bilder ankreuzen und **Als Trainingsbilder** wählen. Kopfkino legt Kopien und zu jedem Bild eine Textdatei unter `Training` im Bilderordner ab, ohne den gespeicherten Prompt in der Bilddatei. Daneben liegt alles als ZIP-Datei. Das Training selbst übernimmt ein anderes Programm oder ein Dienst im Internet, siehe [Aus einem Bild eine eigene LoRA](#aus-einem-bild-eine-eigene-lora).
 
 Die Leiste oben bleibt beim Scrollen stehen und springt zu den Bereichen. Mit der Tastatur geht es auch:
@@ -245,7 +246,7 @@ Ausgeschaltet, bis man es einschaltet. Verschlüsselte Bilder kann nur Kopfkino 
 
 Das bleibt offen lesbar:
 
-- Bilder, die Kopfkino verlassen: Downloads, **Kopieren nach …**, **Als JPG speichern**, geteilte Kopien und Trainingsbilder
+- Bilder, die Kopfkino verlassen: Downloads, **Kopieren nach …**, **Alle exportieren …**, **Als JPG speichern**, geteilte Kopien und Trainingsbilder
 - Presets mit ihrem Prompt, Szenenlisten, eigene Szenen, gespeicherte Charaktere, geänderte Beschreibungen von Trainingsbildern, Favoriten, Ordnernamen und Dateinamen
 - möglicherweise Reste früherer Dateien, etwa in der Miniaturansicht von Windows, im Zwischenspeicher des Browsers oder auf der SSD
 

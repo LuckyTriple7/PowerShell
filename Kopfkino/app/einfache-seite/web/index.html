@@ -1128,7 +1128,7 @@ input:not([hidden]) + .pickTags { margin-top: 12px; }
   <button type="button" id="pickerClose">Abbrechen</button>
 </dialog>
 <dialog id="explorer" aria-labelledby="explorerTitle">
-  <div id="explorerHead"><h2 id="explorerTitle">Explorer</h2><p>Bilder anklicken, mit Strg oder Umschalt mehrere, und auf einen Ordner oder in die andere Spalte ziehen. Ordner lassen sich genauso ziehen. Doppelklick zeigt ein Bild groß.</p><button type="button" id="explorerUndo" title="Taste Strg+Z">Rückgängig</button><button type="button" id="explorerClose">Schließen</button></div>
+  <div id="explorerHead"><h2 id="explorerTitle">Explorer</h2><p>Bilder anklicken, mit Strg oder Umschalt mehrere, und auf einen Ordner oder in die andere Spalte ziehen. Ordner lassen sich genauso ziehen. Doppelklick zeigt ein Bild groß.</p><button type="button" id="exportGo" title="Kopiert alle Bilder mit der Ordnerstruktur unverschlüsselt in einen Ordner auf der Festplatte, zum Beispiel als Backup">Alle exportieren …</button><button type="button" id="explorerUndo" title="Taste Strg+Z">Rückgängig</button><button type="button" id="explorerClose">Schließen</button></div>
   <div id="panes"></div>
   <p id="explorerInfo" role="status" hidden></p>
   <span id="dragLabel" aria-hidden="true"></span>
@@ -1141,7 +1141,7 @@ input:not([hidden]) + .pickTags { margin-top: 12px; }
 </section></template>
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
-  <p>Kopfkino <span id="version">0.26.0.0</span><span id="comfyVersion"></span></p>
+  <p>Kopfkino <span id="version">0.27.0.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -4824,24 +4824,49 @@ async function savePictures(names) {
 }
 $("toJpg").onclick = () => savePictures([pictures[current]]);
 $("jpgSelected").onclick = () => savePictures(ticked().map(x => x.closest("div").dataset.name));
-// Unchanged copies in a folder of the user's choice; nothing there is overwritten
+// A folder of the user's choice, or null; "show" says why there is none
+async function askTarget(id, show) {
+  if (!window.showDirectoryPicker) return void show("Dieser Browser kann keinen Ordner auswählen. Mit Chrome oder Edge geht es.");
+  try { return await showDirectoryPicker({ id, mode: "readwrite" }); }
+  catch (err) { if (err.name !== "AbortError") show("Der Browser hat den Ordner nicht freigegeben. Wähle einen anderen."); }
+  return null;
+}
+async function sameContent(a, b) {
+  if (a.size !== b.size) return false;
+  const [x, y] = (await Promise.all([a.arrayBuffer(), b.arrayBuffer()])).map(z => new Uint8Array(z));
+  return x.every((byte, i) => byte === y[i]);
+}
+// Nothing is overwritten, a taken name gets a number. With "once" a copy that is already there is enough; returns whether one was written
+async function writeCopy(target, name, picture, once = false) {
+  const dot = name.lastIndexOf(".");
+  let free = name;
+  for (let k = 2;; k++) {
+    const there = await target.getFileHandle(free).catch(err => { if (err.name === "NotFoundError") return null; throw err; });
+    const file = once && await there?.getFile();
+    if (!there || file && !file.size) break; // an empty one is left over from an export that was cut off
+    if (file && await sameContent(file, picture)) return false;
+    free = `${name.slice(0, dot)} (${k})${name.slice(dot)}`;
+  }
+  const handle = await target.getFileHandle(free, { create: true });
+  try {
+    const file = await handle.createWritable();
+    await file.write(picture);
+    await file.close();
+  } catch (err) {
+    await target.removeEntry(free).catch(() => {}); // it would be empty
+    throw err;
+  }
+  return true;
+}
+// Unchanged copies in a folder of the user's choice
 async function copyPictures(names) {
   const box = messageBox(), failed = [], show = text => { box.textContent = text; box.hidden = false; };
-  if (!window.showDirectoryPicker) return show("Dieser Browser kann keinen Ordner auswählen. Mit Chrome oder Edge geht es.");
-  let target;
-  try { target = await showDirectoryPicker({ id: "kopien", mode: "readwrite" }); }
-  catch (err) { return err.name === "AbortError" || show("Der Browser hat den Ordner nicht freigegeben. Wähle einen anderen."); }
+  const target = await askTarget("kopien", show);
+  if (!target) return;
   $("copyShown").disabled = $("copySelected").disabled = true;
   for (const [i, name] of names.entries()) {
     if (names.length > 1) show(`${i + 1} von ${names.length} …`);
-    try {
-      const picture = await readPicture(name), dot = name.lastIndexOf(".");
-      let free = name;
-      for (let k = 2; await target.getFileHandle(free).then(() => true, err => { if (err.name === "NotFoundError") return false; throw err; }); k++) free = `${name.slice(0, dot)} (${k})${name.slice(dot)}`;
-      const file = await (await target.getFileHandle(free, { create: true })).createWritable();
-      await file.write(picture);
-      await file.close();
-    } catch (err) { failed.push(`„${name}“: ${err instanceof DOMException ? "Im Ordner ließ sich nicht schreiben." : err.message}`); }
+    try { await writeCopy(target, name, await readPicture(name)); } catch (err) { failed.push(`„${name}“: ${err instanceof DOMException ? "Im Ordner ließ sich nicht schreiben." : err.message}`); }
   }
   $("copyShown").disabled = $("copySelected").disabled = false;
   const done = names.length - failed.length;
@@ -6409,6 +6434,48 @@ $("explorer").onkeydown = e => {
 };
 // Works on what "Meine Bilder" has loaded, so that is opened for as long as the explorer needs it
 let closeGallery = false;
+// A small backup: everything outside the bin, in real folders. Done again into the same place it only adds what is missing there
+let exporting = null, exportSaid = ""; // exportSaid: the result, if the explorer was closed by then
+// Windows does not allow every name
+const windowsName = part => part.replace(/[\\/:*?"<>|\x00-\x1f]/g, "-").replace(/[. ]+$/, "").replace(/^(con|prn|aux|nul|com\d|lpt\d)(?=$|\.)/i, "_$1") || "_";
+async function exportAll() {
+  const show = text => { messageBox().textContent = text; messageBox().hidden = false; }, target = await askTarget("export", show);
+  if (!target) return;
+  const job = exporting = { stopped: false }, problems = new Map();
+  let added = 0, same = 0, at = 0, broken = "";
+  $("exportGo").textContent = "Export abbrechen";
+  try {
+    await Promise.all([folders.load(), trash.load()]); // without them the pictures would lose their folders
+    readFolders();
+    const names = pictures.filter(name => !isTrashed(name)), places = new Map(names.map(name => [name, placed.get(name) ?? ""])), made = new Map([["", target]]);
+    const open = async path => {
+      if (!made.has(path)) made.set(path, await (await open(parentFolder(path))).getDirectoryHandle(windowsName(lastPart(path)), { create: true }));
+      return made.get(path);
+    };
+    const failed = err => {
+      // Then the next one would fail as well
+      if (["QuotaExceededError", "NotFoundError", "NotAllowedError"].includes(err.name)) broken = err.name === "QuotaExceededError" ? "Der Platz auf dem Laufwerk reicht nicht." : "Der Ordner ist nicht mehr erreichbar.";
+      const reason = err instanceof DOMException || err instanceof TypeError ? "Die Datei ließ sich dort nicht schreiben." : err.message;
+      if (!broken) problems.set(reason, (problems.get(reason) ?? 0) + 1);
+    };
+    for (const path of folderNames()) if (!broken) await open(path).catch(failed); // empty ones too
+    problems.clear(); // told with the pictures
+    for (const [name, path] of places) {
+      if (job.stopped || broken) break;
+      show(`Export: Bild ${++at} von ${names.length} …`);
+      try { if (await writeCopy(await open(path), name, await readPicture(name), true)) added++; else same++; } catch (err) { failed(err); }
+    }
+    const missing = names.length - added - same;
+    show([broken && `Export abgebrochen. ${broken}` || job.stopped && "Export abgebrochen." || "Export fertig.",
+      added + same ? `Unverschlüsselt in „${target.name}“: ${plural(added, "Bild", "Bilder")} neu${same ? `, ${same} schon da` : ""}.` : names.length ? "" : "Es gibt keine Bilder.",
+      missing ? `Nicht dabei: ${missing}.` : "", ...[...problems].map(([reason, n]) => `${n}×: ${reason}`)].filter(Boolean).join(" "));
+  } catch { show("Der Export ging nicht, weil sich die Ordner nicht lesen ließen. Läuft das Programm noch?"); }
+  if (!$("explorer").open) exportSaid = messageBox().textContent;
+  notify(messageBox().textContent);
+  exporting = null;
+  $("exportGo").textContent = "Alle exportieren …";
+}
+$("exportGo").onclick = () => { if (exporting) exporting.stopped = true; else exportAll(); };
 $("explorerOpen").onclick = async () => {
   const opened = !$("gallery").open;
   $("explorerOpen").disabled = true;
@@ -6425,7 +6492,9 @@ $("explorerOpen").onclick = async () => {
   panes[0].key = left;
   panes[1].key ||= first ?? "none";
   activePane = panes[0];
-  $("explorerInfo").hidden = true;
+  $("explorerInfo").hidden = !exportSaid;
+  $("explorerInfo").textContent = exportSaid;
+  exportSaid = "";
   $("explorer").showModal();
   openPane(panes[0], left);
   panes[0].rows.get(left).focus();
@@ -6989,7 +7058,7 @@ addEventListener("keydown", e => {
   reloading = true;
   setTimeout(() => { reloading = false; }, 1000);
 });
-addEventListener("beforeunload", e => { if (waiting.some(x => !reloading || !x.kept) || !reloading && !pageSettings.all.closeAtOnce) e.preventDefault(); });
+addEventListener("beforeunload", e => { if (exporting || waiting.some(x => !reloading || !x.kept) || !reloading && !pageSettings.all.closeAtOnce) e.preventDefault(); });
 // Also sent when the page is loaded again; the program waits a moment before it ends
 addEventListener("pagehide", () => { if (!pageSettings.all.keepRunning) navigator.sendBeacon("/api/einfache-seite/closed"); });
 

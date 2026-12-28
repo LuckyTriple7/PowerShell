@@ -955,6 +955,67 @@ def test_explorer():
         assert page.is_hidden("#explorer") and page.is_enabled("#explorerOpen") and "geladen" not in k.text("#galleryInfo")
 
 
+def test_exportieren():
+    """All pictures with their folders as real ones, readable; again into the same place only what is missing."""
+    with kopfkino() as k:
+        page = k.page
+        for text in ("Eins", "Zwei", "Drei", "Vier"):
+            k.create(text)
+        one, two, three, four = k.pictures
+        k.stored["/userdata/picture-folders.json"] = {"Mia: 1?": [one], "Mia: 1?/Strand": [two], "Leer.": []}
+        k.stored["/userdata/picture-trash.json"] = {four: True}
+        page.evaluate("() => { window.showDirectoryPicker = () => navigator.storage.getDirectory(); }")
+
+        def files():
+            found = page.evaluate("""async () => { const found = {}, walk = async (box, path) => { for await (const [name, x] of box) {
+                if (x.kind === "directory") { found[path + name + "/"] = []; await walk(x, path + name + "/"); } else found[path + name] = [...new Uint8Array(await (await x.getFile()).arrayBuffer())]; } };
+                await walk(await navigator.storage.getDirectory(), ""); return found; }""")
+            return {x: bytes(y) for x, y in found.items()}
+
+        def export(said):
+            page.evaluate("document.querySelector('#explorerInfo').textContent = ''")
+            page.click("#exportGo")
+            k.wait_text("#explorerInfo", said)
+            page.wait_for_function("!exporting")
+        page.click("#explorerOpen")
+        page.wait_for_selector("#explorer[open]")
+        export("3 Bilder neu.")
+        everything = {three: k.pictures[three], "Mia- 1-/": b"", "Mia- 1-/" + one: k.pictures[one], "Mia- 1-/Strand/": b"", "Mia- 1-/Strand/" + two: k.pictures[two], "Leer/": b""}
+        assert files() == everything
+        export("0 Bilder neu, 3 schon da.")
+        assert files() == everything
+        # Changed since then: both stay, and the third time nothing is added. An empty leftover is filled
+        before, k.pictures[one] = k.pictures[one], k.pictures[one] + b"x"
+        page.evaluate("async name => { const root = await navigator.storage.getDirectory(); await root.removeEntry(name); await root.getFileHandle(name, { create: true }); }", three)
+        export("2 Bilder neu, 1 schon da.")
+        everything |= {"Mia- 1-/" + one.replace(".png", " (2).png"): k.pictures[one]}
+        assert files() == everything and before == everything["Mia- 1-/" + one]
+        export("0 Bilder neu, 3 schon da.")
+        # Stopped, with one that cannot be read, and with a full disk
+        kept = k.pictures.pop(two)
+        export("Nicht dabei: 1. 1×: Die Datei ist nicht mehr im Ordner.")
+        k.pictures[two] = kept
+        page.evaluate("full = FileSystemFileHandle.prototype.createWritable, FileSystemFileHandle.prototype.createWritable = async () => { throw new DOMException('', 'QuotaExceededError'); }, 0")
+        page.evaluate("async name => (await navigator.storage.getDirectory()).removeEntry(name)", three)
+        export("Export abgebrochen. Der Platz auf dem Laufwerk reicht nicht.")
+        assert three not in files(), "no empty file that looks like a copy"
+        page.evaluate("FileSystemFileHandle.prototype.createWritable = full, 0")
+        page.evaluate("read = readPicture, readPicture = name => { document.querySelector('#exportGo').click(); return read(name); }, 0")
+        export("Nicht dabei: 2.")
+        assert k.text("#explorerInfo").startswith("Export abgebrochen. Unverschlüsselt")
+        page.evaluate("readPicture = read, 0")
+        assert k.text("#exportGo") == "Alle exportieren …"
+        export("Export fertig.")
+        assert files() == everything
+        # Closed meanwhile, the result waits there
+        page.click("#exportGo")
+        page.evaluate("document.querySelector('#explorer').close()")
+        page.wait_for_function("!exporting && !document.querySelector('#explorer').open")
+        page.click("#explorerOpen")
+        page.wait_for_selector("#explorer[open]")
+        assert "3 schon da" in k.text("#explorerInfo") and page.is_visible("#explorerInfo")
+
+
 def test_startordner():
     with kopfkino() as k:
         page, meer = k.page, "#folders button[data-tag='f:Meer']"

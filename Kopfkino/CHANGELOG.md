@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.27.0.0] - 2026-12-28
+### Meine Bilder
+- Neu: **Alle exportieren …** im Explorer kopiert alle Bilder mit der Ordnerstruktur in einen Ordner auf der Festplatte, immer unverschlüsselt. Beim nächsten Export in denselben Ordner kommen nur neue und geänderte Bilder dazu.
+
 ## [0.26.0.0] - 2026-12-27
 ### Modelle
 - Geändert: **Modelle und LoRAs** ist neu aufgeteilt. Links stehen die Modelle als Liste, rechts die LoRAs, die zum gewählten Modell passen. Beide Seiten haben ein eigenes Suchfeld und scrollen für sich, die LoRAs lassen sich dort auch nach Tags filtern. Angekreuzte stehen beim Öffnen vorn.
