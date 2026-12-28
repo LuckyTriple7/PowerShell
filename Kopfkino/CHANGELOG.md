@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.31.1.0] - 2026-12-28
+### Tools
+- Geändert: **Alles zurücksetzen** in **Gesicht verschönern** ist jetzt rötlich und hebt sich von den fertigen Looks ab. **Natürliche Hautstruktur** ist blau, weil dafür mit FLUX 3 eine eigene LoRA läuft.
+
 ## [0.31.0.0] - 2026-12-28
 ### Tools
 - Neu: **Kopfbedeckung** in **Gesicht verschönern**: abnehmen oder aufsetzen, mit Baseballcap, Sonnenhut, Strohhut, Filzhut, Cowboyhut, Schiebermütze, Baskenmütze und Wollmütze.

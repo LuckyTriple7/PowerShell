@@ -220,6 +220,8 @@ form:has(#secondBox[hidden], #second:disabled) .picked:has(> #secondShown) { dis
 .tool .wide .choices { margin: 0 0 8px; }
 .tool[data-tool=face] > div:not(.wide) { flex-basis: 200px; }
 .tool[data-tool=face] > div:has(#faceModel) { flex-basis: 320px; }
+#faceLooks button:last-child { --raised: light-dark(#f4d0cb, #57302b); } /* resets instead of choosing */
+#faceSwitches button:nth-child(2) { --raised: light-dark(#cbdff6, #26425f); } /* has a LoRA of its own */
 #faceInfo { flex-basis: 100%; font-size: 13px; color: var(--second); }
 #toolGo { margin-top: 16px; }
 #toolFound { max-width: 640px; }
@@ -1177,7 +1179,7 @@ input:not([hidden]) + .pickTags { margin-top: 12px; }
 </section></template>
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
-  <p>Kopfkino <span id="version">0.31.0.0</span><span id="comfyVersion"></span></p>
+  <p>Kopfkino <span id="version">0.31.1.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -6772,6 +6774,7 @@ const faceFields = Object.entries(FACE_FIELDS).map(([label, choices], i) => {
   $("faceStrength").parentElement.previousElementSibling.before(box);
   return select;
 });
+$("faceSwitches").children[1].title = "Nutzt mit FLUX 3 eine eigene LoRA";
 for (const [label, look] of Object.entries(FACE_LOOKS)) {
   const button = Object.assign(document.createElement("button"), { type: "button", textContent: label });
   button.onclick = () => {
