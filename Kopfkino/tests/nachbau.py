@@ -18,7 +18,7 @@ KLEIN, ANIMA = "flux-2-klein-4b-fp8.safetensors", "anima-turbo-v1.2.safetensors"
 QWEN, REBUILT = "umbau_qwen.safetensors", "umbau_krea.safetensors"
 FAMILIES = {KREA: "krea2", FLUX: "flux3", KLEIN: "flux2klein", ANIMA: "anima", ZIMAGE: "zimage", CHROMA: "chroma", SDXL: "SDXL", QWEN: "qwen21", REBUILT: "krea2"}
 POSE_LORA = "krea2_turbo_openpose_controlnet.safetensors"
-LORAS = {"stil.safetensors": "krea2", "zweite.safetensors": "krea2", "alt.safetensors": "SDXL", "krea2_identity_edit_v2_r128.safetensors": "krea2", POSE_LORA: "krea2"}
+LORAS = {"stil.safetensors": "krea2", "zweite.safetensors": "krea2", "alt.safetensors": "SDXL", "krea2_identity_edit_v2_r128.safetensors": "krea2", "krea2_general_edit_v2_r128.safetensors": "krea2", POSE_LORA: "krea2"}
 # node: (field, files)
 OPTIONS = {
     "LoraLoaderModelOnly": ("lora_name", list(LORAS)),

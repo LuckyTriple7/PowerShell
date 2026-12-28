@@ -145,6 +145,15 @@ def main():
                     "save": node("SaveImage", images=["whole", 0], filename_prefix="gesicht")})
         with Image.open(BytesIO(good("/api/view?type=output&filename=" + face))) as cut:
             assert cut.convert("RGB").tobytes() == colors.crop((40, 24, 136, 120)).tobytes()
+        # A changed face back in its photo: new inside, untouched outside, soft in between
+        back = run({"base": node("LoadImage", image="gesicht.png"), "new": node("EmptyImage", width=64, height=64, batch_size=1, color=0xff0000), "back": node("ImageScale", image=["new", 0], upscale_method="lanczos", width=96, height=96, crop="disabled"),
+                    "full": node("SolidMask", value=1.0, width=96, height=96), "mask": node("FeatherMask", mask=["full", 0], left=8, top=0, right=8, bottom=8),
+                    "whole": node("ImageCompositeMasked", destination=["base", 0], source=["back", 0], x=40, y=0, resize_source=False, mask=["mask", 0]), "save": node("SaveImage", images=["whole", 0], filename_prefix="verschoenert")})
+        with Image.open(BytesIO(good("/api/view?type=output&filename=" + back))) as whole:
+            whole = whole.convert("RGB")
+            assert whole.getpixel((88, 48)) == whole.getpixel((88, 0)) == (255, 0, 0) and 0 < whole.getpixel((42, 48))[1] < 255
+            for box in ((0, 0, 40, 256), (136, 0, 256, 256), (0, 96, 256, 256)):
+                assert whole.crop(box).tobytes() == colors.crop(box).tobytes(), box
         assert upload("werkzeug.png", seen)[0] == 200 and (base / "input" / "werkzeug.png").read_bytes().startswith(MAGIC)
         clear = run({"photo": node("LoadImage", image="werkzeug.png"), "mask": node("SolidMask", value=0.0, width=64, height=48), "outside": node("InvertMask", mask=["mask", 0]), "solid": node("ThresholdMask", mask=["mask", 0], value=0.01),
                      "ground": node("EmptyImage", width=64, height=48, batch_size=1, color=0xd3d3d3), "kept": node("ImageCompositeMasked", destination=["ground", 0], source=["photo", 0], x=0, y=0, resize_source=False, mask=["solid", 0]),

@@ -212,10 +212,21 @@ form:has(#secondBox[hidden], #second:disabled) .picked:has(> #secondShown) { dis
 #cropFrame:focus-visible { outline-offset: -4px; }
 #cropZoom { accent-color: var(--accent); }
 #cropInfo { flex-basis: 100%; font-size: 13px; color: var(--second); }
+.tool > .wide { flex: 1 0 100%; }
+.tool .wide h3 { margin: 8px 0; }
+.tool .wide > h3:only-child { margin: 24px 0 0; }
+.tool .wide .choices { margin: 0 0 8px; }
+.tool[data-tool=face] > div:not(.wide) { flex-basis: 200px; }
+.tool[data-tool=face] > div:has(#faceModel) { flex-basis: 320px; }
+#faceInfo { flex-basis: 100%; font-size: 13px; color: var(--second); }
 #toolGo { margin-top: 16px; }
 #toolFound { max-width: 640px; }
 #toolFacts { margin-top: 16px; }
 #bigResult { max-height: 70vh; }
+#bigLink { display: block; position: relative; width: fit-content; max-width: 100%; }
+#toolBefore { position: absolute; inset: 0; width: 100%; height: 100%; }
+#toolSlide { max-width: 480px; accent-color: var(--accent); }
+#bigLink[hidden] ~ #slideBox, #toolPicks:has(~ #bigLink[hidden]) { display: none; }
 #bigDiscard { margin-bottom: 12px; }
 #bigDiscard:has(+ #bigLink[hidden]) { display: none; }
 #folderBox { display: flex; flex-wrap: wrap; gap: 0 24px; }
@@ -532,6 +543,7 @@ input:not([hidden]) + .pickTags { margin-top: 12px; }
   #view { position: static; height: 80vh; }
   #divider { display: none; }
   .tool > div { flex: 1 1 240px; }
+  .tool[data-tool=face] > div:not(.wide) { flex-basis: 150px; }
   #toolGo { width: 100%; }
 }
 @media (max-width: 640px) {
@@ -754,13 +766,14 @@ input:not([hidden]) + .pickTags { margin-top: 12px; }
 <section>
 <h2 id="toolsTitle">Tools</h2>
 <details id="toolsFold">
-<summary>Größer machen, zuschneiden, umwandeln und mehr</summary>
+<summary>Größer machen, Gesicht verschönern, zuschneiden und mehr</summary>
 <form id="toolForm">
   <label for="toolFiles">Bilder auswählen (auch mehrere)</label>
   <div id="toolSource"><button type="button" id="toolPick">Aus „Meine Bilder“</button><input type="file" id="toolFiles" accept="image/*" title="Von der Festplatte auswählen oder hierher ziehen" multiple required></div>
   <div id="toolShown"></div>
   <div id="toolChoice" class="choices" role="group" aria-label="Werkzeug">
     <button type="button" data-tool="big">Größer machen</button>
+    <button type="button" data-tool="face">Gesicht verschönern</button>
     <button type="button" data-tool="crop">Zuschneiden, verkleinern</button>
     <button type="button" data-tool="convert">Umwandeln</button>
     <button type="button" data-tool="clear">Hintergrund entfernen</button>
@@ -772,6 +785,20 @@ input:not([hidden]) + .pickTags { margin-top: 12px; }
     <select id="factor"><option value="1">Gleich groß, nur schärfer</option><option value="1.5">1,5×</option><option value="2" selected>Doppelt (2×)</option><option value="2.5">2,5×</option><option value="3">3×</option><option value="3.5">3,5×</option><option value="4">Vierfach (4×)</option></select></div>
     <div id="wayBox" hidden><label for="way">Verfahren</label>
     <select id="way"><option value="fast">Schnell (Real-ESRGAN)</option><option value="good">Gründlich, für unscharfe Fotos (SeedVR2)</option></select></div>
+  </div>
+  <div class="tool" data-tool="face">
+    <div class="wide"><h3>Fertige Looks</h3><div id="faceLooks" class="choices" role="group" aria-label="Fertige Looks"></div></div>
+    <div class="wide"><h3>Haut, Augen, Zähne und Kinn</h3><div id="faceSwitches" class="choices" role="group" aria-label="Haut, Augen, Zähne und Kinn"></div></div>
+    <div class="wide"><h3>So wird bearbeitet</h3></div>
+    <div><label for="faceStrength">Stärke</label>
+    <select id="faceStrength" autocomplete="off"><option value=" Keep all these changes subtle and barely noticeable.">Leicht</option><option value="" selected>Mittel</option><option value=" Make all these changes strong and clearly visible.">Deutlich</option></select></div>
+    <div><label for="faceArea">Bereich</label>
+    <select id="faceArea" autocomplete="off"><option value="face">Nur das Gesicht</option><option value="whole">Ganzes Foto</option></select></div>
+    <div><label for="faceCount">Varianten</label>
+    <select id="faceCount" autocomplete="off"><option>1</option><option>2</option><option>3</option><option>4</option></select></div>
+    <div><label for="faceModel">Modell</label>
+    <select id="faceModel" autocomplete="off"></select></div>
+    <p id="faceInfo" role="status"></p>
   </div>
   <div class="tool" data-tool="crop">
     <div><label for="cropShape">Ausschnitt</label>
@@ -802,8 +829,10 @@ input:not([hidden]) + .pickTags { margin-top: 12px; }
 </form>
 <p id="toolInfo" role="status"></p>
 <button type="button" id="toolCancel" hidden>Abbrechen</button>
+<div id="toolPicks" class="choices" role="group" aria-label="Varianten" hidden></div>
 <button type="button" id="bigDiscard">In den Papierkorb</button>
-<a id="bigLink" target="_blank" hidden><img id="bigResult" alt="Fertiges Bild"></a>
+<a id="bigLink" target="_blank" hidden><img id="bigResult" alt="Fertiges Bild"><img id="toolBefore" alt="Vorher" hidden></a>
+<div id="slideBox" hidden><label for="toolSlide">Schieben: links vorher, rechts nachher</label><input type="range" id="toolSlide" min="0" max="100" value="50" autocomplete="off"></div>
 <div id="toolFound" hidden><button type="button" id="toolUse" class="primary">Ins Formular übernehmen</button><dl id="toolFacts" class="facts"></dl></div>
 </details>
 </section>
@@ -1141,7 +1170,7 @@ input:not([hidden]) + .pickTags { margin-top: 12px; }
 </section></template>
 <dialog id="help" tabindex="-1" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Hilfe</h2>
-  <p>Kopfkino <span id="version">0.28.0.0</span><span id="comfyVersion"></span></p>
+  <p>Kopfkino <span id="version">0.29.0.0</span><span id="comfyVersion"></span></p>
   <button type="button" id="updateCheck">Nach neuer Version suchen</button>
   <div id="updateInfo" role="status"></div>
   <h3>Tastenkürzel</h3>
@@ -1172,6 +1201,7 @@ input:not([hidden]) + .pickTags { margin-top: 12px; }
   <dl class="facts">
     <dt>Ordner, Verschlüsselung und Passwort</dt><dd>Stehen in den Einstellungen, das ist das Zahnrad oben rechts.</dd>
     <dt>Welche LoRA passt zu welchem Modell?</dt><dd>Neben „Modell“ auf „Modelle und LoRAs ansehen“ klicken.</dd>
+    <dt>Selfies und Fotos verbessern</dt><dd>Unter „Tools“ auf „Gesicht verschönern“ klicken: Haut, Alter, Lächeln, Bart, Brille, Haare und mehr, auch bei Fotos von der Festplatte.</dd>
     <dt>Neues Modell oder neue LoRA fehlt in der Liste</dt><dd>Datei in den passenden Unterordner des Modellordners legen, dann „Zurücksetzen“ anklicken.</dd>
     <dt>„Speicher voll“ oder sehr langsam</dt><dd>Bildgröße „Normal“ oder „Klein“ wählen, andere Programme schließen, „Speicher freigeben“ anklicken.</dd>
     <dt>Bilder weitergeben</dt><dd>In jeder PNG-Datei stehen Prompt, Modell und LoRAs.</dd>
@@ -1468,6 +1498,7 @@ const FAMILIES = {
   qwen21: { steps: 25, sampler: "euler", clip: "qwen3vl_8b_int8_convrot.safetensors", type: "qwen_image", vae: "qwen_image_2.1_vae_bf16.safetensors", latent: "EmptyLatentImage", cfg: 3 },
 };
 const FLUX = ["flux3", "flux2klein"]; // both edit pictures in the same way
+const PHOTO_LORA = /krea2_(identity|general)_edit/i, GENERAL_EDIT = "krea2_general_edit_v2_r128.safetensors";
 const TEXT_MODELS = ["zimage", "chroma", "SDXL", "anima"];
 const MODELS = { "krea2_turbo_nvfp4.safetensors": "krea2", "krea2_turbo_fp8.safetensors": "krea2", "krea2_turbo_fp8_scaled.safetensors": "krea2",
   "flux3_klein_fp8_scaled.safetensors": "flux3", "flux-2-klein-4b-fp8.safetensors": "flux2klein", "anima-turbo-v1.2.safetensors": "anima", "z_image_turbo_nvfp4.safetensors": "zimage", "Chroma1-HD-fp8mixed.safetensors": "chroma", "sd_xl_base_1.0.safetensors": "SDXL" };
@@ -1481,7 +1512,8 @@ const TEXT_ONLY = new Set(["UNETLoader", "CLIPLoader", "VAELoader", "EmptySD3Lat
   "LoraLoaderModelOnly", "ModelSamplingAuraFlow", "EmptyFlux2LatentImage", "KSampler", "CheckpointLoaderSimple", "LoraLoader", "EmptyLatentImage", "TextEncodeQwenImage21", "VAEDecode", "SaveImage"]);
 // Changing a whole picture uploads a copy without its history, so create() notes on it that the original was checked
 const INVENTED = "Vorlage nur aus Text entstanden";
-const EDIT = new Set([...TEXT_ONLY, "LoadImage", "VAEEncode", "ReferenceLatent", "Krea2EditModelPatch", "Krea2EditGroundedEncode"]);
+// The last four put a changed face back into its picture, which carries the same note
+const EDIT = new Set([...TEXT_ONLY, "LoadImage", "VAEEncode", "ReferenceLatent", "Krea2EditModelPatch", "Krea2EditGroundedEncode", "ImageScale", "SolidMask", "FeatherMask", "ImageCompositeMasked"]);
 // Changing a part names the original in "Meine Bilder", which is checked itself
 const PART = new Set([...TEXT_ONLY, "LoadImage", "LoadImageMask", "VAEEncode", "SetLatentNoiseMask", "DifferentialDiffusion", "ImageCompositeMasked"]);
 // Cutting out keeps the pixels of the person; its graph says itself whether the original was checked
@@ -1950,8 +1982,8 @@ async function listLoras() {
     }
 
     const [type, extra] = (await api("/api/object_info/LoraLoaderModelOnly")).LoraLoaderModelOnly.input.required.lora_name;
-    // Identity Edit only works together with a photo and is added automatically there
-    const names = (Array.isArray(type) ? type : extra.options).filter(x => !/identity_edit/i.test(x) && x !== POSE_LORA);
+    // These only work together with a photo and are added automatically there
+    const names = (Array.isArray(type) ? type : extra.options).filter(x => !PHOTO_LORA.test(x) && x !== POSE_LORA);
     for (const name of names) {
       const row = document.createElement("div"), label = document.createElement("label"), box = document.createElement("input"), strength = document.createElement("input");
       row.className = "lora";
@@ -2084,6 +2116,7 @@ function showNames() {
   $("loras").append(...loraRows().sort((a, b) => byName(shownName(a.dataset.name), shownName(b.dataset.name))));
   if ($("tagEditor").open) showEditorTitle();
   showCompare();
+  showFaceModels();
   showOthers();
   showModelLink();
   showModelTags();
@@ -4314,6 +4347,8 @@ $("clear").onclick = () => {
   $("toolFiles").value = "";
   $("toolFiles").onchange(); // first, as a reset skips a locked choice
   $("toolForm").reset();
+  faceArea = "face";
+  $("faceLooks").lastElementChild.click(); // the switches are no form fields
   showCrop();
   document.querySelectorAll(".lora").forEach(row => row.remove());
   filterTags.clear();
@@ -4335,7 +4370,7 @@ function settingsOf(g) {
     negative: sample.cfg === 1 ? "" : text?.negative_prompt ?? g[sample.negative[0]]?.inputs.text, // cfg 1 ignores it
     model: find("UNETLoader")?.unet_name ?? find("CheckpointLoaderSimple")?.ckpt_name ?? "",
     loras: nodes.filter(x => x.inputs.lora_name && x.inputs.lora_name !== POSE_LORA).map(x => ({ name: x.inputs.lora_name, strength: x.inputs.strength_model })),
-    balance: find("ConditioningKrea2Rebalance"), pose: !!find("SDPoseDrawKeypoints"), photo: !!find("LoadImage") && !find("SDPoseDrawKeypoints"), part: !!find("SetLatentNoiseMask"), two: nodes.filter(x => x.class_type === "LoadImage").length > 1, strong: find("Krea2EditModelPatch")?.ref_boost === 3,
+    balance: find("ConditioningKrea2Rebalance"), pose: !!find("SDPoseDrawKeypoints"), photo: !!find("LoadImage") && !find("SDPoseDrawKeypoints"), part: !!find("SetLatentNoiseMask"), two: !!g.photo2, strong: find("Krea2EditModelPatch")?.ref_boost === 3,
     size: g[sample.latent_image[0]]?.inputs,
   };
 }
@@ -4423,8 +4458,8 @@ function applySettings(x, notes) {
   $("negative").value = usesCfg ? x.negative ?? "" : "";
   if (usesCfg && known && !known.disabled) $("cfg").value = x.sample.cfg;
   rows.forEach(row => setLora(row, false));
-  // Identity Edit is added automatically with a photo
-  const wanted = x.loras.filter(l => !/identity_edit/i.test(l.name));
+  // Those for photos are added automatically
+  const wanted = x.loras.filter(l => !PHOTO_LORA.test(l.name));
   for (const { name, strength } of locked ? [] : wanted) {
     const row = rows.find(y => y.dataset.name === name);
     if (row && fits(row)) setLora(row, true, strength);
@@ -5292,9 +5327,9 @@ $("paintClose").onclick = () => $("painter").close();
 const FIND_MODEL = "sam3.1_multiplex_fp16.safetensors";
 installed("CheckpointLoaderSimple", "ckpt_name").then(names => { $("findForm").hidden = !names.includes(FIND_MODEL); });
 // It only understands English words. ":20" marks up to 20 of a kind, otherwise only one hand would be found
-const findGraph = (name, text, grow) => ({
+const findGraph = (name, text, grow, place = " [output]") => ({
   checkpoint: n("CheckpointLoaderSimple", { ckpt_name: FIND_MODEL }),
-  photo: n("LoadImage", { image: `${name} [output]` }),
+  photo: n("LoadImage", { image: name + place }),
   words: n("CLIPTextEncode", { clip: ["checkpoint", 1], text: text.split(/[,;\n]/).map(x => x.replace(/[.:()"]/g, "").trim()).filter(Boolean).map(x => x + ":20").join(", ") }),
   // Things that are not in the picture still reached 0.72 in a test, things that are at least 0.79
   find: n("SAM3_Detect", { model: ["checkpoint", 0], image: ["photo", 0], conditioning: ["words", 0], threshold: 0.75, refine_iterations: 2, individual_masks: false }),
@@ -5569,9 +5604,9 @@ const ANGLES = ["close-up portrait, seen from slightly above, high camera angle,
   "close-up portrait, seen from slightly below, low camera angle, looking into the distance, wearing a blue shirt, clear sky in the background",
   "full body from head to feet, seen from slightly below, low camera angle, standing, wearing a brown jacket, a black T-shirt and jeans, in front of a tall glass building, daylight"];
 const SETS = { daily: SERIES, underwear: UNDERWEAR, around: AROUND, angles: ANGLES };
-// The head on a picture of "Meine Bilder" as { x, y, width, height } in its pixels, or null
-async function findHead(name, { naturalWidth: width, naturalHeight: height }, job) {
-  const url = await run(findGraph(name, "head", 0), job), mask = new Image(), c = Object.assign(document.createElement("canvas"), { width, height }).getContext("2d");
+// The head on a picture of "Meine Bilder" as { x, y, width, height } in its pixels, or null. With "" as the place on an uploaded one
+async function findHead(name, { naturalWidth: width, naturalHeight: height }, job, place) {
+  const url = await run(findGraph(name, "head", 0, place), job), mask = new Image(), c = Object.assign(document.createElement("canvas"), { width, height }).getContext("2d");
   mask.src = url;
   await mask.decode();
   c.drawImage(mask, 0, 0, width, height);
@@ -6543,6 +6578,7 @@ const chosen = () => [...$("toolFiles").files], toolInfo = text => { $("toolInfo
 const KEPT = "Das Ergebnis liegt danach in „Meine Bilder“.", DOWNLOADED = "Die neue Datei liegt danach im Ordner „Downloads“, ohne Prompt und Aufnahmeort.";
 const TOOLS = {
   big: { go: "Größer machen", kept: true, long: true, work: enlargeFiles },
+  face: { go: "Verschönern", kept: true, note: "Für eigene Fotos und Fotos von Erwachsenen, die einverstanden sind. ", long: true, work: faceFiles },
   crop: { go: "Speichern", work: cropFiles },
   convert: { go: "Umwandeln", work: convertFiles },
   clear: { go: "Hintergrund entfernen", note: "Person oder Gegenstand bleibt, der Rest wird durchsichtig. ", long: true, work: clearFiles },
@@ -6588,6 +6624,7 @@ function showToolFiles() {
   if (files.length) $("cropImage").src = $("toolShown").querySelector("img").src;
   else $("cropImage").removeAttribute("src");
   showCrop();
+  showFaceModels();
 }
 $("toolFiles").onchange = () => chooseFiles(false);
 function chooseFiles(own) {
@@ -6617,19 +6654,38 @@ $("toolForm").onsubmit = async e => {
 
 // A file of its own, as an order of the form may still need the other one
 const uploadTool = file => upload(file, null, "werkzeug.png");
-// What goes to "Meine Bilder". "make" returns the name there; a picture of the user's own gets into the folder of its original
-async function keepEach(files, info, job, make, own = fromGallery) {
-  let last;
-  const { done, rest } = await each(files, info, job, async file => {
-    last = await make(file);
-    if (own && folderOf(file.name) !== "none") await movePictures([last], folderOf(file.name));
+// What goes to "Meine Bilder". "make" returns the name there, or a list of them; a picture of the user's own gets into the folder of its original
+async function keepEach(files, info, job, make, { own = fromGallery, compare } = {}) {
+  const made = [];
+  const { rest } = await each(files, info, job, async file => {
+    const names = [await make(file)].flat();
+    if (own && folderOf(file.name) !== "none") await movePictures(names, folderOf(file.name));
+    made.push(...names);
   });
-  if (files.length === 1 && done) {
-    $("bigResult").src = $("bigLink").href = pictureUrl(last);
-    $("bigLink").hidden = false;
-    info("Fertig, liegt in „Meine Bilder“. Klick auf das Bild für die volle Größe.");
-  } else info((done ? `Fertig. ${done === 1 ? "1 Bild liegt" : `${done} Bilder liegen`} in „Meine Bilder“. ` : "") + rest);
+  if (files.length === 1 && made.length) showResults(made, compare && files[0]);
+  if (files.length === 1 && made.length === 1) info("Fertig, liegt in „Meine Bilder“. Klick auf das Bild für die volle Größe. " + rest);
+  else info((made.length ? `Fertig. ${made.length === 1 ? "1 Bild liegt" : `${made.length} Bilder liegen`} in „Meine Bilder“. ` : "") + rest);
 }
+// What was made from one file. With the original, a slider uncovers it
+function showResults(names, before) {
+  $("toolPicks").replaceChildren(...names.map((name, i) => {
+    const button = Object.assign(document.createElement("button"), { type: "button", textContent: `Variante ${i + 1}` });
+    button.onclick = () => {
+      for (const x of $("toolPicks").children) x.ariaPressed = String(x === button);
+      $("bigResult").src = $("bigLink").href = pictureUrl(name);
+    };
+    return button;
+  }));
+  $("toolPicks").hidden = names.length < 2;
+  URL.revokeObjectURL($("toolBefore").src);
+  $("toolBefore").hidden = $("slideBox").hidden = !before;
+  if (before) $("toolBefore").src = URL.createObjectURL(before);
+  $("toolSlide").value = 50;
+  $("toolSlide").oninput();
+  $("toolPicks").firstElementChild.click();
+  $("bigLink").hidden = false;
+}
+$("toolSlide").oninput = () => { $("toolBefore").style.clipPath = `inset(0 ${100 - $("toolSlide").value}% 0 0)`; };
 const madeName = url => new URL(url, location.href).searchParams.get("filename");
 const intoGallery = async (blob, name) => (await ask("import?name=" + encodeURIComponent(fitting(blob, name)), blob)).name;
 async function enlargeFiles(files, info, job) {
@@ -6639,6 +6695,145 @@ async function enlargeFiles(files, info, job) {
     if (photo.width * photo.height > 4.5e6) throw new Error(`Das Bild ist mit ${photo.width} × ${photo.height} schon groß. Vergrößern geht bis etwa 4 Megapixel.`);
     return madeName(await run(make(photo, factor), job));
   });
+}
+
+// What the image model reads for each choice. Switches can be combined, of a field only one counts
+const FACE_SWITCHES = {
+  "Haut glätten": "Smooth the skin evenly but keep a natural skin texture with fine pores.",
+  "Unreinheiten weg": "Remove pimples, blemishes and redness from the skin.",
+  "Falten mildern": "Soften the wrinkles and lines in the face.",
+  "Glanz weg": "Remove the oily shine from the skin.",
+  "Augen weiter offen": "Open the eyes slightly wider, natural and awake.",
+  "Augenringe weg": "Remove the dark circles and bags under the eyes.",
+  "Zähne weißer": "Make the visible teeth naturally white.",
+  "Doppelkinn weg": "Remove the double chin and make the jawline clean.",
+  "Kinn markanter": "Make the chin and jawline slightly more defined.",
+};
+const fiveYears = (most, text) => Array.from({ length: most / 5 }, (_, i) => text((i + 1) * 5));
+const FACE_FIELDS = {
+  "Hautton": { "Gleichmäßiger": "Even out the skin tone.", "Heller": "Make the skin tone slightly lighter.", "Leicht gebräunt": "Give the skin a light natural suntan.", "Stark gebräunt": "Give the skin a deep natural suntan." },
+  "Alter": Object.fromEntries([
+    ...fiveYears(30, x => [`${x} Jahre jünger`, `Make the person look about ${x} years younger, but still clearly an adult of at least 20 years.`]),
+    ...fiveYears(40, x => [`${x} Jahre älter`, `Make the person look about ${x} years older, with naturally aged skin and hair.`])]),
+  "Ausdruck": { "Leichtes Lächeln": "Give the person a slight, natural smile with closed lips.", "Lächeln mit Zähnen": "Give the person a warm, natural smile that shows the upper teeth.", "Ernst": "Give the person a calm, serious expression with a closed mouth." },
+  "Gesichtsform": { "Etwas schmaler": "Make the face slightly slimmer.", "Deutlich schmaler": "Make the face clearly slimmer, with slimmer cheeks." },
+  "Augenfarbe": { "Blau": "Change the eye color to blue.", "Grün": "Change the eye color to green.", "Grau": "Change the eye color to gray.", "Braun": "Change the eye color to brown." },
+  "Bart": { "Weg": "Remove the beard and mustache completely, the face is clean-shaven.", "Dreitagebart": "Add a short, even three-day stubble beard.", "Schnurrbart": "Add a neat mustache, with the rest of the face clean-shaven.", "Kinnbart": "Add a neat goatee, with clean-shaven cheeks.", "Vollbart": "Add a well-groomed full beard." },
+  "Brille": { "Weg": "Remove the glasses completely, with the eyes and eyebrows fully visible.", "Schmale Brille": "Add glasses with a thin metal frame.", "Hornbrille": "Add glasses with a thick dark horn-rimmed frame.", "Randlose Brille": "Add rimless glasses.", "Sonnenbrille": "Add classic dark sunglasses." },
+  "Haarfarbe": { "Graue Haare weg": "Replace the gray hair with the person's original natural hair color.", "Blond": "Change the hair color to natural blond.", "Hellbraun": "Change the hair color to natural light brown.", "Dunkelbraun": "Change the hair color to natural dark brown.", "Schwarz": "Change the hair color to natural black.", "Rot": "Change the hair color to natural red.", "Grau": "Change the hair color to natural gray." },
+  "Frisur": { "Kürzer": "Make the hair clearly shorter, in a neat haircut.", "Länger": "Make the hair clearly longer.", "Voller": "Make the hair fuller and denser, with a natural hairline.", "Glatze": "Make the head completely bald." },
+  "Make-up": { "Weg": "Remove all makeup, with natural bare skin.", "Dezent": "Add light, natural everyday makeup.", "Abend": "Add elegant evening makeup with defined eyes and lipstick." },
+  "Licht": { "Weiches Licht": "Change the lighting to soft, even and flattering light.", "Warmes Licht": "Change the lighting to warm, golden sunlight." },
+  "Hintergrund": { "Unscharf": "Blur the background softly, as with a portrait lens.", "Neutral": "Replace the background with a plain, softly lit light gray one." },
+};
+const FACE_LOOKS = {
+  "Natürlich frisch": ["Haut glätten", "Augenringe weg", "Weiches Licht", "Leicht"],
+  "Ausgeschlafen": ["Augen weiter offen", "Augenringe weg", "Unreinheiten weg"],
+  "Bewerbungsfoto": ["Haut glätten", "Leichtes Lächeln", "Weiches Licht", "Neutral", "Leicht"],
+  "Urlaub": ["Leicht gebräunt", "Leichtes Lächeln", "Warmes Licht"],
+  "Alles zurücksetzen": [],
+};
+for (const label in FACE_SWITCHES) {
+  const button = Object.assign(document.createElement("button"), { type: "button", textContent: label, ariaPressed: "false" });
+  button.onclick = () => { button.ariaPressed = String(button.ariaPressed !== "true"); showFace(); };
+  $("faceSwitches").append(button);
+}
+const faceFields = Object.entries(FACE_FIELDS).map(([label, choices], i) => {
+  const box = document.createElement("div"), select = Object.assign(document.createElement("select"), { id: "faceField" + i, autocomplete: "off", onchange: showFace });
+  select.append(new Option("Unverändert", ""), ...Object.entries(choices).map(([text, value]) => new Option(text, value)));
+  box.append(Object.assign(document.createElement("label"), { htmlFor: select.id, textContent: label }), select);
+  $("faceStrength").parentElement.previousElementSibling.before(box);
+  return select;
+});
+for (const [label, look] of Object.entries(FACE_LOOKS)) {
+  const button = Object.assign(document.createElement("button"), { type: "button", textContent: label });
+  button.onclick = () => {
+    for (const x of $("faceSwitches").children) x.ariaPressed = String(look.includes(x.textContent));
+    for (const x of [...faceFields, $("faceStrength")]) x.selectedIndex = Math.max([...x.options].findIndex(o => look.includes(o.text)), x === $("faceStrength") && !look.includes("Leicht") ? 1 : 0);
+    showFace();
+  };
+  $("faceLooks").append(button);
+}
+let canFindFace = true, hasGeneralEdit = true, faceArea = "face"; // faceArea: the user's own choice, as light and background need the whole photo
+$("faceArea").onchange = () => { faceArea = $("faceArea").value; };
+$("faceModel").onchange = () => { localStorage.faceModel = $("faceModel").value; showFace(); };
+const faceChanges = () => [...[...$("faceSwitches").children].filter(x => x.ariaPressed === "true").map(x => FACE_SWITCHES[x.textContent]), ...faceFields.map(x => x.value).filter(Boolean)];
+const faceField = label => faceFields[Object.keys(FACE_FIELDS).indexOf(label)].value;
+function showFace() {
+  const everywhere = !!(faceField("Licht") || faceField("Hintergrund"));
+  $("faceArea").disabled = everywhere || !canFindFace;
+  $("faceArea").value = $("faceArea").disabled ? "whole" : faceArea;
+  $("faceInfo").textContent = [
+    everywhere && "Für Licht und Hintergrund wird das ganze Foto neu gemalt, mit höchstens 2 Megapixeln.",
+    faceChanges().length > 4 && "Je mehr Änderungen auf einmal, desto weniger ähnlich wird die Person. Bis etwa vier geht es meist gut.",
+    !hasGeneralEdit && familyOf($("faceModel").value) === "krea2" && "Für Krea 2 fehlt noch eine Datei, ohne sie bleiben Bart, Brille und Haarfarbe oft unverändert. Starte Install.cmd noch einmal, dann wird sie geladen.",
+  ].filter(Boolean).join(" ");
+}
+installed("CheckpointLoaderSimple", "ckpt_name").then(names => { canFindFace = names.includes(FIND_MODEL); showFace(); });
+installed("LoraLoaderModelOnly", "lora_name").then(names => { hasGeneralEdit = names.includes(GENERAL_EDIT); showFace(); });
+async function showFaceModels() {
+  const files = chosen(), real = !(await Promise.all(files.map(x => madeFromText(x)))).every(Boolean);
+  if (files.length !== chosen().length || files.some((x, i) => x !== chosen()[i])) return; // others were chosen meanwhile
+  const options = [...$("model").options].filter(o => !TEXT_MODELS.includes(familyOf(o.value))).map(o => Object.assign(new Option(o.text, o.value), { disabled: real && !MODELS[o.value] })), able = options.filter(o => !o.disabled);
+  $("faceModel").replaceChildren(...options);
+  $("faceModel").value = (able.find(o => o.value === localStorage.faceModel) ?? able.find(o => MODELS[o.value] === "krea2") ?? able[0])?.value ?? "";
+  showFace();
+}
+function faceText() {
+  const kept = ["identity and recognizable features", "head position", "pose", "clothes", "framing", !faceField("Licht") && "lighting", !faceField("Hintergrund") && "background"].filter(Boolean);
+  return `Edit this photo of an adult person. ${faceChanges().join(" ")}${$("faceStrength").value} Keep everything else exactly the same: ${kept.join(", ")}. The result is a realistic photo of the same person.`;
+}
+// "place": where the changed part belongs in the original, null for a whole photo
+function faceGraph(text, photo, model, place) {
+  const f = FAMILIES[familyOf(model)], g = graph(text, photo, false, "normal", photo.width * photo.height / 2 ** 20, null, [], model,
+    { seed: String(Math.floor(Math.random() * 2 ** 48)), steps: f.steps, sampler: f.sampler, scheduler: f.scheduler ?? "simple", negative: "", cfg: f.cfg });
+  g.save.inputs.filename_prefix = "verschoenert_" + timestamp();
+  if (g.edit?.class_type === "Krea2EditModelPatch") {
+    // Values its author recommends. Identity Edit tends to ignore removals and new colors
+    if (hasGeneralEdit) g.lora.inputs.lora_name = GENERAL_EDIT;
+    Object.assign(g.edit.inputs, { ref_boost: hasGeneralEdit ? 4 : 2, ref_position: "aligned (trained)" });
+  }
+  if (place) {
+    const { base, x, y, width, height } = place, soft = Math.round(width / 12), edge = room => room > 0 ? soft : 0; // no soft edge at the border of the photo
+    g.base = n("LoadImage", { image: base.name });
+    g.back = n("ImageScale", { image: ["decode", 0], upscale_method: "lanczos", width, height, crop: "disabled" });
+    g.full = n("SolidMask", { value: 1, width, height });
+    g.mask = n("FeatherMask", { mask: ["full", 0], left: edge(x), top: edge(y), right: edge(base.width - x - width), bottom: edge(base.height - y - height) });
+    g.whole = n("ImageCompositeMasked", { destination: ["base", 0], source: ["back", 0], x, y, resize_source: false, mask: ["mask", 0] });
+    g.save.inputs.images = ["whole", 0];
+  }
+  return g;
+}
+async function faceFiles(files, info, job) {
+  if (!faceChanges().length) throw new Error("Wähle zuerst aus, was sich ändern soll.");
+  // Read once, as the fields can be changed while it runs
+  const text = faceText(), whole = $("faceArea").value === "whole", model = $("faceModel").value, count = Number($("faceCount").value);
+  if (!model) throw new Error("Dafür fehlt ein Modell, das Fotos bearbeiten kann, zum Beispiel Krea 2 oder FLUX.");
+  await keepEach(files, info, job, async file => {
+    const say = words => info((files.length > 1 ? `Bild ${files.indexOf(file) + 1} von ${files.length}: ` : "") + words), part = file.slice(0, file.size, file.type), names = [];
+    const size = await pictureSize(file);
+    if (size.width * size.height > 26e6) throw new Error(`Das Bild ist mit ${size.width} × ${size.height} zu groß. Verkleinere es vorher mit „Zuschneiden, verkleinern“.`);
+    let place = null;
+    if (!whole) {
+      say("Gesicht wird gesucht …");
+      const base = await uploadTool(file), shown = { naturalWidth: base.width, naturalHeight: base.height }, head = await findHead(base.name, shown, job, "");
+      if (!head) throw new Error("Kein Gesicht gefunden. Versuche es mit „Ganzes Foto“.");
+      const around = aroundHead(head, shown);
+      // A head that fills the photo would be cut off, so then all of it is changed
+      if (Math.max(head.width, head.height) <= around.width * .8) crops.set(part, place = { ...around, base });
+    }
+    const { width, height } = place ?? size, photo = await upload(part, Math.min(2, Math.max(1, width * height / 2 ** 20)), "werkzeug2.png");
+    for (let i = 1; i <= count; i++) {
+      say(count > 1 ? `Variante ${i} von ${count} …` : "Wird bearbeitet …");
+      const g = faceGraph(text, photo, model, place);
+      if (photo.invented) for (const x of Object.values(g)) if (x.class_type === "LoadImage") x._meta = { ...checkedSource(part), source: file.name };
+      try { names.push(madeName(await run(g, job))); } catch (err) {
+        if (!job.cancelled || !names.length) throw err;
+        break; // those already made stay
+      }
+    }
+    return names;
+  }, { compare: true });
 }
 async function convertFiles(files, info, job) {
   const type = $("convertTo").value;
@@ -6793,7 +6988,7 @@ async function collage(files, info, job) {
   const blob = await new Promise(r => c.toBlob(r, "image/jpeg", .95));
   if (!blob) throw new Error("Die Collage ist zu groß.");
   const name = "collage_" + timestamp() + ".jpg";
-  if (own) return keepEach(files.slice(0, 1), info, job, () => intoGallery(blob, name), own);
+  if (own) return keepEach(files.slice(0, 1), info, job, () => intoGallery(blob, name), { own });
   download(blob, name);
   info(`Die Collage liegt im Ordner „Downloads“ (${c.width} × ${c.height}, ${fileSize(blob.size)}).`);
 }
@@ -7293,7 +7488,15 @@ async function discard(button, link, status) {
   status.textContent = done ? "Das Bild liegt im Papierkorb. Zurückholen kannst du es unter „Meine Bilder“." : "Der Papierkorb konnte nicht gespeichert werden. Läuft das Programm noch?";
   return done;
 }
-$("bigDiscard").onclick = async () => { if (await discard($("bigDiscard"), $("bigLink"), $("toolInfo"))) $("bigLink").hidden = true; };
+$("bigDiscard").onclick = async () => {
+  const button = $("toolPicks").querySelector("[aria-pressed=true]");
+  if (!await discard($("bigDiscard"), $("bigLink"), $("toolInfo"))) return;
+  const next = button.nextElementSibling ?? button.previousElementSibling;
+  button.remove();
+  next?.click();
+  $("toolPicks").hidden = $("toolPicks").children.length < 2;
+  if (!next) $("bigLink").hidden = true;
+};
 $("discard").onclick = async () => {
   const button = [...$("variants").children].find(x => x.ariaPressed === "true");
   if (!await discard($("discard"), $("link"), $("status"))) return;

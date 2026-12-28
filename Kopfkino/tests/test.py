@@ -2119,6 +2119,115 @@ def test_groesser():
         assert not k.page.locator("#toolShown img").count()
 
 
+def test_verschoenern():
+    """Changes the face of any photo and puts it back; what is locked for photos stays locked."""
+    def pick(field, choice):
+        page.locator("#toolForm label", has_text=re.compile(f"^{field}$")).locator("xpath=following-sibling::select").select_option(label=choice)
+
+    def go(words="Fertig"):
+        before = len(k.jobs)
+        page.click("#toolGo")
+        k.wait_text("#toolInfo", words)
+        return k.jobs[before:]
+    with kopfkino() as k:
+        page = k.page
+        page.keyboard.press("Alt+Digit5")
+        page.click("#toolChoice [data-tool=face]")
+        page.set_input_files("#toolFiles", file("selfie.png", png(1200, 900)))
+        page.wait_for_function("name => [...document.querySelector('#faceModel').options].find(o => o.value === name)?.disabled", arg=REBUILT)
+        models = page.evaluate("Object.fromEntries([...document.querySelector('#faceModel').options].map(o => [o.value, o.disabled]))")
+        assert models == {KREA: False, FLUX: False, KLEIN: False, QWEN: True, REBUILT: True} and k.value("#faceModel") == KREA, models
+        assert go("Wähle zuerst aus") == [] and page.is_hidden("#bigLink")
+        ages = page.evaluate("[...document.querySelectorAll('#faceField1 option')].map(o => o.text)")
+        assert ages[1:4] == ["5 Jahre jünger", "10 Jahre jünger", "15 Jahre jünger"] and ages[-1] == "40 Jahre älter" and len(ages) == 15, ages
+        assert all("at least 20" in x for x in page.evaluate("[...document.querySelectorAll('#faceField1 option')].filter(o => o.text.endsWith('jünger')).map(o => o.value)"))
+
+        # Only the face: found in the uploaded file, changed on its own and put back where it was
+        tick(k, "stil.safetensors")
+        k.found = png(1200, 900, spot=(500, 0, 200, 240))
+        page.click("text=Haut glätten")
+        pick("Alter", "15 Jahre jünger")
+        pick("Bart", "Weg")
+        search, g = go()
+        assert search["photo"]["inputs"]["image"] == g["base"]["inputs"]["image"] == "werkzeug.png" and g["photo"]["inputs"]["image"] == "werkzeug2.png"
+        text = g["prompt"]["inputs"]["prompt"]
+        assert "about 15 years younger" in text and "Remove the beard" in text and "Smooth the skin" in text and "background" in text, text
+        assert g["lora"]["inputs"]["lora_name"] == "krea2_general_edit_v2_r128.safetensors" and model_chain(g) == ["Krea2EditModelPatch", g["lora"]["inputs"]["lora_name"]], "no other LoRA on a photo"
+        assert g["edit"]["inputs"]["ref_boost"] == 4 and g["edit"]["inputs"]["ref_position"] == "aligned (trained)"
+        at, side = g["whole"]["inputs"], g["back"]["inputs"]["width"]
+        assert side == g["back"]["inputs"]["height"] == 504 and (at["x"], at["y"]) == (348, 0) and g["save"]["inputs"]["images"] == ["whole", 0], at
+        soft = g["mask"]["inputs"]
+        assert soft["top"] == 0 and soft["left"] == soft["right"] == soft["bottom"] == 42, "no soft edge at the border of the photo"
+        with Image.open(io.BytesIO(k.uploads["werkzeug.png"])) as whole, Image.open(io.BytesIO(k.uploads["werkzeug2.png"])) as part:
+            assert whole.size == (1200, 900) and part.size == (1024, 1024)
+        name = list(k.pictures)[-1]
+        assert name.startswith("verschoenert_") and not page.evaluate("name => inventedPicture(name)", name), "still a photo"
+        assert page.is_visible("#toolBefore") and page.is_hidden("#toolPicks")
+        page.locator("#toolSlide").fill("20")
+        assert "80%" in page.evaluate("document.querySelector('#toolBefore').style.clipPath")
+
+        # Light needs the whole photo, and the area is free again afterwards
+        pick("Licht", "Weiches Licht")
+        assert page.is_disabled("#faceArea") and k.value("#faceArea") == "whole" and "ganze Foto" in k.text("#faceInfo")
+        page.select_option("#faceModel", FLUX)
+        page.select_option("#faceCount", "3")
+        jobs = go()
+        assert len(jobs) == 3 and all(x["unet"]["inputs"]["unet_name"] == FLUX and "whole" not in x and "lighting," not in x["prompt"]["inputs"]["text"] for x in jobs)
+        assert len({x["sample"]["inputs"]["seed"] for x in jobs}) == 3 and "3 Bilder liegen" in k.text("#toolInfo")
+        page.click("#toolPicks button >> nth=1")
+        shown = page.get_attribute("#bigLink", "href")
+        page.click("#bigDiscard")
+        page.wait_for_function("document.querySelectorAll('#toolPicks button').length === 2")
+        assert page.is_visible("#bigLink") and page.get_attribute("#bigLink", "href") != shown
+        pick("Licht", "Unverändert")
+        assert page.is_enabled("#faceArea") and k.value("#faceArea") == "face"
+
+        # A look replaces what was chosen
+        page.click("#faceLooks >> text=Bewerbungsfoto")
+        assert page.evaluate("faceChanges().length") == 4 and "15 years" not in page.evaluate("faceText()") and "subtle" in page.evaluate("faceText()")
+        page.click("text=Alles zurücksetzen")
+        assert page.evaluate("faceChanges().length") == 0 and k.value("#faceStrength") == ""
+
+        # Nobody there, and a head that fills the picture
+        pick("Brille", "Hornbrille")
+        page.select_option("#faceCount", "1")
+        k.found = png(1200, 900, spot=(0, 0, 0, 0))
+        assert len(go("Kein Gesicht gefunden")) == 1
+        k.found = png(1200, 900, spot=(300, 20, 600, 860))
+        assert "whole" not in go()[-1], "a cut off head would not fit back"
+
+        # Cancelling keeps the variants that are done
+        k.running = True
+        page.select_option("#faceArea", "whole")
+        page.click("#toolGo")
+        k.wait_text("#toolInfo", "Wird bearbeitet")
+        page.click("#toolCancel")
+        k.wait_text("#toolInfo", "Abgebrochen")
+        k.running = False
+
+        # A picture made here from text stays free, also with the face put back
+        page.select_option("#faceArea", "face")
+        k.found = png(1024, 1024, spot=(400, 300, 200, 240))
+        own = png(1024, 1024, k.create("Ein Mann")[0])
+        page.set_input_files("#toolFiles", file("eigen.png", own))
+        page.wait_for_function("name => !document.querySelector(`#faceModel option[value='${name}']`).disabled", arg=REBUILT)
+        page.select_option("#faceModel", REBUILT)
+        assert "whole" in go()[-1] and page.evaluate("name => inventedPicture(name)", list(k.pictures)[-1])
+        page.set_input_files("#toolFiles", [file("eigen.png", own), file("selfie.png", png(1200, 900))])
+        page.wait_for_function("name => document.querySelector(`#faceModel option[value='${name}']`).disabled", arg=REBUILT)
+        assert k.value("#faceModel") == KREA
+    with kopfkino(missing={"sam3.1_multiplex_fp16.safetensors", "krea2_general_edit_v2_r128.safetensors"}) as k:
+        page = k.page
+        page.keyboard.press("Alt+Digit5")
+        page.click("#toolChoice [data-tool=face]")
+        k.wait_text("#faceInfo", "Install.cmd")
+        page.set_input_files("#toolFiles", file("selfie.png", png(1200, 900)))
+        page.click("text=Augenringe weg")
+        assert page.is_disabled("#faceArea")
+        g, = go()
+        assert g["lora"]["inputs"]["lora_name"] == "krea2_identity_edit_v2_r128.safetensors" and g["edit"]["inputs"]["ref_boost"] == 2
+
+
 def test_umwandeln():
     with kopfkino() as k:
         k.page.click("#jump [data-to=toolsTitle]")

@@ -2,6 +2,12 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
 
+## [0.29.0.0] - 2026-12-28
+### Tools
+- Neu: **Gesicht verschönern** für Selfies und andere Fotos, auch von der Festplatte. Haut, Hautton, Alter in 5-Jahres-Schritten, Lächeln, Gesichtsform, Augen, Zähne, Bart, Brille, Haare, Make-up, Licht und Hintergrund stehen zur Auswahl und lassen sich kombinieren, dazu vier fertige Looks. Geändert wird nur das Gesicht oder das ganze Foto, mit bis zu vier Varianten, wählbarem Modell und einem Schieber für vorher und nachher.
+### Installation
+- Neu: Für gezielte Änderungen mit Krea 2 lädt `Install.cmd` jetzt auch die LoRA **General Edit V2** (0,9 GB). Dafür `Install.cmd` noch einmal starten.
+
 ## [0.28.0.0] - 2026-12-28
 ### Meine Bilder
 - Neu: **Gesicht ausschneiden** im geöffneten Bild. Der Kopf kommt unverändert auf hellgrauen Hintergrund und liegt danach als eigenes Bild in **Meine Bilder**, zum Beispiel als Vorlage für neue Bilder mit demselben Gesicht. Taste **G**.
